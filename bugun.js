@@ -1,0 +1,46 @@
+// Ana sayfadaki "Bugün" kartı: bugünün hedefleri, en son çalışılan proje, odak kısayolu.
+// Hedefi Hedefler sayfasıyla aynı yoldan tamamlar (toggle + syncFull + save), böylece jeton, seri ve Kasaba tutarlı kalır.
+(function () {
+  const esc = HM.esc;
+
+  function taskRow(t, today) {
+    const d = HM.isDone(t), late = !d && t.due && t.due < today;
+    const when = t.period === 'day' ? 'günlük' : HM.dueLabel(t.due, today);
+    return `<div class="task ${d ? 'done' : ''}">
+      <button type="button" class="chk" data-bt="${t.id}" aria-pressed="${d}" aria-label="${d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
+      <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(when)} · ${HM.COINS[t.period]} jeton</small></div></div>`;
+  }
+
+  function projectLine() {
+    const p = PM.load().projects.filter(x => x.status === 'devam').sort((a, b) => b.updated - a.updated)[0];
+    if (!p) return '';
+    const c = p.blocks.find(b => b.type === 'sayac' && b.sections.length);
+    const where = c ? ` · ${esc(c.title)}: sıra ${c.row} / ${PM.rowInfo(c, c.row).last}` : '';
+    const note = (p.note || '').split('\n')[0].trim();
+    return `<a class="bugun-p" href="projeler.html#p=${p.id}"><span aria-hidden="true">🧶</span>
+      <span><b>${esc(p.name)}</b>${where}${note ? `<br><small class="muted">${esc(note)}</small>` : ''}</span><span class="go" aria-hidden="true">›</span></a>`;
+  }
+
+  window.renderBugun = function () {
+    const el = document.getElementById('bugun'); if (!el) return;
+    const S = HM.load(), today = HM.dayKey();
+    // Hedefler'in "Bugün" sekmesiyle aynı liste: günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
+    const list = S.tasks.filter(t => t.period === 'day' || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
+    const dn = list.filter(t => HM.isDone(t)).length;
+    el.innerHTML = `<div class="ah"><h2>Bugün</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
+      ${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? '<p class="muted">Bugünkü her şey tamam! 🔥</p>' : '')
+        : '<p class="muted">Bugün için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>'}
+      ${projectLine()}
+      <a class="btn bugun-o" href="odak.html">🧘 Odak bloğu başlat</a>`;
+  };
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button[data-bt]'); if (!b) return;
+    const S = HM.load(), t = S.tasks.find(x => x.id === b.dataset.bt); if (!t) return;
+    HM.toggle(S, t);
+    HM.syncFull(S);
+    try { HM.save(S); } catch (_) { alert('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+    // Ana sayfanın kendi render'ı jeton ve seri kutularını da yeniler, sonra bu kartı çizer.
+    if (typeof window.render === 'function') window.render(); else window.renderBugun();
+  });
+})();
