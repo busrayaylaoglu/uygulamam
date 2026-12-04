@@ -15,6 +15,7 @@ Bu klasörde aynı anda birden fazla sohbet çalışabilir. Birbirinin işini bo
 3. Bütün testleri çalıştır: her `*.test.js` dosyası için `node <dosya>`. Hepsi geçmeli.
 4. Kullanıcıya sor; onay gelince `main`'e birleştir (`git merge --ff-only <dal>` ana klasörde).
 5. Birleşen kopyayı ve dalını sil.
+6. GitHub'a göndermeden (`git push`) önce kullanıcıya ayrıca sor. `main`'e birleştirme onayı göndermeyi kapsamaz. Telefondaki uygulama GitHub'daki hâli gösterdiği için birleştirince "GitHub'a da göndereyim mi?" diye sor.
 
 ## Dokunma
 - Başka bir sohbetin dalına ya da ayrı kopyasına dokunma, onun yerine birleştirme yapma.
