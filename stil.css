@@ -196,6 +196,6 @@ input[type=text],input[type=number],input[type=date],select,textarea{border:2px 
 .pill,.stat,.badge,.shop .item,.seg button,.tabs button{border-radius:4px}
 #toast{border-radius:4px;border:2px solid var(--pxl)}
 .town{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
-.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:6px 0 14px;background:var(--tc);color:var(--ti)}
+header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:6px 0 14px;background:var(--tc);color:var(--ti)}
 .pxhead .back{color:var(--ti)}
 .pxhead h1{display:flex;align-items:center;gap:10px;margin:0}
