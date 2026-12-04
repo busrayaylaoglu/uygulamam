@@ -15,6 +15,7 @@
 <div class="wrap">
   <header class="top"><h1>Uygulamam</h1><p class="muted" id="hello"></p></header>
   <div class="card stats" id="stats"></div>
+  <div class="card" id="bugun"></div>
 
   <a class="card mod" href="hedefler.html"><span class="ic" aria-hidden="true">🎯</span><div><h2>Hedeflerim</h2><p class="muted" id="hedefNote"></p></div><span class="go" aria-hidden="true">›</span></a>
   <a class="card mod" href="odak.html"><span class="ic" aria-hidden="true">🧘</span><div><h2>Odak Atölyesi</h2><p class="muted">Meditasyon ve odak blokları</p></div><span class="go" aria-hidden="true">›</span></a>
@@ -35,6 +36,7 @@
 </div>
 <script src="hedef-mantik.js"></script>
 <script src="proje-mantik.js"></script>
+<script src="bugun.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const APP = 'uygulamam';
@@ -51,6 +53,7 @@ function render() {
     + (dueN ? ` · ${dueN} iş bugün yapılacak` : '');
   const pn = PM.load().projects.filter(p => p.status === 'devam').length;
   $('#projeNote').textContent = pn ? `${pn} devam eden proje` : 'Örgü, dikiş ve el işi projelerin';
+  if (window.renderBugun) renderBugun(); // bugun.js internetsiz ve önbelleksiz açılışta yüklenemezse kart boş kalır
 }
 render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
