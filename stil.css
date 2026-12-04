@@ -234,6 +234,9 @@ button:disabled{box-shadow:none}
 .chk,.cell{border-radius:4px;box-shadow:none}
 input[type=text],input[type=number],input[type=date],select,textarea{border:2px solid var(--line);border-radius:4px}
 .meter{height:10px;border-radius:0;border:2px solid var(--pxl)}
+/* Adet listesinin (ör. battaniye kareleri) ilerleme çubuğu kalın: uzaktan da okunsun */
+.prog{font-size:1rem;color:var(--ink);font-weight:600}
+.prog .meter{height:22px;margin-top:8px}
 .pill,.stat,.badge,.shop .item,.seg button,.tabs button{border-radius:4px}
 #toast{border-radius:4px;border:2px solid var(--pxl)}
 .town{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
