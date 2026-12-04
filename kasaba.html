@@ -32,10 +32,8 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
 
 function render() {
-  const today = HM.dayKey(), mods = OY.readModules();
-  const last = m => Object.keys(m).sort().pop() || '';
-  const odak = { n: mods.odakSessions, last: last(mods.odakByDay) }, hafiza = { n: mods.hafizaSessions, last: last(mods.hafizaByDay) };
-  const sc = KS.scene({ areas: S.areas, hist: S.hist, today, hour: new Date().getHours(), streak: HM.streak(S.full, today), deco: S.deco || [], odak, hafiza });
+  const today = HM.dayKey(), ctx = KS.ctxFor(S, OY.readModules(), Date.now()), { odak, hafiza } = ctx;
+  const sc = KS.scene(ctx);
   const scale = Math.min(3, Math.max(1.6, 420 / sc.H));
   $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * scale)}" height="${Math.round(sc.H * scale)}" `);
 

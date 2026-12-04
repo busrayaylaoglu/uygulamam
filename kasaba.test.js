@@ -34,4 +34,11 @@ for (const n of ['Mutfak', 'Odak Kulesi', 'Kütüphane', 'Hobi']) assert.ok(sc.s
 assert.ok(!sc.svg.includes('NaN') && !sc.svg.includes('undefined'));
 assert.ok(sc.svg.includes('opacity=".5"'), 'bir aydır seans yok: kütüphane solgun');
 
+// Piksel ikonlar: 8x8 ve her harfin rengi tanımlı
+const PX = require('./piksel.js');
+for (const [n, rows] of Object.entries(PX.ICONS)) {
+  assert.equal(rows.length, 8, n);
+  for (const row of rows) { assert.equal(row.length, 8, `${n}: ${row}`); for (const c of row) assert.ok(c === '.' || PX.COL[c], `${n}: ${c}`); }
+}
+
 console.log('Tüm kasaba testleri geçti');
