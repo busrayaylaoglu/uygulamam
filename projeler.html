@@ -254,17 +254,17 @@ const EDIT = {
       ${mvBtns(b.id, i.id, n, b.items.length, i.name)}${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
     + `<form class="inline" data-form="adet-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. 15 cm kare" aria-label="Parça">
       <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`,
-  tablo: b => `<p class="lbl">Parçalar (satırlar)</p>`
+  tablo: b => `<h3 class="sh">Parçalar (satırlar)</h3>`
     + b.rows.map((r, n) => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${mvBtns(b.id, r.id, n, b.rows.length, r.name)}${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
     + `<form class="add" data-form="tablo-row" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Parça (ör. Kol ×2)" aria-label="Parça">
       <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>
-      <p class="lbl">Aşamalar (sütunlar)</p>`
+      <h3 class="sh">Aşamalar (sütunlar)</h3>`
     + b.cols.map(c => `<div class="task"><div class="tt">${esc(c.name)}</div>${delBtn('delc', b.id, c.id, c.name)}</div>`).join('')
     + `<form class="inline" data-form="tablo-col" data-b="${b.id}"><input name="name" type="text" required maxlength="20" autocomplete="off" placeholder="ör. Ütülendi" aria-label="Aşama"><button type="submit">Ekle</button></form>`,
   sayac: b => {
     return `<div class="two"><label class="lbl">Şu anki sıra <input type="number" inputmode="numeric" min="1" max="5000" value="${b.row}" data-num="row" data-b="${b.id}"></label>
       <label class="lbl">Başlangıç ilmeği <input type="number" inputmode="numeric" min="0" max="5000" value="${b.base || ''}" placeholder="isteğe bağlı" data-num="base" data-b="${b.id}"></label></div>
-      <p class="lbl">Bölümler</p>`
+      <h3 class="sh">Bölümler</h3>`
       + (b.sections.map(s => {
         const rs = s.every ? PM.incRows({ sections: [s] }).map(x => x.r) : [];
         const at = rs.length > 6 ? rs.slice(0, 5).join(', ') + ' … ' + rs[rs.length - 1] : rs.join(', ');
@@ -273,11 +273,11 @@ const EDIT = {
         return `<div class="task ${editSec[b.id] === s.id ? 'cur' : ''}"><div class="tt"><div>${esc(s.name)}</div><small>${s.start}–${s.end}. sıra · ${PAT_SHORT[s.pattern]}${s.base ? ` · ${s.base} ilmekle başlar` : ''}${s.rep > 1 ? ` · ${s.rep} sıralık döngü` : ''}${s.every ? `<br>${sgn(s.by)} ilmek ${AE(s.by)}: ${at}. sıralarda` : ''}${notes}</small></div>
         <button type="button" class="x" data-act="secedit" data-b="${b.id}" data-i="${s.id}" aria-label="Düzenle: ${esc(s.name)}">✎</button>${delBtn('dels', b.id, s.id, s.name)}</div>`;
       }).join('') || '<p class="muted">Henüz bölüm yok.</p>')
-      + secForm(b);
+      + (editSec[b.id] || !b.sections.length ? secForm(b) : det('ns-' + b.id, '+ Yeni bölüm', secForm(b)));
   },
   tur: b => `<div class="two"><label class="lbl">Şu anki tur <input type="number" inputmode="numeric" min="1" max="${b.rounds.length + 1}" value="${b.row}" data-num="trow" data-b="${b.id}"></label>
       <label class="lbl chkl"><input type="checkbox" ${b.spiral ? 'checked' : ''} data-num="spiral" data-b="${b.id}"> Spiral (işaret halkası)</label></div>
-      <p class="lbl">Turlar</p>`
+      <h3 class="sh">Turlar</h3>`
     + (b.rounds.map((r, n) => `<div class="task"><div class="tt"><small>${n + 1}.</small> ${esc(r.text)}</div>${delBtn('delx', b.id, r.id, r.text)}</div>`).join('') || '<p class="muted">Henüz tur yok.</p>')
     + `<form class="add" data-form="tur-add" data-b="${b.id}"><label class="lbl">Tarifi yapıştır, her satır bir tur. "4-8: 30 sık (30)" beş tur olur; sondaki (30) tur sonu ilmektir.
       <textarea name="text" rows="5" maxlength="20000" required placeholder="1: sihirli halkaya 6 sık (6)&#10;2: her ilmeğe artırma (12)&#10;3: (1 sık, 1 artırma) x6 (18)"></textarea></label>
@@ -285,7 +285,7 @@ const EDIT = {
   kart: b => b.fields.map((f, n) => `<div class="task"><div class="tt">${esc(f.name)}</div>${mvBtns(b.id, f.id, n, b.fields.length, f.name)}${delBtn('delx', b.id, f.id, f.name)}</div>`).join('')
     + `<form class="inline" data-form="kart-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Yeni alan (ör. Maliyet)" aria-label="Yeni alan"><button type="submit">Ekle</button></form>`,
   notlar: () => '',
-  liste: b => b.items.length ? `<p class="lbl">Adımların sırası</p>` + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
+  liste: b => b.items.length ? `<h3 class="sh">Adımların sırası</h3>` + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
 };
 
 // Blok başlığındaki kısa özet; blok katlıyken de görünür.
@@ -308,7 +308,7 @@ function blockCard(b, idx, all) {
   if (b.closed) return `<div class="card folded">${head}</div>`;
   const mv = (dir, l, ok) => `<button type="button" class="sm" data-act="mvb" data-b="${b.id}" data-dir="${dir}" ${ok ? '' : 'disabled'}>${l}</button>`;
   return `<div class="card">${head}${BODY[b.type](b)}
-    ${ed ? `<div class="edit"><div class="row"><span class="lbl">Kutunun yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>`
+    ${ed ? `<div class="edit ed-page"><div class="row"><span class="lbl">Kutunun yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>`
       + EDIT[b.type](b) + `
       <form class="inline" data-form="rename-b" data-b="${b.id}"><input name="name" type="text" required maxlength="60" value="${esc(b.title)}" aria-label="Kutu adı"><button type="submit">Adını değiştir</button></form>
       <div class="row"><button type="button" class="sm" data-act="copy" data-b="${b.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${b.id}">Kutuyu sil</button>
@@ -368,10 +368,10 @@ function renderBox(p, k) {
   const mv = (dir, l, ok) => `<button type="button" class="sm" data-act="mvb" data-b="${k.id}" data-dir="${dir}" ${ok ? '' : 'disabled'}>${l}</button>`;
   $('#app').innerHTML = subTabs() + (sub === 'takip'
     ? `<div class="card">${awakeBtn()}${BODY[k.type](k)}</div>`
-    : (EDIT[k.type](k) ? `<div class="card">${EDIT[k.type](k)}</div>` : '')
+    : '<div class="ed-page">' + (EDIT[k.type](k) ? `<div class="card">${EDIT[k.type](k)}</div>` : '')
       + `<div class="card">${det('kutu-ayar', 'Kutunun adı, yeri, silme', `<form class="inline" data-form="rename-b" data-b="${k.id}"><input name="name" type="text" required maxlength="60" value="${esc(k.title)}" aria-label="Kutu adı"><button type="submit">Adını değiştir</button></form>
         <div class="row"><span class="lbl">Listedeki yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>
-        <div class="row"><button type="button" class="sm" data-act="copy" data-b="${k.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${k.id}">Kutuyu sil</button></div>`)}</div>`);
+        <div class="row"><button type="button" class="sm" data-act="copy" data-b="${k.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${k.id}">Kutuyu sil</button></div>`)}</div></div>`);
 }
 function renderPart(p, k, r) {
   setHead(href(p), p.name, r.name);
@@ -388,15 +388,18 @@ function renderPart(p, k, r) {
     return;
   }
   const free = p.blocks.filter(x => (x.type === 'sayac' || x.type === 'tur') && !x.part);
-  $('#app').innerHTML = subTabs() + `<form class="card add" data-form="rename-r" data-b="${k.id}" data-i="${r.id}"><h3>Parça</h3>
-      <input name="name" type="text" required maxlength="60" autocomplete="off" value="${esc(r.name)}" aria-label="Parçanın adı">
-      <input name="note" type="text" maxlength="80" autocomplete="off" value="${esc(r.note || '')}" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not">
-      <button class="primary" type="submit">Kaydet</button></form>`
-    + cs.map(c => `<div class="card"><h2>${esc(c.title)}</h2>${EDIT[c.type](c)}<div class="row"><button type="button" class="link" data-act="delb" data-b="${c.id}">Sayacı sil</button></div></div>`).join('')
-    + `<form class="card add" data-form="add-c" data-b="${k.id}" data-i="${r.id}"><h3>Sayaç ekle</h3>
+  const addC = `<form class="add" data-form="add-c" data-b="${k.id}" data-i="${r.id}">
       <select name="c" aria-label="Sayaç türü"><option value="sayac">${TYPES.sayac}</option><option value="tur">${TYPES.tur}</option>
       ${free.map(x => `<option value="link:${x.id}">Bağla: ${esc(x.title)} (${x.type === 'tur' ? 'tur' : 'sıra'} sayacı)</option>`).join('')}</select>
       <button class="primary" type="submit">Ekle</button></form>`;
+  $('#app').innerHTML = subTabs() + `<div class="ed-page"><form class="card add" data-form="rename-r" data-b="${k.id}" data-i="${r.id}"><h3>Parça</h3>
+      <input name="name" type="text" required maxlength="60" autocomplete="off" value="${esc(r.name)}" aria-label="Parçanın adı">
+      <input name="note" type="text" maxlength="80" autocomplete="off" value="${esc(r.note || '')}" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not">
+      <button class="primary" type="submit">Kaydet</button></form>`
+    + cs.map(c => `<div class="card"><h2>${esc(c.title)}</h2>${EDIT[c.type](c)}
+      ${det('s-ayar-' + c.id, 'Sayacın adı, silme', `<form class="inline" data-form="rename-b" data-b="${c.id}"><input name="name" type="text" required maxlength="60" value="${esc(c.title)}" aria-label="Sayacın adı"><button type="submit">Adını değiştir</button></form>
+        <div class="row"><button type="button" class="link" data-act="delb" data-b="${c.id}">Sayacı sil</button></div>`)}</div>`).join('')
+    + `<div class="card">${cs.length ? det('add-c', '+ Başka sayaç ekle', addC) : '<h3>Sayaç ekle</h3>' + addC}</div></div>`;
 }
 
 function render() {
