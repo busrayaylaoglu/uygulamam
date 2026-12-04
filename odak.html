@@ -74,12 +74,25 @@ svg text{fill:var(--muted);font-size:10px;font-family:Inter}
 table{width:100%;border-collapse:collapse;font-size:.88rem}
 td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 .sync{font-size:.75rem;color:var(--muted);text-align:right}
+/* Piksel tema (ana sayfayla aynı dil) */
+:root{--pxl:#4f4842}
+@media (prefers-color-scheme:dark){:root{--pxl:#050606}}
+.card{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+button{border:2px solid var(--pxl);border-radius:4px;box-shadow:2px 2px 0 var(--pxl)}
+button:active:not(:disabled){transform:translate(2px,2px);box-shadow:none}
+button:disabled{box-shadow:none}
+.lik button,.pill,.stat,.banner,.counter,.step .n{border-radius:4px}
+textarea,input[type=text],select{border:2px solid var(--line);border-radius:4px}
+#sartBox{border:2px solid var(--pxl);border-radius:4px}
+.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:0 0 12px;background:#93b3ab;color:#1a2a26;border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+.pxhead .back{color:inherit;margin:0}
+.pxhead h1{display:flex;align-items:center;gap:10px;margin:0}
+.pxi{display:inline-block;vertical-align:middle;flex:none}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <a href="index.html" class="back">‹ Ana sayfa</a>
-  <h1>Odak Atölyesi</h1>
+  <header class="pxhead"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="candle"></span>Odak Atölyesi</h1></header>
   <p class="muted">İş odağı ve sosyal medya dikkati için araştırmaya dayalı günlük pratik. Önce seviyeni ölç, sonra her gün o günkü vaktine göre plan al.</p>
   <div class="sync" id="sync">Kayıt: bu cihaz</div>
 
@@ -232,6 +245,7 @@ td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
 </div>
 
 <script src="hedef-mantik.js"></script>
+<script src="piksel.js"></script>
 <script>
 /* ---------- state ---------- */
 // Gün sabah 05:00'te değişir: 00:00–04:59 arası bir önceki güne sayılır.

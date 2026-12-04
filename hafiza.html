@@ -128,15 +128,28 @@ input.fld,textarea.fld{width:100%;font:inherit;font-size:1rem;padding:10px 12px;
 .meter{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:4px}
 .meter div{height:100%;background:var(--accent)}
 .note{font-size:.8rem;color:var(--muted)}
+/* Piksel tema (ana sayfayla aynı dil) */
+:root{--pxl:#4f4842}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--pxl:#050606}}
+:root[data-theme="dark"]{--pxl:#050606}
+.card{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+.btn,.opt,.dur button,.grade button,#quit{border:2px solid var(--pxl);border-radius:4px;box-shadow:2px 2px 0 var(--pxl)}
+.btn:active,.opt:active,.dur button:active,.grade button:active,#quit:active{transform:translate(2px,2px);box-shadow:none}
+.cell,.day,.wordgrid div,.chip,.stat,.strat,.ca,.nbx span,.del,#flag,input[type=text],input[type=tel],input.fld,textarea.fld{border-radius:4px}
+.bar,.meter{border-radius:0}
+header.top.pxhead{background:#97a9bd;color:#1c2633;padding:12px 14px;margin:0 0 14px;border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+.pxhead .back,.pxhead #sync{color:inherit}
+.pxhead h1{display:flex;align-items:center;gap:10px}
+.pxi{display:inline-block;vertical-align:middle;flex:none}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top pxhead">
     <div>
       <a href="index.html" class="back">‹ Ana sayfa</a>
-      <h1>Hafıza Antrenmanı</h1>
+      <h1><span data-px="book"></span>Hafıza Antrenmanı</h1>
       <div id="sync">Yükleniyor…</div>
     </div>
     <div style="display:flex;gap:8px;align-items:center"><button id="flag" type="button" aria-label="Niyet işaretini gördüm">🚩</button><button id="quit" type="button">Seansı bırak</button></div>
@@ -144,6 +157,7 @@ input.fld,textarea.fld{width:100%;font:inherit;font-size:1rem;padding:10px 12px;
   <main id="app"></main>
 </div>
 <div id="pmcue" aria-hidden="true"></div>
+<script src="piksel.js"></script>
 <script>
 /* ---------- Veri ---------- */
 const WORDS = "elma kalem deniz kapı bulut masa kitap aslan saat köprü çiçek ayna gemi dağ şemsiye bardak tren orman anahtar yastık balık kale lamba ekmek kedi uçak nehir gözlük perde merdiven fener çanta kaplan limon sandalye yıldız bisiklet tavşan halı mum top zil tencere pencere armut kartal çekiç davul kemer bayrak sepet fil makas kurbağa yağmur tuz havlu gitar zeytin çatal mektup kum ateş buz tilki peynir araba şapka telefon ceket kaşık bal inek tabak yaprak taş ağaç köpek karpuz düdük dolap sabun kova çadır pusula roket kuyu vazo eldiven terazi kilit harita baykuş mantar papağan fırça minder kazan".split(" ");
@@ -879,7 +893,7 @@ function showError(err){
   const b=$("#home");if(b)b.addEventListener("click",renderHome);
 }
 initStore();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{}); // kayıt olmazsa sayfa yine çalışsın
 </script>
 </body>
 </html>

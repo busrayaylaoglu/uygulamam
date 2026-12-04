@@ -66,7 +66,6 @@ function render() {
   $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * 170 / sc.H)}" height="170" `);
   if (window.renderBugun) renderBugun(); // bugun.js internetsiz ve önbelleksiz açılışta yüklenemezse kart boş kalır
 }
-document.querySelectorAll('[data-px]').forEach(el => { el.innerHTML = PX(el.dataset.px, 28); });
 render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
