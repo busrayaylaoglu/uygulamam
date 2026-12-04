@@ -219,7 +219,14 @@
     return true;
   }
 
-  const KS = { KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  // scene() için bağlam: Hedeflerim kaydı (S) ve OY.readModules() çıktısından.
+  function ctxFor(S, mods, now) {
+    const HM = g.HM, today = HM.dayKey(now), last = m => Object.keys(m).sort().pop() || '';
+    return { areas: S.areas, hist: S.hist || [], today, hour: new Date(now).getHours(), streak: HM.streak(S.full, today), deco: S.deco || [],
+      odak: { n: mods.odakSessions, last: last(mods.odakByDay) }, hafiza: { n: mods.hafizaSessions, last: last(mods.hafizaByDay) } };
+  }
+
+  const KS = { ctxFor, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);

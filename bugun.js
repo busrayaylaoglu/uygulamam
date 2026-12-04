@@ -1,7 +1,7 @@
 // Ana sayfadaki "Bugün" kartı: bugünün hedefleri, en son çalışılan proje, odak kısayolu.
 // Hedefi Hedefler sayfasıyla aynı yoldan tamamlar (toggle + syncFull + save), böylece jeton, seri ve Kasaba tutarlı kalır.
 (function () {
-  const esc = HM.esc;
+  const esc = HM.esc, ic = (n, s) => (window.PX ? PX(n, s) : '');
 
   function taskRow(t, today) {
     const d = HM.isDone(t), late = !d && t.due && t.due < today;
@@ -17,7 +17,7 @@
     const c = p.blocks.find(b => b.type === 'sayac' && b.sections.length);
     const where = c ? ` · ${esc(c.title)}: sıra ${c.row} / ${PM.rowInfo(c, c.row).last}` : '';
     const note = (p.note || '').split('\n')[0].trim();
-    return `<a class="bugun-p" href="projeler.html#p=${p.id}"><span aria-hidden="true">🧶</span>
+    return `<a class="bugun-p" href="projeler.html#p=${p.id}"><span>${ic('yarn', 24)}</span>
       <span><b>${esc(p.name)}</b>${where}${note ? `<br><small class="muted">${esc(note)}</small>` : ''}</span><span class="go" aria-hidden="true">›</span></a>`;
   }
 
@@ -28,10 +28,10 @@
     const list = S.tasks.filter(t => t.period === 'day' || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
     const dn = list.filter(t => HM.isDone(t)).length;
     el.innerHTML = `<div class="ah"><h2>Bugün</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
-      ${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? '<p class="muted">Bugünkü her şey tamam! 🔥</p>' : '')
+      ${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? `<p class="muted">Bugünkü her şey tamam! ${ic('flame', 16)}</p>` : '')
         : '<p class="muted">Bugün için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>'}
       ${projectLine()}
-      <a class="btn bugun-o" href="odak.html">🧘 Odak bloğu başlat</a>`;
+      <a class="btn bugun-o" href="odak.html">${ic('candle', 18)} Odak bloğu başlat</a>`;
   };
 
   document.addEventListener('click', e => {

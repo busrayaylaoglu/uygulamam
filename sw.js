@@ -1,6 +1,6 @@
 // Önce internetten dener (her zaman en güncel sürüm), internet yoksa kayıtlı kopyayı açar.
-const CACHE = 'uygulamam-v7';
-const CORE = ['./', 'index.html', 'hedefler.html', 'odak.html', 'hafiza.html', 'projeler.html','kasaba.html', 'stil.css', 'hedef-mantik.js', 'proje-mantik.js','oyun-mantik.js','kasaba.js', 'manifest.json', 'ikon-180.png', 'ikon-512.png'];
+const CACHE = 'uygulamam-v8';
+const CORE = ['./', 'index.html', 'hedefler.html', 'odak.html', 'hafiza.html', 'projeler.html','kasaba.html', 'stil.css', 'hedef-mantik.js', 'proje-mantik.js','oyun-mantik.js','kasaba.js','piksel.js','bugun.js', 'manifest.json', 'ikon-180.png', 'ikon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener('activate', e => e.waitUntil(
