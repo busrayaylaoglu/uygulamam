@@ -32,6 +32,8 @@
     gift: ['.oo..oo.', '..oooo..', 'mmmoommm', 'eeeooeee', 'eeeooeee', 'eeeooeee', 'eeeooeee', 'mmmoommm'],
     // Üst üste üç kitap (Kitaplarım)
     shelf: ['........', 'mmmmmmm.', 'mwwwwwm.', '.uuuuuuu', '.uwwwwwu', 'GGGGGGG.', 'GwwwwwG.', 'nnnnnnnn'],
+    // Çizgili not kâğıdı ve kalem (Notlarım)
+    note: ['.d.d.d..', 'wwwwww.o', 'wzzzzw.o', 'wwwwww.o', 'wzzzww.o', 'wwwwww.o', 'wzzwww.y', 'wwwwww.x'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   function PX(name, size) {

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Notlarım</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body class="t-not">
+<div class="wrap">
+  <header class="top px pxhead t-not"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="note"></span>Notlarım</h1></header>
+  <form class="card add" data-form="note"><h3>Yeni not</h3>
+    <input name="title" type="text" maxlength="120" autocomplete="off" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
+    <textarea name="text" required maxlength="5000" rows="3" placeholder="Notun" aria-label="Not"></textarea>
+    <label class="lbl">Grup <select name="g" id="newG"></select></label>
+    <button class="primary" type="submit">Ekle</button></form>
+  <section id="gruplar"></section>
+  <form class="card add" data-form="group"><h3>Yeni grup</h3>
+    <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Örgü, Alışveriş, Fikirler" aria-label="Grubun adı">
+    <button type="submit">Grup ekle</button></form>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="notlar-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+let N = NT.load(), tt, lastG = '';
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+function commit(m) {
+  try { NT.save(N); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+  if (m) toast(m);
+  render();
+}
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+const opts = sel => [['', 'Grupsuz'], ...N.groups.map(x => [x.id, x.name])]
+  .map(([v, l]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
+const when = ts => new Date(ts).toLocaleDateString('tr-TR');
+
+function note(n) {
+  return `<div class="note">${n.title ? `<b>${esc(n.title)}</b>` : ''}<p>${esc(n.text)}</p><small class="muted">${when(n.upd)}</small>
+    <details><summary><span>Düzenle</span></summary>
+    <form class="add" data-form="edit" data-n="${n.id}">
+      <input name="title" type="text" maxlength="120" value="${esc(n.title)}" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
+      <textarea name="text" required maxlength="5000" rows="4" aria-label="Not">${esc(n.text)}</textarea>
+      <label class="lbl">Grup <select name="g">${opts(n.g)}</select></label>
+      <button type="submit">Kaydet</button></form>
+    <button type="button" class="link" data-act="del" data-n="${n.id}">Notu sil</button></details></div>`;
+}
+function render() {
+  const sel = $('#newG').value || lastG;
+  $('#newG').innerHTML = opts(N.groups.some(x => x.id === sel) ? sel : '');
+  const G = NT.grouped(N);
+  $('#gruplar').innerHTML = !G.length ? '<div class="card"><p class="muted">Henüz not yok. Yukarıdan yaz; notlarını gruplamak için aşağıdan grup ekle (ör. Örgü, Alışveriş).</p></div>'
+    : G.map(({ g, notes }) => `<div class="card"><div class="ah"><h2>${g ? esc(g.name) : 'Diğer notlar'}</h2><span class="pill">${notes.length} not</span></div>
+      ${notes.length ? notes.map(note).join('') : '<p class="muted">Bu grupta not yok. Yeni not yazarken bu grubu seç.</p>'}
+      ${g ? `<details><summary><span>Grubu düzenle</span></summary>
+        <form class="inline" data-form="rename" data-g="${g.id}"><input name="name" type="text" required maxlength="60" value="${esc(g.name)}" aria-label="Grubun adı"><button type="submit">Kaydet</button></form>
+        <button type="button" class="link" data-act="delg" data-g="${g.id}">Grubu sil (notları "Diğer notlar"a geçer)</button></details>` : ''}</div>`).join('');
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  if (btn.dataset.act === 'del') confirmTap(btn, () => { N.notes = N.notes.filter(n => n.id !== btn.dataset.n); commit('Not silindi'); });
+  if (btn.dataset.act === 'delg') confirmTap(btn, () => { NT.delGroup(N, btn.dataset.g); commit('Grup silindi, notları duruyor'); });
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
+  const title = String(v.title || '').trim(), text = String(v.text || '').trim(), name = String(v.name || '').trim();
+  const g = N.groups.some(x => x.id === v.g) ? v.g : '';
+  if (kind === 'note') {
+    if (!text) return toast('Notu yaz');
+    const now = Date.now();
+    N.notes.push({ id: HM.uid(), g, title, text, ts: now, upd: now });
+    lastG = g; f.reset(); return commit('Not eklendi');
+  }
+  if (kind === 'edit') {
+    const n = N.notes.find(x => x.id === f.dataset.n); if (!n || !text) return;
+    Object.assign(n, { title, text, g, upd: Date.now() });
+    return commit('Kaydedildi');
+  }
+  if (kind === 'group' || kind === 'rename') {
+    if (!name) return;
+    if (N.groups.some(x => x.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr') && x.id !== f.dataset.g)) return toast('Bu adda bir grup zaten var');
+    if (kind === 'rename') { const gr = N.groups.find(x => x.id === f.dataset.g); if (gr) gr.name = name; return commit('Kaydedildi'); }
+    const id = HM.uid(); N.groups.push({ id, name }); lastG = id; $('#newG').value = '';
+    f.reset(); return commit(`"${name}" grubu eklendi`);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { N = NT.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
