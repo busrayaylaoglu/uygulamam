@@ -7,8 +7,9 @@
     --acc:#76b88c; --acc-ink:#0f1a13; --acc-t:#8fc9a3; --soft:#1f3326; --warn:#e08a63; --gold:#f0b84a;}
 }
 *{box-sizing:border-box}
-/* Kaydırma çubuğu hep yerinde dursun; içerik kısalınca kaybolup sayfayı kaydırmasın */
-html{overflow-y:scroll}
+/* Kaydırma çubuğu hiç görünmesin (sayfa yine parmakla / tekerlekle kayar); içerik boyu değişince çıkıp kaybolmasın */
+html{scrollbar-width:none}
+html::-webkit-scrollbar{display:none}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
 .wrap{max-width:640px;margin:0 auto;padding:16px 16px calc(40px + env(safe-area-inset-bottom))}
 h1,h2,h3{font-family:Georgia,"Times New Roman",serif;line-height:1.2;margin:0 0 .4em}
