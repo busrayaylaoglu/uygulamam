@@ -154,6 +154,10 @@ function renderOdul() {
   const buys = S.log.filter(l => l.type === 'odul').slice(-8).reverse();
   $('#v-odul').innerHTML = `
     <a class="card mod" href="kasaba.html"><span class="ic">${PX('house', 32)}</span><div><h2>Kasaba süsleri</h2><p class="muted">Jetonla kasabana süs al</p></div><span class="go" aria-hidden="true">›</span></a>
+    <details class="card" data-open="jeton" ${openAreas.has('jeton') ? 'open' : ''}><summary><span>Jeton nasıl kazanılır?</span></summary>
+      <p class="muted">Hedef: günlük ${HM.COINS.day}, haftalık ${HM.COINS.week}, aylık ${HM.COINS.month}, tek seferlik ${HM.COINS.once}.<br>
+      Seri: ${HM.STREAK_BONUS.map(([d, c]) => `${d}. günde +${c}`).join(', ')}.<br>
+      Projelerim: her 10 sıra ya da tur 5, biten her adet 3, işaretlenen her adım 2 (projelerden günde en çok 40).</p></details>
     <div class="card"><p class="muted">Jetonlarını kendi belirlediğin gerçek ödüllere harca.</p>
       ${S.rewards.map(r => `<div class="task"><div class="tt"><div>${esc(r.name)}</div><small>${r.cost} jeton</small></div>
         <button type="button" class="primary sm" data-buy="${r.id}" ${S.coins < r.cost ? 'disabled' : ''}>Al</button>
@@ -221,14 +225,16 @@ document.addEventListener('click', e => {
   else if (d.seg) { seg = d.seg; render(); }
   else if (d.t) {
     const t = S.tasks.find(x => x.id === d.t); if (!t) return;
-    const lvl = HM.level(S.xp).n, wasFull = S.full.includes(HM.dayKey());
-    const done = HM.toggle(S, t);
-    let m = done ? '' : `Geri alındı (−${HM.COINS[t.period]})`;
-    if (HM.level(S.xp).n > lvl) m = `Seviye atladın: ${HM.level(S.xp).title}!`;
+    const lvl = HM.level(S.xp).n, wasFull = S.full.includes(HM.dayKey()), c0 = S.coins;
+    const done = HM.toggle(S, t), c = HM.COINS[t.period];
+    const bonus = S.coins - c0 - (done ? c : -c); // seri ödülü: eşik geçildiyse artı, geri alındıysa eksi
+    let m = done ? '' : `Geri alındı (−${c - bonus})`;
+    if (bonus > 0) m = `${HM.streak(S.full, HM.dayKey())} günlük seri! +${bonus} jeton ödül 🌈`;
+    else if (HM.level(S.xp).n > lvl) m = `Seviye atladın: ${HM.level(S.xp).title}!`;
     else if (!wasFull && S.full.includes(HM.dayKey())) m = 'Bugünün bütün günlük hedefleri tamam! 🔥';
     const from = b.getBoundingClientRect();
     commit(m);
-    if (done) flyCoin(from, HM.COINS[t.period]);
+    if (done) flyCoin(from, c + bonus);
   }
   else if (d.del) confirmTap(b, () => { S.tasks = S.tasks.filter(x => x.id !== d.del); commit('Silindi'); });
   else if (d.delarea) {

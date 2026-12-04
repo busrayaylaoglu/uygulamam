@@ -67,11 +67,14 @@ const cur = () => { const m = location.hash.match(/^#p=(.+)$/); return m ? S.pro
 const day = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
 const det = (id, title, body, small) => `<details data-open="${id}" ${opened.has(id) ? 'open' : ''}><summary><span>${title}</span>${small ? `<small>${small}</small>` : ''}</summary>${body}</details>`;
 
-let tt;
+let tt, gain = 0; // gain: bu işten kazanılan proje jetonu; iş kaydedildikten sonra Hedefler'in jetonuna eklenir
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
   const p = cur(); if (p) p.updated = Date.now();
+  const g = gain; gain = 0;
   try { PM.save(S); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+  if (g) { const H = HM.load(); H.coins += g; H.xp += g; try { HM.save(H); } catch (e) { /* jeton yazılamasa da iş kayıtlı */ } }
+  if (g) m = (m ? m + ' · ' : '') + (g > 0 ? '+' : '−') + Math.abs(g) + ' jeton';
   if (m) toast(m);
   render();
 }
@@ -304,7 +307,8 @@ document.addEventListener('click', e => {
   const k = d.b && p.blocks.find(x => x.id === d.b);
   const list = k && (k.items || k.rows || k.rounds || k.fields || k.notes || []);
   const it = d.i && list && list.find(x => x.id === d.i);
-  const log = (kind, n) => PM.logWork(p, kind, n, HM.dayKey()); // haftalık gözden geçirme bu kayıttan okur
+  // Haftalık gözden geçirme ve proje jetonu bu kayıttan okur.
+  const log = (kind, n) => { const dk = HM.dayKey(), c0 = PM.dayCoins(S.projects, dk); PM.logWork(p, kind, n, dk); gain += PM.dayCoins(S.projects, dk) - c0; };
   switch (d.act) {
     case 'one': if (it && it.done < it.target) { it.done++; log('parca', 1); const l = it.target - it.done; commit(l ? `${it.name}: ${l} kaldı` : `${it.name} tamam! 🎉`); } break;
     case 'undo': if (it && it.done > 0) { it.done = Math.min(it.target, it.done) - 1; log('parca', -1); commit('Geri alındı'); } break;

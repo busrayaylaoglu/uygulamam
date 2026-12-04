@@ -144,4 +144,18 @@ assert.equal(PM.rowInfo(notlu, 35).rep, 1);
 assert.equal(PM.rowInfo(burgu, 12).note, '', 'notsuz eski döngü');
 assert.equal(PM.rowInfo(notlu, 41).note, '', 'bölüm dışı');
 
+// Projeden jeton: günün bütün projelerdeki ilerlemesinden, günde en çok 40
+const pj1 = { hist: [] }, pj2 = { hist: [] }, jd = '2026-12-04';
+for (let i = 0; i < 9; i++) PM.logWork(pj1, 'sira', 1, jd);
+assert.equal(PM.dayCoins([pj1, pj2], jd), 0, '9 sıra henüz jeton vermez');
+PM.logWork(pj2, 'sira', 1, jd);
+assert.equal(PM.dayCoins([pj1, pj2], jd), 5, '10. sıra başka projede de olsa sayılır');
+PM.logWork(pj1, 'parca', 1, jd); PM.logWork(pj1, 'adim', 1, jd);
+assert.equal(PM.dayCoins([pj1, pj2], jd), 10);
+PM.logWork(pj2, 'sira', -1, jd);
+assert.equal(PM.dayCoins([pj1, pj2], jd), 5, 'geri alınca jeton da düşer');
+assert.equal(PM.dayCoins([pj1, pj2], '2026-12-05'), 0, 'başka günün kaydı sayılmaz');
+PM.logWork(pj1, 'parca', 50, jd);
+assert.equal(PM.dayCoins([pj1, pj2], jd), PM.WORK_CAP, 'günlük üst sınır');
+
 console.log('Tüm testler geçti');

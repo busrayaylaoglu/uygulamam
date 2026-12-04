@@ -39,11 +39,20 @@
     return { n, title: TITLES[Math.min(n - 1, TITLES.length - 1)], from: 50 * n * (n - 1), to: 50 * n * (n + 1) };
   }
 
+  // Seri ödülü: seri 7 güne ulaşınca 25, 30 güne ulaşınca 100 jeton. Aradaki günler bonus vermez.
+  const STREAK_BONUS = [[7, 25], [30, 100]];
+  const streakBonus = n => STREAK_BONUS.reduce((s, [d, c]) => s + (n >= d ? c : 0), 0);
+
   // Bugünün bütün günlük hedefleri bittiyse bugünü "tam gün" say; değilse çıkar. Geçmiş günler değişmez.
+  // Seri eşiği geçilirse ödül eklenir; bugün tam gün olmaktan çıkarsa geri alınır. Verilen ödülü döndürür.
   function syncFull(S, t) {
     const k = dayKey(t), daily = S.tasks.filter(x => x.period === 'day');
+    const b0 = streakBonus(streak(S.full, k));
     S.full = S.full.filter(d => d !== k);
     if (daily.length && daily.every(x => isDone(x, t))) S.full.push(k);
+    const b = streakBonus(streak(S.full, k)) - b0;
+    S.coins += b; S.xp += b;
+    return b;
   }
 
   // Tamamla / geri al. Geri alınca jeton da geri gider, böylece aç-kapa ile jeton kasılamaz.
@@ -112,7 +121,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, syncFull, toggle, dm, dueLabel, areaPath, areaProgress, uid, esc, seed, load, save };
+  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, dm, dueLabel, areaPath, areaProgress, uid, esc, seed, load, save };
   g.HM = HM;
   if (typeof module !== 'undefined') module.exports = HM;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -96,6 +96,17 @@
     return w;
   }
 
+  // Projeden jeton: bir günün bütün projelerdeki ilerlemesinden hesaplanır, ayrıca saklanmaz.
+  // 10 sıra (ya da tur) 5, biten bir adet (parça, kare) 3, işaretlenen bir adım 2 jeton; günde en çok 40.
+  // Sayfa bir işten önceki ve sonraki değerin farkını Hedefler'in jetonuna ekler; geri alınca fark eksi olur.
+  // Bu oranlar Hedefler > Ödüller'deki "Jeton nasıl kazanılır?" metninde de yazılı; değişirse orayı da güncelle.
+  const WORK_CAP = 40;
+  function dayCoins(projects, day) {
+    const w = { sira: 0, parca: 0, adim: 0 };
+    for (const p of projects) for (const h of p.hist || []) if (h.d === day) w[h.k] += h.n;
+    return Math.min(WORK_CAP, Math.floor(w.sira / 10) * 5 + w.parca * 3 + w.adim * 2);
+  }
+
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(KEY));
@@ -105,7 +116,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowDone, parseRounds, adetSum, move, logWork, weekWork, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowDone, parseRounds, adetSum, move, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

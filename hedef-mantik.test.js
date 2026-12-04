@@ -47,6 +47,21 @@ assert.deepEqual(S.hist.map(h => h.t), ['b'], 'geri alınan işin geçmiş satı
 assert.equal(S.hist[0].d, '2026-12-04');
 assert.equal(S.hist[0].c, 40);
 
+// Seri ödülü: 7. günde +25, geri alınca geri gider, 8. gün yeniden vermez
+const Z = { tasks: [{ id: 'g', period: 'day', done: null }], areas: [], coins: 0, xp: 0, hist: [],
+  full: ['2026-11-28', '2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03'] };
+const g = Z.tasks[0];
+HM.toggle(Z, g, t);
+assert.equal(Z.coins, 10 + 25, '7. gün: hedef + seri ödülü');
+assert.equal(HM.syncFull(Z, t), 0, 'ikinci kez senkronlamak ödülü tekrar vermez');
+HM.toggle(Z, g, t);
+assert.equal(Z.coins, 0, 'geri alınca ödül de geri gider');
+HM.toggle(Z, g, t);
+HM.toggle(Z, g, t + 86400e3);
+assert.equal(Z.coins, 10 + 25 + 10, '8. gün sadece hedef jetonu');
+assert.equal(HM.streakBonus(29), 25);
+assert.equal(HM.streakBonus(30), 125);
+
 // Tarihli işler
 assert.equal(HM.dueLabel('2026-12-04', '2026-12-04'), 'Bugün');
 assert.equal(HM.dueLabel('2026-12-05', '2026-12-04'), 'Yarın');

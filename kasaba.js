@@ -119,30 +119,31 @@
 
   // Oda çizimi. st: { n, stage, dim } (yoksa boş oda)
   const RW = 64, RH = 34;
-  function room(x, y, name, kind, st) {
+  function room(x, y, name, kind, st, id, sel) {
     const stage = st ? st.stage : 0, fy = y + RH - 3;
     let s = r(x, y, RW, RH, C.wall) + r(x, fy, RW, 3, C.floor);
     if (!stage) s += r(x + 26, y + 10, 12, 10, C.sky) + r(x + 31, y + 10, 1, 10, C.cream) + r(x + 26, y + 15, 12, 1, C.cream); // boş odada sadece pencere
     KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
-    return `<g${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
+    if (sel) s += r(x, y, RW, 1, C.ink) + r(x, y + RH - 1, RW, 1, C.ink) + r(x, y, 1, RH, C.ink) + r(x + RW - 1, y, 1, RH, C.ink); // seçili oda çerçevesi
+    return `<g data-room="${esc(id)}" style="cursor:pointer"${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
   }
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 
   // Binaları ve süsleri dizer; tek SVG metni döner.
-  // ctx: { areas, hist, today, hour, streak, deco, odak:{n,last}, hafiza:{n,last} }
+  // ctx: { areas, hist, today, hour, streak, deco, odak:{n,last}, hafiza:{n,last}, sel: seçili odanın id'si (isteğe bağlı) }
   function scene(ctx) {
     const stats = OY.areaStats(ctx.hist, ctx.today);
     const mod = m => m.n ? { n: m.n, stage: OY.stageOf(m.n), dim: !m.last || OY.daysBetween(m.last, ctx.today) >= OY.DIM_DAYS } : null;
     const blds = ctx.areas.filter(a => !a.parent).map(t => {
       const kids = ctx.areas.filter(a => a.parent === t.id);
-      const rooms = kids.length ? kids.map(k => ({ name: k.name, kind: roomKind(k.name), st: stats[k.id] })) : [{ name: t.name, kind: roomKind(t.name), st: stats[t.id] }];
-      if (kids.length && stats[t.id]) rooms.push({ name: t.name + ' (genel)', kind: 'genel', st: stats[t.id] });
+      const rooms = kids.length ? kids.map(k => ({ id: k.id, name: k.name, kind: roomKind(k.name), st: stats[k.id] })) : [{ id: t.id, name: t.name, kind: roomKind(t.name), st: stats[t.id] }];
+      if (kids.length && stats[t.id]) rooms.push({ id: t.id, name: t.name + ' (genel)', kind: 'genel', st: stats[t.id] });
       return { name: t.name, rooms, pal: OY.areaColor(ctx.areas, t.id) };
     });
-    blds.push({ name: 'Odak Kulesi', rooms: [{ name: 'Odak odası', kind: 'odak', st: mod(ctx.odak) }], pal: ['#93b3ab', '#5f8178'], tower: true });
-    blds.push({ name: 'Kütüphane', rooms: [{ name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: ['#bfa88c', '#8a7258'] });
+    blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak) }], pal: ['#93b3ab', '#5f8178'], tower: true });
+    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: ['#bfa88c', '#8a7258'] });
 
     const ground = ctx.deco.map(id => SHOP.find(s => s.id === id)).filter(s => s && s.place === 'ground');
     const gaps = Array.from({ length: blds.length + 1 }, () => []);
@@ -165,7 +166,7 @@
       out += r(x, top, b.w, b.h, b.pal[0]);
       b.rooms.forEach((rm, k) => {
         const c = k % b.cols, row = Math.floor(k / b.cols);
-        out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st);
+        out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st, rm.id, rm.id === ctx.sel);
       });
       // Basamaklı piksel çatı
       out += r(x - 3, top - 4, b.w + 6, 4, b.pal[1]) + r(x + 6, top - 8, b.w - 12, 4, b.pal[1]) + r(x + 14, top - 12, b.w - 28, 4, b.pal[1]);
@@ -226,7 +227,23 @@
       odak: { n: mods.odakSessions, last: last(mods.odakByDay) }, hafiza: { n: mods.hafizaSessions, last: last(mods.hafizaByDay) } };
   }
 
-  const KS = { ctxFor, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  // Dokunulan odanın bilgisi: ad, aşama, sonraki eşyaya kalan, son iş günü ve son 5 iş (en yenisi önce).
+  // id bir alanın id'si ya da 'odak' / 'hafiza'. tasks: işin adını bulmak için; silinmiş iş "silinmiş iş" görünür.
+  function roomInfo(ctx, tasks, id) {
+    const pack = (name, unit, n, last, recent) => ({ name, unit, n, last, recent, stage: OY.stageOf(n), need: OY.nextNeed(n),
+      dim: !!n && (!last || OY.daysBetween(last, ctx.today) >= OY.DIM_DAYS) });
+    if (id === 'odak') return pack('Odak Kulesi', 'oturum', ctx.odak.n, ctx.odak.last, []);
+    if (id === 'hafiza') return pack('Kütüphane', 'seans', ctx.hafiza.n, ctx.hafiza.last, []);
+    const a = ctx.areas.find(x => x.id === id); if (!a) return null;
+    const p = a.parent && ctx.areas.find(x => x.id === a.parent);
+    const name = p ? p.name + ' · ' + a.name : ctx.areas.some(x => x.parent === a.id) ? a.name + ' (genel)' : a.name;
+    const hs = ctx.hist.filter(h => h.a === id);
+    const last = hs.reduce((m, h) => (h.d > m ? h.d : m), '');
+    const recent = hs.slice().reverse().sort((x, y) => y.d.localeCompare(x.d)).slice(0, 5).map(h => { const t = tasks.find(x => x.id === h.t); return { d: h.d, title: t ? t.title : 'silinmiş iş' }; });
+    return pack(name, 'iş', hs.length, last, recent);
+  }
+
+  const KS = { ctxFor, roomInfo, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);

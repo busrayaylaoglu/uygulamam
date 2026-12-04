@@ -34,6 +34,21 @@ for (const n of ['Mutfak', 'Odak Kulesi', 'Kütüphane', 'Hobi']) assert.ok(sc.s
 assert.ok(!sc.svg.includes('NaN') && !sc.svg.includes('undefined'));
 assert.ok(sc.svg.includes('opacity=".5"'), 'bir aydır seans yok: kütüphane solgun');
 
+// Oda bilgisi ve seçili oda
+const hist2 = [{ d: '2026-12-01', a: 'm', t: 'sil' }, { d: '2026-11-20', a: 'm', t: 'x' }, { d: '2026-12-02', a: 'h', t: 'x' }]; // sıra karışık: tarihe göre dizilmeli
+const ctx2 = { areas: areas.concat({ id: 'b', name: 'Banyo', parent: 'ev' }), hist: hist2, today: '2026-12-04', odak: { n: 2, last: '2026-12-04' }, hafiza: { n: 0, last: '' } };
+const mi = KS.roomInfo(ctx2, [{ id: 'x', title: 'Bulaşık' }], 'm');
+assert.equal(mi.name, 'Ev · Mutfak');
+assert.equal(mi.n, 2); assert.equal(mi.stage, 1); assert.equal(mi.need, 3);
+assert.equal(mi.last, '2026-12-01');
+assert.deepEqual(mi.recent.map(r => r.title), ['silinmiş iş', 'Bulaşık'], 'en yenisi önce, silinen iş adıyla');
+assert.equal(KS.roomInfo(ctx2, [], 'b').n, 0, 'boş oda');
+assert.equal(KS.roomInfo(ctx2, [], 'ev').name, 'Ev (genel)');
+assert.equal(KS.roomInfo(ctx2, [], 'odak').unit, 'oturum');
+assert.equal(KS.roomInfo(ctx2, [], 'yok'), null);
+const sc2 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [], sel: 'm' }, ctx2));
+assert.ok(sc2.svg.includes('data-room="m"') && sc2.svg.includes('data-room="odak"'));
+
 // Piksel ikonlar: 8x8 ve her harfin rengi tanımlı
 const PX = require('./piksel.js');
 for (const [n, rows] of Object.entries(PX.ICONS)) {

@@ -202,3 +202,6 @@ input[type=text],input[type=number],input[type=date],select,textarea{border:2px 
 header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:6px 0 14px;background:var(--tc);color:var(--ti)}
 .pxhead .back{color:var(--ti)}
 .pxhead h1{display:flex;align-items:center;gap:10px;margin:0}
+/* Kasaba: oda listesindeki adlar dokunulabilir ama düğme gibi görünmez */
+.rb{border:0;box-shadow:none;background:none;padding:0;border-radius:0;color:inherit;font-weight:500;text-align:left;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
+.rb:active:not(:disabled){transform:none}

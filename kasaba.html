@@ -15,7 +15,8 @@
 <div class="wrap">
   <header class="top px pxhead t-kasaba"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="house"></span>Kasabam</h1></header>
   <div class="town" id="town"></div>
-  <p class="muted">Her odada iş bitirdikçe yeni eşya gelir. Bir haftadır iş bitmeyen oda biraz solar ama eşyası gitmez.</p>
+  <div class="card" id="room" hidden></div>
+  <p class="muted">Her odada iş bitirdikçe yeni eşya gelir. Bir haftadır iş bitmeyen oda biraz solar ama eşyası gitmez. Bilgisini görmek için bir odaya dokun.</p>
   <div class="card" id="rooms"></div>
   <div class="card"><div class="ah"><h2>Süs dükkânı</h2><span class="pill" id="coins"></span></div>
     <p class="muted">Aldığın süs kendi yerine yerleşir.</p>
@@ -28,32 +29,43 @@
 <script src="kasaba.js"></script>
 <script>
 const $ = s => document.querySelector(s);
-let S = HM.load(), tt;
+let S = HM.load(), tt, sel = null; // sel: bilgisi açık odanın id'si
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
 
 function render() {
   const today = HM.dayKey(), ctx = KS.ctxFor(S, OY.readModules(), Date.now()), { odak, hafiza } = ctx;
+  const info = sel && KS.roomInfo(ctx, S.tasks, sel);
+  if (!info) sel = null; // oda silinmişse kart kapanır
+  ctx.sel = sel;
   const sc = KS.scene(ctx);
   const scale = Math.min(3, Math.max(1.6, 420 / sc.H));
   $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * scale)}" height="${Math.round(sc.H * scale)}" `);
 
   // Oda listesi: aşama ve sonraki aşamaya kalan iş
   const st = OY.areaStats(S.hist, today);
-  const line = (name, s, unit) => {
+  const line = (id, name, s, unit) => {
     const n = s ? s.n : 0, stage = OY.stageOf(n), need = OY.nextNeed(n);
     const dim = s && s.last && OY.daysBetween(s.last, today) >= OY.DIM_DAYS;
-    return `<li><span>${HM.esc(name)}</span><span class="dots" aria-label="${stage} / 5 aşama">${dots(stage)}</span>
+    return `<li><button type="button" class="rb" data-room="${HM.esc(id)}" aria-expanded="${id === sel}">${HM.esc(name)}</button><span class="dots" aria-label="${stage} / 5 aşama">${dots(stage)}</span>
       <small class="muted">${need ? `sonraki eşyaya ${need} ${unit}` : 'tamamlandı'}${dim ? ' · soluyor, bir iş bitir' : ''}</small></li>`;
   };
   let html = '<h2>Odalar</h2><ul class="rl">';
   for (const t of S.areas.filter(a => !a.parent)) {
     const kids = S.areas.filter(a => a.parent === t.id);
-    if (kids.length) { kids.forEach(k => { html += line(t.name + ' · ' + k.name, st[k.id], 'iş'); }); if (st[t.id]) html += line(t.name + ' (genel)', st[t.id], 'iş'); }
-    else html += line(t.name, st[t.id], 'iş');
+    if (kids.length) { kids.forEach(k => { html += line(k.id, t.name + ' · ' + k.name, st[k.id], 'iş'); }); if (st[t.id]) html += line(t.id, t.name + ' (genel)', st[t.id], 'iş'); }
+    else html += line(t.id, t.name, st[t.id], 'iş');
   }
-  html += line('Odak Kulesi', { n: odak.n, last: odak.last }, 'oturum') + line('Kütüphane', { n: hafiza.n, last: hafiza.last }, 'seans') + '</ul>';
+  html += line('odak', 'Odak Kulesi', { n: odak.n, last: odak.last }, 'oturum') + line('hafiza', 'Kütüphane', { n: hafiza.n, last: hafiza.last }, 'seans') + '</ul>';
   $('#rooms').innerHTML = html;
+
+  // Seçili odanın bilgi kartı
+  const rc = $('#room');
+  rc.hidden = !info;
+  if (info) rc.innerHTML = `<div class="ah"><h2>${HM.esc(info.name)}</h2><button type="button" class="x" data-room="${HM.esc(sel)}" aria-label="Kapat">×</button></div>
+    <p><span class="dots" aria-label="${info.stage} / 5 aşama">${dots(info.stage)}</span> ${info.n} ${info.unit}${info.need ? ` · sonraki eşyaya ${info.need} ${info.unit}` : ' · bütün eşyalar geldi'}</p>
+    <p class="muted">${info.last ? `Son ${info.unit}: ${HM.dm(info.last)}` : `Henüz ${info.unit} yok.`}${info.dim ? ' · oda soluyor, bir ' + info.unit + ' bitirince canlanır' : ''}</p>
+    ${info.recent.length ? `<h3>Son işler</h3><ul class="rl">${info.recent.map(h => `<li><span>${HM.esc(h.title)}</span><span class="muted">${HM.dm(h.d)}</span></li>`).join('')}</ul>` : ''}`;
 
   $('#coins').textContent = S.coins + ' jeton';
   const own = S.deco || [];
@@ -71,6 +83,12 @@ function confirmTap(b, fn) {
   setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
 }
 document.addEventListener('click', e => {
+  const rm = e.target.closest('[data-room]');
+  if (rm) {
+    sel = sel === rm.dataset.room ? null : rm.dataset.room; render();
+    if (sel && rm.closest('#town, #rooms')) $('#room').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
+  }
   const b = e.target.closest('button[data-buy]'); if (!b) return;
   confirmTap(b, () => {
     if (!KS.buy(S, b.dataset.buy, HM.dayKey())) return toast('Alınamadı');
