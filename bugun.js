@@ -3,12 +3,14 @@
 (function () {
   const esc = HM.esc, ic = (n, s) => (window.PX ? PX(n, s) : '');
 
-  function taskRow(t, today) {
+  function taskRow(t, today, S, books) {
     const d = HM.isDone(t), late = !d && t.due && t.due < today;
-    const when = t.period === 'day' ? 'günlük' : HM.dueLabel(t.due, today);
+    // Sayfa hedefi okunan sayfayla dolar; sayfası Hedeflerim'de girilir.
+    const pg = HM.goalPages(S, t), pp = pg ? HM.readPages(books, t.period) : 0;
+    const when = pg ? `${pp} / ${pg} sayfa` : t.period === 'day' ? 'günlük' : HM.dueLabel(t.due, today);
     return `<div class="task ${d ? 'done' : ''}">
-      <button type="button" class="chk" data-bt="${t.id}" aria-pressed="${d}" aria-label="${d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
-      <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(when)} · ${HM.COINS[t.period]} jeton</small></div></div>`;
+      <button type="button" class="chk" data-bt="${t.id}" aria-pressed="${d}" aria-label="${pg ? 'Sayfa gir' : d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
+      <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(when)} · ${HM.COINS[t.period]} jeton</small>${pg ? `<div class="meter"><div style="width:${Math.min(100, pp / pg * 100)}%"></div></div>` : ''}</div></div>`;
   }
 
   function projectLine() {
@@ -23,13 +25,13 @@
 
   window.renderBugun = function () {
     const el = document.getElementById('bugun'); if (!el) return;
-    const S = HM.load(), today = HM.dayKey();
+    const S = HM.load(), today = HM.dayKey(), books = KT.load().books;
     // Hedefler'in "Bugün" sekmesiyle aynı liste: günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
     const list = S.tasks.filter(t => t.period === 'day' || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
     const dn = list.filter(t => HM.isDone(t)).length;
     const weekly = window.HG && HG.isDue(HG.load(), today) ? `<a class="bugun-h" href="haftalik.html">${ic('star', 16)} Haftalık gözden geçirme zamanı ›</a>` : '';
     el.innerHTML = `<div class="ah"><h2>Bugün</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
-      ${weekly}${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? `<p class="muted">Bugünkü her şey tamam! ${ic('flame', 16)}</p>` : '')
+      ${weekly}${list.length ? list.map(t => taskRow(t, today, S, books)).join('') + (dn === list.length ? `<p class="muted">Bugünkü her şey tamam! ${ic('flame', 16)}</p>` : '')
         : '<p class="muted">Bugün için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>'}
       ${projectLine()}
       <a class="btn bugun-o" href="odak.html">${ic('candle', 18)} Odak bloğu başlat</a>`;
@@ -38,6 +40,7 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('button[data-bt]'); if (!b) return;
     const S = HM.load(), t = S.tasks.find(x => x.id === b.dataset.bt); if (!t) return;
+    if (HM.goalPages(S, t)) { location.href = 'hedefler.html'; return; } // sayfa hedefi okunan sayfayla dolar, sayfa orada girilir
     HM.toggle(S, t);
     HM.syncFull(S);
     try { HM.save(S); } catch (_) { alert('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }

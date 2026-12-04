@@ -69,4 +69,32 @@ assert.equal(HM.dueLabel('2026-12-03', '2026-12-04'), 'Gecikti · 03.12');
 assert.equal(HM.dueLabel('2027-01-01', '2026-12-31'), 'Yarın');
 assert.equal(HM.dueLabel('2026-12-20', '2026-12-04'), '20.12');
 
+// Sayfa hedefi: Kitaplarım'a girilen sayfalar dönemine göre sayılır (4 Aralık 2026 cuma, öğlen)
+const T = new Date(2026, 11, 4, 12).getTime();
+const books = [{ log: [{ d: '2026-12-04', n: 6 }, { d: '2026-11-30', n: 20 }, { d: '2026-11-29', n: 50 }] }, { log: [{ d: '2026-12-04', n: 3 }] }];
+assert.equal(HM.readPages(books, 'day', T), 9);
+assert.equal(HM.readPages(books, 'week', T), 29, 'pazar günü geçen haftaya sayılır');
+assert.equal(HM.readPages(books, 'month', T), 9, 'kasım sayılmaz');
+assert.equal(HM.readPages(books, 'day', new Date(2026, 11, 5, 3).getTime()), 9, 'gece 03:00 hâlâ 4 Aralık');
+const P = { areas: [{ id: 'ka', key: 'kitap' }, { id: 'ev' }], coins: 0, xp: 0, full: [], hist: [],
+  tasks: [{ id: 'k', title: '10 SAYFA KİTAP OKU', area: 'ka', period: 'day', done: null }, { id: 'e', title: 'Ders: 10 sayfa', area: 'ev', period: 'day', done: null }] };
+assert.equal(HM.goalPages(P, P.tasks[0]), 10, 'adındaki sayfa sayısı hedef olur');
+assert.equal(HM.goalPages(P, P.tasks[1]), 0, 'Kitap okuma alanında değilse sayfa hedefi değil');
+assert.equal(HM.goalPages(P, { title: 'Kitap oku', area: 'ka', period: 'day' }), 0, 'sayısız hedef elle işaretlenir');
+assert.equal(HM.goalPages(P, { title: '50 sayfa oku', area: 'ka', period: 'once' }), 0, 'tek seferlik işte sayfa sayılmaz');
+assert.equal(HM.goalPages(P, { title: 'Haftada 100sayfa', area: 'ka', period: 'week' }), 100);
+assert.deepEqual(HM.syncPages(P, books, T), [], '9 sayfa hedefe yetmez');
+books[1].log.push({ d: '2026-12-04', n: 1 });
+assert.deepEqual(HM.syncPages(P, books, T).map(x => x.id), ['k'], '10 sayfada kendiliğinden tamam');
+assert.ok(HM.isDone(P.tasks[0], T));
+assert.equal(P.coins, HM.COINS.day);
+assert.equal(P.hist.length, 1);
+assert.equal(HM.isDone(P.tasks[1], T), false, 'başka alandaki hedefe dokunulmaz');
+assert.deepEqual(HM.syncPages(P, books, T), [], 'tamamken bir şey değişmez');
+books[1].log.pop();
+HM.syncPages(P, books, T);
+assert.equal(HM.isDone(P.tasks[0], T), false, 'sayfa geri alınınca hedef de geri alınır');
+assert.equal(P.coins, 0);
+assert.equal(P.hist.length, 0);
+
 console.log('Tüm testler geçti');

@@ -70,13 +70,23 @@ function areaOptions(sel) {
 function row(t, showArea) {
   const d = HM.isDone(t), today = HM.dayKey();
   const when = t.period !== 'once' ? PER_SHORT[t.period] : !t.due ? 'tek seferlik' : d && t.due < today ? HM.dm(t.due) : HM.dueLabel(t.due, today);
-  const meta = showArea ? HM.areaPath(S, t.area) + (t.due ? ' · ' + when : '') : when;
+  // Sayfa hedefi: bu dönemde okunan sayfa, Kitaplarım'daki girişlerden sayılır.
+  const pg = HM.goalPages(S, t), books = pg ? KT.load().books : null, pp = books ? HM.readPages(books, t.period) : 0;
+  const meta = books ? `${PER[t.period]} ${pp} / ${pg} sayfa` : showArea ? HM.areaPath(S, t.area) + (t.due ? ' · ' + when : '') : when;
   const late = !d && t.due && t.due < today;
   const ac = OY.areaColor(S.areas, t.area);
   return `<div class="task ${d ? 'done' : ''}"${ac ? ` style="--ac:${ac[1]}"` : ''}>
-    <button type="button" class="chk" data-t="${t.id}" aria-pressed="${d}" aria-label="${d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
-    <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(meta)} · ${HM.COINS[t.period]} jeton</small></div>
-    <button type="button" class="x" data-del="${t.id}" aria-label="Sil: ${esc(t.title)}">×</button></div>`;
+    <button type="button" class="chk" data-t="${t.id}" aria-pressed="${d}" aria-label="${pg ? 'Sayfa gir' : d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
+    <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(meta)} · ${HM.COINS[t.period]} jeton</small>${books ? `<div class="meter"><div style="width:${Math.min(100, pp / pg * 100)}%"></div></div>` : ''}</div>
+    <button type="button" class="x" data-del="${t.id}" aria-label="Sil: ${esc(t.title)}">×</button></div>${books && showArea ? readForm(books) : ''}`;
+}
+// Sayfa hedefinin altında: okunan kitabı seç, sayfayı yaz; Kitaplarım'daki kitaba işlenir.
+// Alanlar'da gösterilmez, orada Kitap okuma bölümünün kendi formu var.
+function readForm(books) {
+  const now = books.filter(b => !b.done);
+  return now.length ? `<form class="inline rd" data-form="pages"><select name="b" aria-label="Hangi kitap?">${now.map(b => `<option value="${b.id}"${b.id === S.lastBook ? ' selected' : ''}>${esc(b.title)}</option>`).join('')}</select>
+    <input name="n" type="number" inputmode="numeric" required min="1" step="1" placeholder="Sayfa" aria-label="Kaç sayfa okudun?"><button type="submit">Ekle</button></form>`
+    : '<p class="muted rd">Okuduğun kitap yok. <a href="kitaplar.html">Kitap ekle ›</a></p>';
 }
 
 function renderStats() {
@@ -235,6 +245,11 @@ document.addEventListener('click', e => {
   else if (d.seg) { seg = d.seg; render(); }
   else if (d.t) {
     const t = S.tasks.find(x => x.id === d.t); if (!t) return;
+    if (HM.goalPages(S, t)) { // sayfa hedefi elle işaretlenmez
+      const f = b.closest('.task').nextElementSibling;
+      if (f && f.matches('form.rd')) f.elements.n.focus();
+      return toast('Okuduğun sayfayı yaz; hedefe yetince kendiliğinden işaretlenir');
+    }
     const lvl = HM.level(S.xp).n, wasFull = S.full.includes(HM.dayKey()), c0 = S.coins;
     const done = HM.toggle(S, t), c = HM.COINS[t.period];
     const bonus = S.coins - c0 - (done ? c : -c); // seri ödülü: eşik geçildiyse artı, geri alındıysa eksi
@@ -265,13 +280,18 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
-  if (kind === 'pages') {
-    const K = KT.load(), b = K.books.find(x => x.id === f.dataset.b), n = Number(v.n);
+  if (kind === 'pages') { // Kitap okuma bölümünden ya da sayfa hedefinin altından
+    const K = KT.load(), b = K.books.find(x => x.id === (f.dataset.b || v.b)), n = Number(v.n);
     if (!b || !Number.isInteger(n) || n < 1) return toast('Sayfa sayısını yaz');
-    const day = HM.dayKey(), got = KT.addPages(b, n, day);
+    if (n > KT.left(b)) return toast(`Bu kitapta ${KT.left(b)} sayfa kaldı`);
+    const day = HM.dayKey(), got = KT.addPages(b, n, day), c0 = S.coins;
     try { KT.save(K); } catch (_) { return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
-    const g = KT.syncHist(S, K.books, day);
-    return commit((b.done ? `${b.title} bitti, eline sağlık! 🎉` : `${got} sayfa · ${KT.left(b)} kaldı`) + (g ? ` · +${g} jeton` : ''));
+    KT.syncHist(S, K.books, day);
+    const hit = HM.syncPages(S, K.books).some(t => HM.isDone(t)), g = S.coins - c0, from = f.querySelector('button').getBoundingClientRect();
+    if (v.b) S.lastBook = b.id;
+    commit((b.done ? `${b.title} bitti, eline sağlık! 🎉` : hit ? 'Sayfa hedefi tamam! 🎉' : `${got} sayfa · ${KT.left(b)} kaldı`) + (g ? ` · +${g} jeton` : ''));
+    if (hit) flyCoin(from, g);
+    return;
   }
   const name = String(v.name || v.title || '').trim();
   if (!name) return;
@@ -286,8 +306,10 @@ document.addEventListener('submit', e => {
     if (due !== null && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return toast('Bir tarih seç');
     const area = S.areas.some(a => a.id === v.area) ? v.area : '';
     if (f.classList.contains('add')) S.lastArea = area;
-    S.tasks.push({ id: HM.uid(), title: name, area, period, due, done: null, created: Date.now() });
-    commit(due ? 'Eklendi · ' + HM.dueLabel(due, today) : 'Eklendi');
+    const task = { id: HM.uid(), title: name, area, period, due, done: null, created: Date.now() }, pg = HM.goalPages(S, task);
+    S.tasks.push(task);
+    if (pg) HM.syncPages(S, KT.load().books); // bugün zaten okuduysan hemen işaretlensin
+    commit(due ? 'Eklendi · ' + HM.dueLabel(due, today) : pg ? `Eklendi · okudukça dolar (${pg} sayfa)` : 'Eklendi');
   } else if (kind === 'sub' || kind === 'top') {
     const parent = kind === 'sub' ? f.dataset.parent : null;
     S.areas.push({ id: HM.uid(), name, parent });

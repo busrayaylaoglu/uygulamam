@@ -10,10 +10,9 @@
   function dayKey(t) { return fmt(new Date((t === undefined ? Date.now() : +t) - DAY_START_H * 3600e3)); }
   function shiftDay(k, n) { const d = new Date(k + 'T12:00:00'); d.setDate(d.getDate() + n); return fmt(d); }
   function weekOf(k) { const d = new Date(k + 'T12:00:00'); return shiftDay(k, -((d.getDay() + 6) % 7)); } // haftanın pazartesisi
-  function periodKey(p, t) {
-    const k = dayKey(t);
-    return p === 'day' ? k : p === 'week' ? 'H' + weekOf(k) : p === 'month' ? k.slice(0, 7) : 'tek';
-  }
+  // Dönem anahtarı: gün "2026-12-04", hafta "H" + pazartesi, ay "2026-12", tek seferlik "tek".
+  const keyOfDay = (p, k) => p === 'day' ? k : p === 'week' ? 'H' + weekOf(k) : p === 'month' ? k.slice(0, 7) : 'tek';
+  function periodKey(p, t) { return keyOfDay(p, dayKey(t)); }
   const isDone = (task, t) => task.done === periodKey(task.period, t);
 
   // Seri: bütün günlük hedeflerin bittiği ardışık günler. Her hafta bir eksik gün (joker) seriyi bozmaz.
@@ -71,6 +70,25 @@
     }
     syncFull(S, t);
     return isDone(task, t);
+  }
+
+  // Sayfa hedefi: Kitap okuma alanındaki tekrarlı hedefin adındaki sayfa sayısı ("Günde 10 sayfa oku" → 10), yoksa 0.
+  function goalPages(S, task) {
+    if (task.period === 'once' || !S.areas.some(a => a.id === task.area && a.key === 'kitap')) return 0;
+    const m = /(\d+)\s*sayfa/i.exec(task.title);
+    return m ? +m[1] : 0;
+  }
+  // Dönemde (gün, hafta, ay) bütün kitaplara girilen sayfa. Kitap günlüğü: [{ d: gün, n }].
+  function readPages(books, period, t) {
+    const k = periodKey(period, t);
+    return books.reduce((s, b) => s + b.log.reduce((x, e) => x + (keyOfDay(period, e.d) === k ? e.n : 0), 0), 0);
+  }
+  // Sayfa hedefi elle değil okunan sayfayla işaretlenir: dönemin sayfası hedefe yetince tamamlanır,
+  // sayfa geri alınıp hedefin altına düşünce geri alınır (jetonuyla). Durumu değişen hedefleri döndürür.
+  function syncPages(S, books, t) {
+    const ch = S.tasks.filter(x => { const p = goalPages(S, x); return p && (readPages(books, x.period, t) >= p) !== isDone(x, t); });
+    ch.forEach(x => toggle(S, x, t));
+    return ch;
   }
 
   // Tarihli işler için kısa etiket: "Bugün", "Yarın", "Gecikti · 03.12" ya da "07.12".
@@ -140,7 +158,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
+  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, goalPages, readPages, syncPages, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
   g.HM = HM;
   if (typeof module !== 'undefined') module.exports = HM;
 })(typeof window !== 'undefined' ? window : globalThis);
