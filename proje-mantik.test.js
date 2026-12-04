@@ -75,4 +75,57 @@ PM.logWork(pr, 'adim', -1, '2026-12-04');
 assert.equal(pr.hist.some(h => h.k === 'adim'), false, 'o gün kaydı yoksa geri alma eksiye düşürmez');
 assert.deepEqual(PM.weekWork({}, '2026-11-30', '2026-12-06'), { sira: 0, parca: 0, adim: 0, days: 0 }, 'eski projelerde kayıt yok');
 
+// Eksiltme ve bölüme kendi başlangıç ilmeği: kol ağzı 3. sırada 6 ilmek kapatılıp 90 ilmekle sürüyor,
+// sonra 2 sırada bir −2, 3 kez.
+const yaka = {
+  base: 100, sections: [
+    { name: 'Gövde', start: 1, end: 2, pattern: 'duz', every: 0 },
+    { name: 'Kol ağzı', start: 3, end: 12, pattern: 'duz', every: 2, incFrom: 3, incTo: 7, by: -2, base: 90 }
+  ]
+};
+assert.equal(PM.rowInfo(yaka, 2).after, 100, 'kapatmadan önce eski sayı');
+I = PM.rowInfo(yaka, 3);
+assert.equal(I.inc, true); assert.equal(I.by, -2);
+assert.equal(I.after, 88, 'bölüm 90 ile başlar, ilk eksiltmeyle 88');
+assert.equal(PM.rowInfo(yaka, 7).after, 84);
+assert.equal(PM.rowInfo(yaka, 12).after, 84);
+assert.equal(PM.rowInfo(yaka, 4).nextBy, -2);
+
+// Desen tekrarı
+const burgu = { sections: [{ start: 11, end: 40, pattern: 'duz', every: 0, rep: 8 }] };
+assert.equal(PM.rowInfo(burgu, 11).rep, 1);
+assert.equal(PM.rowInfo(burgu, 18).rep, 8);
+assert.equal(PM.rowInfo(burgu, 19).rep, 1);
+assert.equal(PM.rowInfo(kol, 21).rep, null, 'desen tekrarı girilmediyse yok');
+
+// Uyarılar: önceki bölüm 20. sırada TERS bitiyor; yeni bölüm 21'de ters başlarsa yüz kayar.
+const iki = { sections: [{ start: 1, end: 20, pattern: 'duz', every: 0 }] };
+assert.equal(PM.secWarnings(iki, { start: 21, end: 30, pattern: 'duz', every: 0 }).length, 0, 'düz ile devam doğru');
+assert.match(PM.secWarnings(iki, { start: 21, end: 30, pattern: 'ters', every: 0 })[0], /önceki sıra da TERS/);
+assert.match(PM.secWarnings(iki, { start: 21, end: 40, pattern: 'duz', every: 3, incFrom: 21, incTo: 39, by: 2 })[0], /TERS sıraya/, '3 sırada bir: 24 ters');
+assert.equal(PM.secWarnings(iki, { start: 21, end: 40, pattern: 'duz', every: 4, incFrom: 21, incTo: 37, by: 2 }).length, 0);
+assert.equal(PM.secWarnings(kol, { start: 81, end: 90, pattern: 'same', every: 0 }).length, 0, 'hep aynı bölümde uyarı yok');
+
+// Üç durumlu hücre
+const tb = { cols: [{ id: 'k' }, { id: 't' }] }, sat = { done: [] };
+assert.equal(PM.cellNext(sat, 'k'), 1); assert.deepEqual(sat.done, ['k']);
+assert.equal(PM.rowDone(tb, sat), false);
+assert.equal(PM.cellNext(sat, 't'), 1); assert.equal(PM.cellNext(sat, 't'), -1, 'yapıldı → gerekmez: ilerlemeden düşer');
+assert.deepEqual(sat.na, ['t']);
+assert.equal(PM.rowDone(tb, sat), true, 'gerekmez sayılan aşama satırı bitirir');
+assert.equal(PM.cellNext(sat, 't'), 0); assert.deepEqual(sat.na, []); assert.deepEqual(sat.done, ['k']);
+assert.equal(PM.rowDone(tb, { done: ['k', 't'] }), true, 'eski kayıtta na yok');
+
+// Tur yapıştırma
+const tr = PM.parseRounds('1: sihirli halkaya 6 sık (6)\n\n  2: her ilmeğe artırma (12)\nR4-8: 30 sc [30]\n3. tur: (1 sık, 1 artırma) x6 (18)\nTur 9–10: azaltma\nkapat');
+assert.equal(tr.length, 1 + 1 + 5 + 1 + 2 + 1);
+assert.deepEqual(tr[0], { text: '1: sihirli halkaya 6 sık (6)', n: 6 });
+assert.equal(tr[1].n, 12);
+assert.equal(tr[2].n, 30); assert.equal(tr[6].text, 'R4-8: 30 sc [30]');
+assert.equal(tr[7].n, 18, '"3. tur" aralık sayılmaz');
+assert.equal(tr[8].n, null); assert.equal(tr[9].text, 'Tur 9–10: azaltma');
+assert.equal(tr[10].text, 'kapat');
+assert.equal(PM.parseRounds('').length, 0);
+assert.equal(PM.parseRounds('1-99999: sık').length, 200, 'aşırı aralık sınırlanır');
+
 console.log('Tüm testler geçti');

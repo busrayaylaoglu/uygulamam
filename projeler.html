@@ -22,23 +22,41 @@
 <script src="proje-mantik.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc, uid = HM.uid;
-const TYPES = { adet: 'Adet listesi', tablo: 'Parça × aşama tablosu', sayac: 'Kurallı sıra sayacı', liste: 'Yapılacaklar' };
-const PAT = { same: 'Hep aynı (ör. lastik)', duz: 'Sırayla düz / ters, ilk sıra düz', ters: 'Sırayla ters / düz, ilk sıra ters' };
+const TYPES = { adet: 'Adet listesi', tablo: 'Parça × aşama tablosu', sayac: 'Kurallı sıra sayacı', tur: 'Tur sayacı (amigurumi)', liste: 'Yapılacaklar',
+  kart: 'Proje kartı (ip, şiş, kumaş, kalıp…)', notlar: 'Bir dahakine notları' };
+const PAT = { same: 'Hep aynı (ör. lastik, yuvarlak şiş)', duz: 'Sırayla düz / ters, ilk sıra düz', ters: 'Sırayla ters / düz, ilk sıra ters' };
 const PAT_SHORT = { same: 'hep aynı', duz: 'düz/ters', ters: 'ters/düz' };
+const AE = by => by > 0 ? 'artırma' : 'eksiltme', sgn = by => (by > 0 ? '+' : '−') + Math.abs(by);
+// Proje kartının hazır alanları; "Düzenle"den alan eklenip silinebilir.
+const KART = {
+  orgu: ['İp (marka, renk, kalınlık)', 'Parti (lot) no', 'Şiş / tığ no', 'Örnek kare (10 cm: ilmek × sıra)', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)'],
+  ami: ['İp (marka, renk)', 'Tığ no', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)', 'Göz (güvenli göz / nakış)', 'Solak notu'],
+  dikis: ['Kalıp kaynağı ve beden', 'Dikiş payı (kalıba dahil mi, kaç cm)', 'Kumaş (tür, en, miktar)', 'Yıkayınca çekme / tüy yönü', 'Kullanılan ölçüler (tarih)', 'Makine (iğne, dikiş boyu, ayak)'],
+  oyuncak: ['Kalıp kaynağı', 'Dikiş payı', 'Kumaş (tür, tüy yönü)', 'Dolgu (gram)', 'Göz (güvenli göz / nakış)', 'Hangi yaş için']
+};
 const B = {
   adet: t => ({ id: uid(), type: 'adet', title: t || TYPES.adet, items: [] }),
   tablo: (t, cols, rows) => ({ id: uid(), type: 'tablo', title: t || 'Parçalar',
-    cols: (cols || ['Bitti']).map(name => ({ id: uid(), name })), rows: (rows || []).map(name => ({ id: uid(), name, note: '', done: [] })) }),
+    cols: (cols || ['Bitti']).map(name => ({ id: uid(), name })), rows: (rows || []).map(name => ({ id: uid(), name, note: '', done: [], na: [] })) }),
   sayac: t => ({ id: uid(), type: 'sayac', title: t || 'Sıra sayacı', row: 1, base: 0, sections: [] }),
-  liste: (t, items) => ({ id: uid(), type: 'liste', title: t || TYPES.liste, items: (items || []).map(name => ({ id: uid(), name, done: false })) })
+  tur: t => ({ id: uid(), type: 'tur', title: t || 'Tur sayacı', row: 1, spiral: true, rounds: [] }),
+  liste: (t, items) => ({ id: uid(), type: 'liste', title: t || TYPES.liste, items: (items || []).map(name => ({ id: uid(), name, done: false })) }),
+  kart: (t, fields) => ({ id: uid(), type: 'kart', title: t || 'Proje kartı', fields: (fields || []).map(name => ({ id: uid(), name, v: '' })) }),
+  notlar: t => ({ id: uid(), type: 'notlar', title: t || TYPES.notlar, notes: [] })
 };
 // Şablonlar sadece başlangıç bloklarını ekler; sonra istediğin bloğu ekleyip silebilirsin.
 const TPL = {
   bos: ['Boş', () => []],
-  battaniye: ['Battaniye', () => [B.adet('Kareler'), B.liste('Birleştirme ve kenar')]],
+  battaniye: ['Battaniye', () => [B.adet('Kareler'), B.liste('Birleştirme ve kenar'), B.kart('Proje kartı', KART.orgu), B.notlar()]],
   kazak: ['Kazak', () => [B.tablo('Parçalar', ['Örüldü', 'Bloklandı'], ['Ön', 'Arka', 'Sol kol', 'Sağ kol']), B.sayac('Sol kol'),
-    B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör'])]],
-  dikis: ['Dikiş', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'Tela', 'Overlok', 'Dikildi']), B.liste('Dikiş sırası')]]
+    B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör']), B.kart('Proje kartı', KART.orgu), B.notlar()]],
+  // Göz dolgudan önce: güvenli göz parça kapanmadan takılır.
+  amigurumi: ['Amigurumi', () => [B.tablo('Parçalar', ['Örüldü', 'Göz', 'Dolduruldu', 'Kapandı', 'Dikildi'], ['Kafa', 'Gövde', 'Kol ×2', 'Bacak ×2']),
+    B.tur('Kafa'), B.kart('Proje kartı', KART.ami), B.notlar()]],
+  dikis: ['Dikiş (giysi)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'İşaretlendi', 'Tela', 'Overlok', 'Dikildi', 'Ütülendi']),
+    B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.dikis), B.notlar('Prova ve bir dahakine notları')]],
+  oyuncak: ['Dikiş (dolgulu oyuncak)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'İşaretlendi', 'Dikildi', 'Çevrildi', 'Dolduruldu', 'Kapatıldı']),
+    B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.oyuncak), B.notlar()]]
 };
 
 let S = PM.load();
@@ -95,25 +113,44 @@ const BODY = {
     if (!b.rows.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. Ön beden, 1 kat).</p>';
     return `<div class="tw"><table><thead><tr><th></th>${b.cols.map(c => `<th scope="col">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>`
       + b.rows.map(r => `<tr><th scope="row">${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</th>${b.cols.map(c => {
-        const on = r.done.includes(c.id);
-        return `<td><button type="button" class="cell ${on ? 'on' : ''}" data-act="cell" data-b="${b.id}" data-i="${r.id}" data-c="${c.id}" aria-pressed="${on}" aria-label="${esc(r.name)}: ${esc(c.name)}">${on ? '✓' : ''}</button></td>`;
-      }).join('')}</tr>`).join('') + '</tbody></table></div>';
+        const on = r.done.includes(c.id), na = (r.na || []).includes(c.id);
+        return `<td><button type="button" class="cell ${on ? 'on' : na ? 'na' : ''}" data-act="cell" data-b="${b.id}" data-i="${r.id}" data-c="${c.id}" aria-label="${esc(r.name)}: ${esc(c.name)}, ${on ? 'yapıldı' : na ? 'gerekmez' : 'yapılmadı'}">${on ? '✓' : na ? '—' : ''}</button></td>`;
+      }).join('')}</tr>`).join('') + '</tbody></table></div><p class="muted hint">Dokun: ✓ yapıldı · bir daha: — gerekmez · bir daha: boş</p>';
   },
   sayac: b => {
     if (!b.sections.length) return '<p class="muted">Önce "Düzenle"den bölüm ekle (ör. Lastik, 1–20. sıra).</p>';
     const I = PM.rowInfo(b, b.row), L = [];
     const head = I.sec ? `${esc(I.sec.name)} · bölümün ${I.n}. sırası (${I.sec.start}–${I.sec.end})` : b.row > I.last ? 'Parça bitti 🎉' : 'Bu sıra için bölüm tanımlı değil';
     if (I.kind) L.push(`▸ <b>${I.kind}</b> sıra`);
-    if (I.inc) L.push(`▸ Bu sırada <b>ARTIRMA VAR</b> (+${I.sec.by} ilmek)`);
-    if (I.incTotal) L.push(`Artırma ${I.incDone} / ${I.incTotal}`);
-    if (I.next) L.push(`Sonraki artırma: ${I.next}. sıra (${I.next - b.row} sıra sonra)`);
+    if (I.inc) L.push(`▸ Bu sırada <b>${AE(I.by).toLocaleUpperCase('tr')} VAR</b> (${sgn(I.by)} ilmek)`);
+    if (I.rep) L.push(`Desen sırası ${I.rep} / ${I.sec.rep}`);
+    if (I.incTotal) L.push(`${AE(I.sec.by)[0].toLocaleUpperCase('tr') + AE(I.sec.by).slice(1)} ${I.incDone} / ${I.incTotal}`);
+    if (I.next) L.push(`Sonraki ${AE(I.nextBy)}: ${I.next}. sıra (${I.next - b.row === 1 ? '<b>bir sonraki sıra</b>' : I.next - b.row + ' sıra sonra'})`);
     if (I.after) L.push(`Bu sıra bitince: ${I.after} ilmek`);
     return `<div class="big">Sıra <b>${b.row}</b> <small>/ ${I.last}</small></div><p class="muted">${head}</p>
       ${L.length ? `<div class="rules">${L.join('<br>')}</div>` : ''}
       <div class="row cnt"><button type="button" data-act="dec" data-b="${b.id}" ${b.row > 1 ? '' : 'disabled'} aria-label="Bir sıra geri">−1</button>
       <button type="button" class="primary" data-act="inc" data-b="${b.id}">+1 sıra bitti</button></div>`;
   },
-  liste: b => b.items.map(i => `<div class="task ${i.done ? 'done' : ''}">
+  tur: b => {
+    if (!b.rounds.length) return '<p class="muted">Önce "Düzenle"den tarifi yapıştır: her satır bir tur.</p>';
+    const R = b.rounds[b.row - 1], nx = b.rounds[b.row], L = [];
+    if (R) {
+      L.push(`▸ <b>${esc(R.text)}</b>`);
+      if (R.n) L.push(`Bu tur bitince: ${R.n} ilmek`);
+      if (b.spiral) L.push('Tur başında işaret halkasını taşı');
+      if (nx) L.push(`Sonraki: ${esc(nx.text)}`);
+    }
+    return `<div class="big">Tur <b>${Math.min(b.row, b.rounds.length)}</b> <small>/ ${b.rounds.length}</small></div>
+      ${R ? `<div class="rules">${L.join('<br>')}</div>` : '<p class="muted">Parça bitti 🎉</p>'}
+      <div class="row cnt"><button type="button" data-act="tdec" data-b="${b.id}" ${b.row > 1 ? '' : 'disabled'} aria-label="Bir tur geri">−1</button>
+      <button type="button" class="primary" data-act="tinc" data-b="${b.id}" ${R ? '' : 'disabled'}>+1 tur bitti</button></div>`;
+  },
+  kart: b => b.fields.map(f => `<label class="lbl">${esc(f.name)}<input type="text" maxlength="300" value="${esc(f.v)}" data-f="kv" data-b="${b.id}" data-i="${f.id}"></label>`).join('')
+    || '<p class="muted">Henüz alan yok. "Düzenle"den ekle (ör. Şiş no).</p>',
+  notlar: b => `<form class="inline" data-form="not-add" data-b="${b.id}"><input name="name" type="text" required maxlength="300" autocomplete="off" placeholder="ör. Kolu 1,5 cm kısalt" aria-label="Yeni not"><button type="submit">Ekle</button></form>`
+    + b.notes.slice().reverse().map(n => `<div class="task"><div class="tt"><div>${esc(n.text)}</div><small>${day(n.t)}</small></div>${delBtn('delx', b.id, n.id, n.text)}</div>`).join(''),
+  liste: b => b.items.map(i => `<div class="task ${i.done ? 'done' : i === b.items.find(x => !x.done) ? 'cur' : ''}">
       <button type="button" class="chk" data-act="lchk" data-b="${b.id}" data-i="${i.id}" aria-pressed="${i.done}" aria-label="${i.done ? 'Geri al' : 'Tamamla'}: ${esc(i.name)}">${i.done ? '✓' : ''}</button>
       <div class="tt"><div>${esc(i.name)}</div></div>
       <button type="button" class="x" data-act="dell" data-b="${b.id}" data-i="${i.id}" aria-label="Sil: ${esc(i.name)}">×</button></div>`).join('')
@@ -142,26 +179,49 @@ const EDIT = {
     return `<div class="two"><label class="lbl">Şu anki sıra <input type="number" inputmode="numeric" min="1" max="5000" value="${b.row}" data-num="row" data-b="${b.id}"></label>
       <label class="lbl">Başlangıç ilmeği <input type="number" inputmode="numeric" min="0" max="5000" value="${b.base || ''}" placeholder="isteğe bağlı" data-num="base" data-b="${b.id}"></label></div>
       <p class="lbl">Bölümler</p>`
-      + (b.sections.map(s => `<div class="task"><div class="tt"><div>${esc(s.name)}</div><small>${s.start}–${s.end}. sıra · ${PAT_SHORT[s.pattern]}${s.every ? ` · ${s.incFrom}–${s.incTo} arası ${s.every} sırada bir +${s.by}` : ''}</small></div>
-        ${delBtn('dels', b.id, s.id, s.name)}</div>`).join('') || '<p class="muted">Henüz bölüm yok.</p>')
+      + (b.sections.map(s => {
+        const rs = s.every ? PM.incRows({ sections: [s] }).map(x => x.r) : [];
+        const at = rs.length > 6 ? rs.slice(0, 5).join(', ') + ' … ' + rs[rs.length - 1] : rs.join(', ');
+        return `<div class="task"><div class="tt"><div>${esc(s.name)}</div><small>${s.start}–${s.end}. sıra · ${PAT_SHORT[s.pattern]}${s.base ? ` · ${s.base} ilmekle başlar` : ''}${s.rep ? ` · desen ${s.rep} sıra` : ''}${s.every ? `<br>${sgn(s.by)} ilmek ${AE(s.by)}: ${at}. sıralarda` : ''}</small></div>
+        ${delBtn('dels', b.id, s.id, s.name)}</div>`;
+      }).join('') || '<p class="muted">Henüz bölüm yok.</p>')
       + `<form class="add" data-form="sec" data-b="${b.id}"><h3>Yeni bölüm</h3>
         <input name="name" type="text" required maxlength="40" autocomplete="off" placeholder="ör. Lastik ya da Gövde" aria-label="Bölüm adı">
         <div class="two"><label class="lbl">İlk sıra <input name="start" type="number" inputmode="numeric" required min="1" max="5000" value="${next}"></label>
         <label class="lbl">Son sıra <input name="end" type="number" inputmode="numeric" required min="1" max="5000"></label></div>
         <label class="lbl">Sıralar <select name="pattern">${Object.entries(PAT).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-        <div class="two"><label class="lbl">Kaç sırada bir artırma <input name="every" type="number" inputmode="numeric" min="0" max="500" placeholder="yok"></label>
-        <label class="lbl">Her artırmada ilmek <input name="by" type="number" inputmode="numeric" min="1" max="100" value="2"></label>
-        <label class="lbl">Artırma ilk sıra <input name="incFrom" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm başı"></label>
-        <label class="lbl">Artırma son sıra <input name="incTo" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm sonu"></label></div>
+        <details><summary>Artırma / eksiltme</summary>
+        <div class="two"><label class="lbl">Ne yapılacak <select name="dir"><option value="inc">Artır</option><option value="dec">Eksilt</option></select></label>
+        <label class="lbl">Her seferde ilmek <input name="by" type="number" inputmode="numeric" min="1" max="100" value="2"></label>
+        <label class="lbl">Kaç sırada bir <input name="every" type="number" inputmode="numeric" min="0" max="500" placeholder="yok"></label>
+        <label class="lbl">Kaç kez <input name="times" type="number" inputmode="numeric" min="1" max="500" placeholder="bölüm sonuna kadar"></label>
+        <label class="lbl">İlk kez hangi sırada <input name="incFrom" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm başı"></label></div>
+        <p class="muted">Ekledikten sonra hangi sıralara düştüğü listede yazar.</p></details>
+        <details><summary>Diğer</summary>
+        <div class="two"><label class="lbl">Desen kaç sırada tekrar <input name="rep" type="number" inputmode="numeric" min="2" max="500" placeholder="yok"></label>
+        <label class="lbl">Bölüme kaç ilmekle başlanır <input name="sbase" type="number" inputmode="numeric" min="1" max="5000" placeholder="kapatma sonrası"></label></div></details>
         <button class="primary" type="submit">Bölüm ekle</button></form>`;
   },
+  tur: b => `<div class="two"><label class="lbl">Şu anki tur <input type="number" inputmode="numeric" min="1" max="${b.rounds.length + 1}" value="${b.row}" data-num="trow" data-b="${b.id}"></label>
+      <label class="lbl chkl"><input type="checkbox" ${b.spiral ? 'checked' : ''} data-num="spiral" data-b="${b.id}"> Spiral (işaret halkası)</label></div>
+      <p class="lbl">Turlar</p>`
+    + (b.rounds.map((r, n) => `<div class="task"><div class="tt"><small>${n + 1}.</small> ${esc(r.text)}</div>${delBtn('delx', b.id, r.id, r.text)}</div>`).join('') || '<p class="muted">Henüz tur yok.</p>')
+    + `<form class="add" data-form="tur-add" data-b="${b.id}"><label class="lbl">Tarifi yapıştır, her satır bir tur. "4-8: 30 sık (30)" beş tur olur; sondaki (30) tur sonu ilmektir.
+      <textarea name="text" rows="5" maxlength="20000" required placeholder="1: sihirli halkaya 6 sık (6)&#10;2: her ilmeğe artırma (12)&#10;3: (1 sık, 1 artırma) x6 (18)"></textarea></label>
+      <button class="primary" type="submit">Turları sona ekle</button></form>`,
+  kart: b => b.fields.map((f, n) => `<div class="task"><div class="tt">${esc(f.name)}</div>${mvBtns(b.id, f.id, n, b.fields.length, f.name)}${delBtn('delx', b.id, f.id, f.name)}</div>`).join('')
+    + `<form class="inline" data-form="kart-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Yeni alan (ör. Maliyet)" aria-label="Yeni alan"><button type="submit">Ekle</button></form>`,
+  notlar: () => '',
   liste: b => b.items.length ? `<p class="lbl">Adımların sırası</p>` + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
 };
 
 // Blok başlığındaki kısa özet; blok katlıyken de görünür.
 function pill(b) {
   if (b.type === 'adet' && b.items.length) { const s = PM.adetSum(b); return s.done + ' / ' + s.total; }
-  if (b.type === 'tablo' && b.rows.length) return b.rows.filter(r => b.cols.every(c => r.done.includes(c.id))).length + ' / ' + b.rows.length;
+  if (b.type === 'tablo' && b.rows.length) return b.rows.filter(r => PM.rowDone(b, r)).length + ' / ' + b.rows.length;
+  if (b.type === 'tur' && b.rounds.length) return 'tur ' + Math.min(b.row, b.rounds.length) + ' / ' + b.rounds.length;
+  if (b.type === 'kart' && b.fields.length) return b.fields.filter(f => f.v.trim()).length + ' / ' + b.fields.length + ' dolu';
+  if (b.type === 'notlar' && b.notes.length) return b.notes.length + ' not';
   if (b.type === 'liste' && b.items.length) return b.items.filter(i => i.done).length + ' / ' + b.items.length;
   if (b.type === 'sayac' && b.sections.length) return 'sıra ' + b.row + ' / ' + PM.rowInfo(b, b.row).last;
   return '';
@@ -184,6 +244,7 @@ function blockCard(b, idx, all) {
 function renderProj(p) {
   $('#back').href = '#'; $('#back').textContent = '‹ Projeler'; $('#ttl').textContent = p.name; document.title = p.name;
   $('#app').innerHTML = `<div class="card">
+      ${'wakeLock' in navigator ? `<button type="button" class="sm awake ${S.awake ? 'on' : ''}" data-act="awake" aria-pressed="${!!S.awake}">${S.awake ? '☀ Ekran açık kalıyor' : 'Ekranı açık tut'}</button>` : ''}
       <label class="lbl">Nerede kaldım / notlar<textarea data-f="note" rows="3" maxlength="5000">${esc(p.note)}</textarea></label>
       <label class="lbl">Malzemeler<textarea data-f="mat" rows="2" maxlength="5000">${esc(p.mat)}</textarea></label></div>`
     + p.blocks.map(blockCard).join('')
@@ -197,7 +258,20 @@ function renderProj(p) {
       <button type="button" class="link" data-act="delp">Projeyi sil</button></div>`)}</div>`;
 }
 
-function render() { const p = cur(); p ? renderProj(p) : renderList(); }
+function render() { const p = cur(); p ? renderProj(p) : renderList(); keepAwake(); }
+
+// Örerken / dikerken telefon kilitlenmesin. Sayfa gizlenince tarayıcı kilidi kendisi bırakır; geri gelince yeniden istenir.
+let lock = null, asking = false;
+async function keepAwake() {
+  if (!('wakeLock' in navigator)) return;
+  const want = !!(S.awake && cur() && !document.hidden);
+  if (want && !lock && !asking) {
+    asking = true;
+    try { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } catch (_) { /* pil tasarrufu vb.: sessizce vazgeç */ }
+    asking = false;
+    if (lock && !(S.awake && cur())) { lock.release(); lock = null; }
+  } else if (!want && lock) { lock.release(); lock = null; }
+}
 
 // Taşımadan sonra aynı düğmeyi parmağın altında tutar: art arda ↑ / ↓ basılabilsin, "En üste"de blok görünsün.
 function keepInPlace(btn, fn) {
@@ -213,36 +287,42 @@ document.addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
   const d = btn.dataset, p = cur(); if (!p) return;
   const k = d.b && p.blocks.find(x => x.id === d.b);
-  const it = k && d.i && (k.items || k.rows || []).find(x => x.id === d.i);
+  const list = k && (k.items || k.rows || k.rounds || k.fields || k.notes || []);
+  const it = d.i && list && list.find(x => x.id === d.i);
   const log = (kind, n) => PM.logWork(p, kind, n, HM.dayKey()); // haftalık gözden geçirme bu kayıttan okur
   switch (d.act) {
     case 'one': if (it && it.done < it.target) { it.done++; log('parca', 1); const l = it.target - it.done; commit(l ? `${it.name}: ${l} kaldı` : `${it.name} tamam! 🎉`); } break;
     case 'undo': if (it && it.done > 0) { it.done = Math.min(it.target, it.done) - 1; log('parca', -1); commit('Geri alındı'); } break;
-    case 'cell': if (it) { const on = !it.done.includes(d.c); it.done = on ? it.done.concat(d.c) : it.done.filter(c => c !== d.c); log('adim', on ? 1 : -1); commit(); } break;
+    case 'cell': if (it) { const n = PM.cellNext(it, d.c); if (n) log('adim', n); commit(); } break;
     case 'lchk': if (it) { it.done = !it.done; log('adim', it.done ? 1 : -1); commit(); } break;
     case 'inc': {
       if (k.row < 5000) log('sira', 1);
       k.row = Math.min(5000, k.row + 1);
       const I = PM.rowInfo(k, k.row);
-      commit(k.row > I.last ? 'Parça bitti 🎉' : I.inc ? `${k.row}. sıra: artırma var` : I.sec && I.n === 1 ? `Yeni bölüm: ${I.sec.name}` : '');
+      commit(k.row > I.last ? 'Parça bitti 🎉' : I.inc ? `${k.row}. sıra: ${AE(I.by)} var` : I.sec && I.n === 1 ? `Yeni bölüm: ${I.sec.name}` : '');
       break;
     }
-    case 'dec': if (k.row > 1) { k.row--; log('sira', -1); commit(); } break;
+    case 'dec': case 'tdec': if (k.row > 1) { k.row--; log('sira', -1); commit(); } break;
+    case 'tinc': if (k.row <= k.rounds.length) { k.row++; log('sira', 1); commit(k.row > k.rounds.length ? 'Parça bitti 🎉' : ''); } break;
+    case 'awake': S.awake = !S.awake; commit(S.awake ? 'Bu sayfa açıkken ekran kapanmayacak' : ''); break;
+    case 'delx': confirmTap(btn, () => { list.splice(list.indexOf(it), 1); if (k.type === 'tur') k.row = Math.min(k.row, k.rounds.length + 1); commit('Silindi'); }); break;
     case 'fold': k.closed = !k.closed; commit(); break;
     case 'mvb': case 'mvi': {
-      const arr = d.act === 'mvb' ? p.blocks : (k.items || k.rows), obj = d.act === 'mvb' ? k : it;
+      const arr = d.act === 'mvb' ? p.blocks : list, obj = d.act === 'mvb' ? k : it;
       keepInPlace(btn, () => { if (PM.move(arr, arr.indexOf(obj), d.dir === 'top' ? 'top' : +d.dir)) commit(); });
       break;
     }
     case 'deli': case 'dell': confirmTap(btn, () => { k.items = k.items.filter(x => x.id !== d.i); commit('Silindi'); }); break;
     case 'delr': confirmTap(btn, () => { k.rows = k.rows.filter(x => x.id !== d.i); commit('Silindi'); }); break;
-    case 'delc': confirmTap(btn, () => { k.cols = k.cols.filter(x => x.id !== d.i); k.rows.forEach(r => { r.done = r.done.filter(c => c !== d.i); }); commit('Silindi'); }); break;
+    case 'delc': confirmTap(btn, () => { k.cols = k.cols.filter(x => x.id !== d.i); k.rows.forEach(r => { r.done = r.done.filter(c => c !== d.i); r.na = (r.na || []).filter(c => c !== d.i); }); commit('Silindi'); }); break;
     case 'dels': confirmTap(btn, () => { k.sections = k.sections.filter(x => x.id !== d.i); commit('Silindi'); }); break;
     case 'copy': {
       // Alt öğelerin kimlikleri sadece blok içinde arandığı için kopyada aynı kalabilir; sadece ilerleme sıfırlanır.
       const c = JSON.parse(JSON.stringify(k));
       c.id = uid(); c.title = k.title + ' (kopya)';
-      if (c.type === 'sayac') c.row = 1;
+      if (c.type === 'sayac' || c.type === 'tur') c.row = 1;
+      if (c.type === 'notlar') c.notes = [];
+      (c.fields || []).forEach(f => { f.v = ''; });
       (c.items || []).forEach(i => { i.done = c.type === 'liste' ? false : 0; });
       (c.rows || []).forEach(r => { r.done = []; });
       p.blocks.splice(p.blocks.indexOf(k) + 1, 0, c);
@@ -270,13 +350,22 @@ document.addEventListener('submit', e => {
   if (!p) return;
   const k = f.dataset.b && p.blocks.find(x => x.id === f.dataset.b);
   if (kind === 'add-b') { if (!B[v.type]) return; p.blocks.push(B[v.type](name)); return commit('Blok eklendi'); }
+  if (kind === 'tur-add') {
+    const rs = PM.parseRounds(v.text);
+    if (!k || !rs.length) return;
+    if (k.rounds.length + rs.length > 1000) return toast('En fazla 1000 tur olabilir');
+    k.rounds.push(...rs.map(r => ({ id: uid(), ...r })));
+    return commit(rs.length + ' tur eklendi');
+  }
   if (!name) return;
   if (kind === 'rename-p') { p.name = name; return commit('Kaydedildi'); }
   if (!k) return;
   if (kind === 'rename-b') { k.title = name; return commit('Kaydedildi'); }
   if (kind === 'liste-add') { k.items.push({ id: uid(), name, done: false }); commit(); return $(`form[data-form=liste-add][data-b="${k.id}"] input[name=name]`).focus(); }
   if (kind === 'tablo-col') { k.cols.push({ id: uid(), name }); return commit('Eklendi'); }
-  if (kind === 'tablo-row') { k.rows.push({ id: uid(), name, note: String(v.note || '').trim(), done: [] }); return commit('Eklendi'); }
+  if (kind === 'tablo-row') { k.rows.push({ id: uid(), name, note: String(v.note || '').trim(), done: [], na: [] }); return commit('Eklendi'); }
+  if (kind === 'kart-add') { k.fields.push({ id: uid(), name, v: '' }); return commit('Eklendi'); }
+  if (kind === 'not-add') { k.notes.push({ id: uid(), t: Date.now(), text: name }); return commit('Not eklendi'); }
   if (kind === 'adet-add') {
     const n = int(v.n, 1, 10000); if (n === null) return toast('Adet 1 ile 10000 arasında olmalı');
     k.items.push({ id: uid(), name, target: n, done: 0 }); return commit('Eklendi');
@@ -286,16 +375,25 @@ document.addEventListener('submit', e => {
     if (start === null || end === null || end < start) return toast('İlk ve son sırayı kontrol et');
     if (every === null) return toast('Artırma aralığı 0 ile 500 arasında olmalı');
     if (PM.overlaps(k, start, end)) return toast('Bu sıralar başka bir bölümle çakışıyor');
+    const rep = int(v.rep || 0, 0, 500), sbase = int(v.sbase || 0, 0, 5000);
+    if (rep === null || rep === 1) return toast('Desen tekrarı 2 ile 500 arasında olmalı');
+    if (sbase === null) return toast('İlmek 1 ile 5000 arasında olmalı');
     const s = { id: uid(), name, start, end, pattern: PAT[v.pattern] ? v.pattern : 'same', every };
+    if (rep) s.rep = rep;
+    if (sbase) s.base = sbase;
     if (every) {
-      s.incFrom = v.incFrom === '' ? start : int(v.incFrom, start, end);
-      s.incTo = v.incTo === '' ? end : int(v.incTo, start, end);
-      s.by = int(v.by || 2, 1, 100);
-      if (s.incFrom === null || s.incTo === null || s.incTo < s.incFrom) return toast('Artırma sıraları bölümün içinde olmalı');
-      if (s.by === null) return toast('Artırmadaki ilmek 1 ile 100 arasında olmalı');
+      const by = int(v.by || 2, 1, 100), times = v.times ? int(v.times, 1, 500) : 0;
+      if (by === null) return toast('İlmek 1 ile 100 arasında olmalı');
+      if (times === null) return toast('Kaç kez 1 ile 500 arasında olmalı');
+      s.by = v.dir === 'dec' ? -by : by;
+      s.incFrom = v.incFrom ? int(v.incFrom, start, end) : start;
+      if (s.incFrom === null) return toast(`İlk ${AE(s.by)} bölümün içinde olmalı`);
+      s.incTo = times ? s.incFrom + (times - 1) * every : end;
+      if (s.incTo > end) return toast(`${times} ${AE(s.by)} bu bölüme sığmıyor (son sıra ${s.incTo} olurdu)`);
     }
+    const w = PM.secWarnings(k, s);
     k.sections.push(s); k.sections.sort((a, b) => a.start - b.start);
-    commit('Bölüm eklendi');
+    commit('Bölüm eklendi' + (w.length ? '. Dikkat: ' + w.join('; ') : ''));
   }
 });
 
@@ -306,12 +404,18 @@ document.addEventListener('change', e => {
   if (d.num === 'tgt') { const n = int(el.value, 1, 10000), it = k.items.find(x => x.id === d.i); if (n === null || !it) return toast('Adet 1 ile 10000 arasında olmalı'); it.target = n; }
   else if (d.num === 'row') { const n = int(el.value, 1, 5000); if (n === null) return toast('Sıra 1 ile 5000 arasında olmalı'); k.row = n; }
   else if (d.num === 'base') { const n = int(el.value || 0, 0, 5000); if (n === null) return toast('İlmek 0 ile 5000 arasında olmalı'); k.base = n; }
+  else if (d.num === 'trow') { const n = int(el.value, 1, k.rounds.length + 1); if (n === null) return toast(`Tur 1 ile ${k.rounds.length + 1} arasında olmalı`); k.row = n; }
+  else if (d.num === 'spiral') k.spiral = el.checked;
   commit('Kaydedildi');
 });
 // Not ve malzemeler yazdıkça kaydedilir; yeniden çizilmez ki yazarken imleç kaçmasın.
 document.addEventListener('input', e => {
-  const f = e.target.dataset.f, p = cur(); if (!f || !p) return;
-  p[f] = e.target.value; p.updated = Date.now();
+  const el = e.target, f = el.dataset.f, p = cur(); if (!f || !p) return;
+  if (f === 'kv') {
+    const k = p.blocks.find(x => x.id === el.dataset.b), it = k && k.fields.find(x => x.id === el.dataset.i);
+    if (!it) return; it.v = el.value;
+  } else p[f] = el.value;
+  p.updated = Date.now();
   try { PM.save(S); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
 });
 // Açık bırakılan "Düzenle" bölümleri yeniden çizimde açık kalsın.
@@ -321,6 +425,7 @@ document.addEventListener('toggle', e => {
 }, true);
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => {
+  keepAwake();
   if (document.hidden || (document.activeElement && document.activeElement.dataset.f)) return;
   S = PM.load(); render();
 });
