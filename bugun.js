@@ -27,8 +27,9 @@
     // Hedefler'in "Bugün" sekmesiyle aynı liste: günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
     const list = S.tasks.filter(t => t.period === 'day' || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
     const dn = list.filter(t => HM.isDone(t)).length;
+    const weekly = window.HG && HG.isDue(HG.load(), today) ? '<a class="bugun-h" href="haftalik.html">🗓️ Haftalık gözden geçirme zamanı ›</a>' : '';
     el.innerHTML = `<div class="ah"><h2>Bugün</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
-      ${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? '<p class="muted">Bugünkü her şey tamam! 🔥</p>' : '')
+      ${weekly}${list.length ? list.map(t => taskRow(t, today)).join('') + (dn === list.length ? '<p class="muted">Bugünkü her şey tamam! 🔥</p>' : '')
         : '<p class="muted">Bugün için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>'}
       ${projectLine()}
       <a class="btn bugun-o" href="odak.html">🧘 Odak bloğu başlat</a>`;

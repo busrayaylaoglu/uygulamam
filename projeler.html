@@ -213,18 +213,20 @@ document.addEventListener('click', e => {
   const d = btn.dataset, p = cur(); if (!p) return;
   const k = d.b && p.blocks.find(x => x.id === d.b);
   const it = k && d.i && (k.items || k.rows || []).find(x => x.id === d.i);
+  const log = (kind, n) => PM.logWork(p, kind, n, HM.dayKey()); // haftalık gözden geçirme bu kayıttan okur
   switch (d.act) {
-    case 'one': if (it) { it.done = Math.min(it.target, it.done + 1); const l = it.target - it.done; commit(l ? `${it.name}: ${l} kaldı` : `${it.name} tamam! 🎉`); } break;
-    case 'undo': if (it) { it.done = Math.max(0, Math.min(it.target, it.done) - 1); commit('Geri alındı'); } break;
-    case 'cell': if (it) { it.done = it.done.includes(d.c) ? it.done.filter(c => c !== d.c) : it.done.concat(d.c); commit(); } break;
-    case 'lchk': if (it) { it.done = !it.done; commit(); } break;
+    case 'one': if (it && it.done < it.target) { it.done++; log('parca', 1); const l = it.target - it.done; commit(l ? `${it.name}: ${l} kaldı` : `${it.name} tamam! 🎉`); } break;
+    case 'undo': if (it && it.done > 0) { it.done = Math.min(it.target, it.done) - 1; log('parca', -1); commit('Geri alındı'); } break;
+    case 'cell': if (it) { const on = !it.done.includes(d.c); it.done = on ? it.done.concat(d.c) : it.done.filter(c => c !== d.c); log('adim', on ? 1 : -1); commit(); } break;
+    case 'lchk': if (it) { it.done = !it.done; log('adim', it.done ? 1 : -1); commit(); } break;
     case 'inc': {
+      if (k.row < 5000) log('sira', 1);
       k.row = Math.min(5000, k.row + 1);
       const I = PM.rowInfo(k, k.row);
       commit(k.row > I.last ? 'Parça bitti 🎉' : I.inc ? `${k.row}. sıra: artırma var` : I.sec && I.n === 1 ? `Yeni bölüm: ${I.sec.name}` : '');
       break;
     }
-    case 'dec': k.row = Math.max(1, k.row - 1); commit(); break;
+    case 'dec': if (k.row > 1) { k.row--; log('sira', -1); commit(); } break;
     case 'fold': k.closed = !k.closed; commit(); break;
     case 'mvb': case 'mvi': {
       const arr = d.act === 'mvb' ? p.blocks : (k.items || k.rows), obj = d.act === 'mvb' ? k : it;

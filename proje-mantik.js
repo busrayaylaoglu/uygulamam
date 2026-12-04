@@ -41,6 +41,23 @@
     return true;
   }
 
+  // İlerleme kaydı: gün ve tür başına sayı (sira, parca, adim). Geri alma sadece o günün kaydından düşer;
+  // dünkü bir işi bugün geri almak geçmişi değiştirmez.
+  function logWork(p, kind, n, day) {
+    p.hist = p.hist || [];
+    let h = p.hist.find(x => x.d === day && x.k === kind);
+    if (!h) { if (n <= 0) return; p.hist.push(h = { d: day, k: kind, n: 0 }); }
+    h.n += n;
+    if (h.n <= 0) p.hist.splice(p.hist.indexOf(h), 1);
+  }
+  // from–to (dahil) arasındaki ilerleme toplamı ve çalışılan gün sayısı.
+  function weekWork(p, from, to) {
+    const w = { sira: 0, parca: 0, adim: 0, days: 0 }, days = new Set();
+    for (const h of p.hist || []) if (h.d >= from && h.d <= to) { w[h.k] += h.n; days.add(h.d); }
+    w.days = days.size;
+    return w;
+  }
+
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(KEY));
@@ -50,7 +67,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, adetSum, move, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, adetSum, move, logWork, weekWork, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

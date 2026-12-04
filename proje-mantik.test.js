@@ -64,4 +64,15 @@ assert.equal(PM.move(a, 0, 'top'), false);
 assert.equal(PM.move(a, -1, 1), false, 'bulunamayan öğe');
 assert.deepEqual(a, ['D', 'A', 'B', 'C']);
 
+// İlerleme kaydı
+const pr = {};
+PM.logWork(pr, 'sira', 1, '2026-12-01'); PM.logWork(pr, 'sira', 1, '2026-12-01'); PM.logWork(pr, 'parca', 1, '2026-12-03');
+PM.logWork(pr, 'sira', 1, '2026-12-08');
+assert.deepEqual(PM.weekWork(pr, '2026-11-30', '2026-12-06'), { sira: 2, parca: 1, adim: 0, days: 2 });
+PM.logWork(pr, 'parca', -1, '2026-12-03');
+assert.equal(pr.hist.some(h => h.k === 'parca'), false, 'sıfıra inen kayıt silinir');
+PM.logWork(pr, 'adim', -1, '2026-12-04');
+assert.equal(pr.hist.some(h => h.k === 'adim'), false, 'o gün kaydı yoksa geri alma eksiye düşürmez');
+assert.deepEqual(PM.weekWork({}, '2026-11-30', '2026-12-06'), { sira: 0, parca: 0, adim: 0, days: 0 }, 'eski projelerde kayıt yok');
+
 console.log('Tüm testler geçti');

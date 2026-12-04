@@ -143,3 +143,4 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .bugun-p>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}
 .bugun-p .go{font-size:1.4rem;color:var(--muted)}
 .bugun-o{display:block;text-align:center;margin-top:12px;text-decoration:none}
+.bugun-h{display:block;margin:4px 0 8px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc);font-weight:600;text-decoration:none}
