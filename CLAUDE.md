@@ -1,5 +1,7 @@
 # Uygulamam: çalışma kuralları
 
+Yapılmamış fikirler, kontrol edilecekler ve bilinen sınırlar: `FIKIRLER.md`.
+
 Bu klasörde aynı anda birden fazla sohbet çalışabilir. Birbirinin işini bozmamak için:
 
 ## Ayrı kopyada çalış
