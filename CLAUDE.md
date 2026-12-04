@@ -16,6 +16,7 @@ Bu klasörde aynı anda birden fazla sohbet çalışabilir. Birbirinin işini bo
 4. Kullanıcıya sor; onay gelince `main`'e birleştir (`git merge --ff-only <dal>` ana klasörde).
 5. Birleşen kopyayı ve dalını sil.
 6. GitHub'a göndermeden (`git push`) önce kullanıcıya ayrıca sor. `main`'e birleştirme onayı göndermeyi kapsamaz. Telefondaki uygulama GitHub'daki hâli gösterdiği için birleştirince "GitHub'a da göndereyim mi?" diye sor.
+7. GitHub'a gönderdikten sonra şunu hatırlat: "Uygulamayı ana ekrandan silip yeniden eklemek istersen önce ana sayfadaki Yedekle ile yedek al; iPhone'da uygulama silinince verileri de silinir. Yeniden ekleyince Geri yükle ile yedeği seç." Yeni sürümü görmek için silip eklemek gerekmez; uygulamayı kapatıp açmak yeter.
 
 ## Dokunma
 - Başka bir sohbetin dalına ya da ayrı kopyasına dokunma, onun yerine birleştirme yapma.

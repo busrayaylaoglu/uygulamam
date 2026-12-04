@@ -13,6 +13,7 @@ Bir fikri yapınca buradan sil.
 - "Ekranı açık tut" telefonda gerçekten ekranı açık tutuyor mu? Tarayıcı izin vermezse (ör. pil tasarrufu açıkken) düğme açık görünse de sessizce çalışmaz.
 
 ## Bilinen sınırlar
+- iPhone'da ana ekrandaki uygulama silinince verileri de silinir (Safari'deki verilerden de ayrıdır). 4 Aralık 2026'da yeni ikonu görmek için silip yeniden eklenince bütün kayıtlar gitti. Silmeden önce Yedekle ile yedek al, yeniden ekleyince Geri yükle ile seç. Yeni sürüm için silmek gerekmez, kapatıp açmak yeter.
 - Sıra sayacında değişen artırma aralıkları (ör. önce 6 sırada bir, sonra 4 sırada bir) iki ayrı bölüm olarak girilmeli.
 - Haftalık özette "en çok aksayan günlük hedefler", hafta ortasında eklenen hedefi de haftanın bütün günlerinden sayar.
 - Projelerin günlük ilerleme kaydı 4 Aralık 2026'da başladı; öncesi özetlerde görünmez.
