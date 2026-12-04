@@ -217,6 +217,7 @@ const BODY = {
 };
 
 const delBtn = (act, b, i, name) => `<button type="button" class="x" data-act="${act}" data-b="${b}" data-i="${i}" aria-label="Sil: ${esc(name)}">×</button>`;
+const sh = (ic, t) => `<h3 class="sh">${PX(ic, 16)}${t}</h3>`; // Düzenle sayfalarındaki ara başlık
 // Blok içindeki bir satırı yukarı / aşağı taşıyan iki küçük düğme.
 const mvBtns = (b, i, idx, len, name) => [[-1, '↑', 'Yukarı', idx > 0], [1, '↓', 'Aşağı', idx < len - 1]].map(([dir, ic, l, ok]) =>
   `<button type="button" class="x mv" data-act="mvi" data-b="${b}" data-i="${i}" data-dir="${dir}" ${ok ? '' : 'disabled'} aria-label="${l} taşı: ${esc(name)}">${ic}</button>`).join('');
@@ -227,25 +228,26 @@ function secForm(b) {
   const sel = (name, opts, cur) => `<select name="${name}">${opts.map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
   // Kaç kez: bölüm sonuna kadar giden kuralda boş bırakılır.
   const times = e && e.every && e.incTo !== e.end ? Math.floor((e.incTo - e.incFrom) / e.every) + 1 : '';
-  return `<form class="add" data-form="sec" data-b="${b.id}"><h3>${e ? 'Bölümü düzenle: ' + esc(e.name) : 'Yeni bölüm'}</h3>
+  // Uzun form üç sekmeye bölünür; sekmeler sadece görünüşü değiştirir, hepsi aynı formla kaydedilir.
+  // novalidate: gizli sekmedeki boş alanda tarayıcı uyarısı görünmez, kontroller kaydederken yapılır.
+  const panes = [['temel', 'Temel', true], ['art', 'Artırma / eksiltme', e && e.every], ['not', 'Notlar', e && (e.rep || e.base)]];
+  return `<form class="add sec" data-form="sec" data-b="${b.id}" novalidate><h3>${e ? 'Bölümü düzenle: ' + esc(e.name) : 'Yeni bölüm'}</h3>
     ${e ? `<input type="hidden" name="sid" value="${e.id}">` : ''}
-    <input name="name" type="text" required maxlength="40" autocomplete="off" placeholder="ör. Lastik ya da Gövde" aria-label="Bölüm adı" value="${e ? esc(e.name) : ''}">
-    <div class="two"><label class="lbl">İlk sıra <input name="start" type="number" inputmode="numeric" required min="1" max="5000" value="${e ? e.start : b.sections.reduce((m, s) => Math.max(m, s.end), 0) + 1}"></label>
-    <label class="lbl">Son sıra <input name="end" type="number" inputmode="numeric" required min="1" max="5000" value="${e ? e.end : ''}"></label></div>
-    <label class="lbl">Sıralar ${sel('pattern', Object.entries(PAT), e ? e.pattern : 'same')}</label>
-    <details ${e && e.every ? 'open' : ''}><summary>Artırma / eksiltme</summary>
-    <div class="two"><label class="lbl">Ne yapılacak ${sel('dir', [['inc', 'Artır'], ['dec', 'Eksilt']], e && e.by < 0 ? 'dec' : 'inc')}</label>
+    <input name="name" type="text" maxlength="40" autocomplete="off" placeholder="Bölümün adı (ör. Lastik ya da Gövde)" aria-label="Bölüm adı" value="${e ? esc(e.name) : ''}">
+    <div class="seg" role="tablist">${panes.map(([k, l, set], i) => `<button type="button" role="tab" data-act="pane" data-v="${k}" class="${i ? '' : 'on'}" aria-selected="${!i}">${l}${i && set ? ' •' : ''}</button>`).join('')}</div>
+    <div data-pane="temel"><div class="two"><label class="lbl">İlk sıra <input name="start" type="number" inputmode="numeric" min="1" max="5000" value="${e ? e.start : b.sections.reduce((m, s) => Math.max(m, s.end), 0) + 1}"></label>
+    <label class="lbl">Son sıra <input name="end" type="number" inputmode="numeric" min="1" max="5000" value="${e ? e.end : ''}"></label></div>
+    <label class="lbl">Sıralar ${sel('pattern', Object.entries(PAT), e ? e.pattern : 'same')}</label></div>
+    <div data-pane="art" hidden><div class="two"><label class="lbl">Ne yapılacak ${sel('dir', [['inc', 'Artır'], ['dec', 'Eksilt']], e && e.by < 0 ? 'dec' : 'inc')}</label>
     <label class="lbl">Her seferde ilmek <input name="by" type="number" inputmode="numeric" min="1" max="100" value="${e && e.every ? Math.abs(e.by) : 2}"></label>
     <label class="lbl">Kaç sırada bir <input name="every" type="number" inputmode="numeric" min="0" max="500" placeholder="yok" value="${val(e && e.every)}"></label>
     <label class="lbl">Kaç kez <input name="times" type="number" inputmode="numeric" min="1" max="500" placeholder="bölüm sonuna kadar" value="${times}"></label>
     <label class="lbl">İlk kez hangi sırada <input name="incFrom" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm başı" value="${val(e && e.every && e.incFrom)}"></label></div>
-    <p class="muted">Ekledikten sonra hangi sıralara düştüğü listede yazar.</p></details>
-    <details ${e && e.rep ? 'open' : ''}><summary>Sıra notları (tek / çift ya da desen döngüsü)</summary>
-    <label class="lbl">Her satır döngünün bir sırası. 2 satır yazarsan: 1. satır bölümün 1., 3., 5.… sırasında, 2. satır 2., 4., 6.… sırasında görünür. Notu olmayan sıra için satırı boş bırak.
+    <p class="muted">Artırma yoksa "Kaç sırada bir"i boş bırak. Ekledikten sonra hangi sıralara düştüğü listede yazar.</p></div>
+    <div data-pane="not" hidden><label class="lbl">Sıra notları: her satır döngünün bir sırası. 2 satır yazarsan 1. satır bölümün 1., 3., 5.… sırasında, 2. satır 2., 4., 6.… sırasında görünür. Notu olmayan sıra için satırı boş bırak.
     <textarea name="notes" rows="4" maxlength="5000" placeholder="2 düz 2 ters&#10;ilmekleri göründüğü gibi ör">${e && e.notes ? esc(e.notes.join('\n')) : ''}</textarea></label>
-    <label class="lbl">Döngü kaç sıra <input name="rep" type="number" inputmode="numeric" min="1" max="500" placeholder="boşsa not satırı kadar" value="${val(e && e.rep)}"></label></details>
-    <details ${e && e.base ? 'open' : ''}><summary>Diğer</summary>
-    <label class="lbl">Bölüme kaç ilmekle başlanır <input name="sbase" type="number" inputmode="numeric" min="1" max="5000" placeholder="kapatma sonrası" value="${val(e && e.base)}"></label></details>
+    <div class="two"><label class="lbl">Döngü kaç sıra <input name="rep" type="number" inputmode="numeric" min="1" max="500" placeholder="not satırı kadar" value="${val(e && e.rep)}"></label>
+    <label class="lbl">Bölüme kaç ilmekle başlanır <input name="sbase" type="number" inputmode="numeric" min="1" max="5000" placeholder="kapatma sonrası" value="${val(e && e.base)}"></label></div></div>
     <div class="row"><button class="primary" type="submit">${e ? 'Kaydet' : 'Bölüm ekle'}</button>${e ? '<button type="button" class="sm" data-act="secno" data-b="' + b.id + '">Vazgeç</button>' : ''}</div></form>`;
 }
 const EDIT = {
@@ -254,17 +256,17 @@ const EDIT = {
       ${mvBtns(b.id, i.id, n, b.items.length, i.name)}${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
     + `<form class="inline" data-form="adet-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. 15 cm kare" aria-label="Parça">
       <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`,
-  tablo: b => `<h3 class="sh">Parçalar (satırlar)</h3>`
+  tablo: b => `${sh('yarn', 'Parçalar (satırlar)')}`
     + b.rows.map((r, n) => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${mvBtns(b.id, r.id, n, b.rows.length, r.name)}${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
     + `<form class="add" data-form="tablo-row" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Parça (ör. Kol ×2)" aria-label="Parça">
       <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>
-      <h3 class="sh">Aşamalar (sütunlar)</h3>`
+      ${sh('star', 'Aşamalar (sütunlar)')}`
     + b.cols.map(c => `<div class="task"><div class="tt">${esc(c.name)}</div>${delBtn('delc', b.id, c.id, c.name)}</div>`).join('')
     + `<form class="inline" data-form="tablo-col" data-b="${b.id}"><input name="name" type="text" required maxlength="20" autocomplete="off" placeholder="ör. Ütülendi" aria-label="Aşama"><button type="submit">Ekle</button></form>`,
   sayac: b => {
     return `<div class="two"><label class="lbl">Şu anki sıra <input type="number" inputmode="numeric" min="1" max="5000" value="${b.row}" data-num="row" data-b="${b.id}"></label>
       <label class="lbl">Başlangıç ilmeği <input type="number" inputmode="numeric" min="0" max="5000" value="${b.base || ''}" placeholder="isteğe bağlı" data-num="base" data-b="${b.id}"></label></div>
-      <h3 class="sh">Bölümler</h3>`
+      ${sh('yarn', 'Bölümler')}`
       + (b.sections.map(s => {
         const rs = s.every ? PM.incRows({ sections: [s] }).map(x => x.r) : [];
         const at = rs.length > 6 ? rs.slice(0, 5).join(', ') + ' … ' + rs[rs.length - 1] : rs.join(', ');
@@ -277,7 +279,7 @@ const EDIT = {
   },
   tur: b => `<div class="two"><label class="lbl">Şu anki tur <input type="number" inputmode="numeric" min="1" max="${b.rounds.length + 1}" value="${b.row}" data-num="trow" data-b="${b.id}"></label>
       <label class="lbl chkl"><input type="checkbox" ${b.spiral ? 'checked' : ''} data-num="spiral" data-b="${b.id}"> Spiral (işaret halkası)</label></div>
-      <h3 class="sh">Turlar</h3>`
+      ${sh('yarn', 'Turlar')}`
     + (b.rounds.map((r, n) => `<div class="task"><div class="tt"><small>${n + 1}.</small> ${esc(r.text)}</div>${delBtn('delx', b.id, r.id, r.text)}</div>`).join('') || '<p class="muted">Henüz tur yok.</p>')
     + `<form class="add" data-form="tur-add" data-b="${b.id}"><label class="lbl">Tarifi yapıştır, her satır bir tur. "4-8: 30 sık (30)" beş tur olur; sondaki (30) tur sonu ilmektir.
       <textarea name="text" rows="5" maxlength="20000" required placeholder="1: sihirli halkaya 6 sık (6)&#10;2: her ilmeğe artırma (12)&#10;3: (1 sık, 1 artırma) x6 (18)"></textarea></label>
@@ -285,7 +287,7 @@ const EDIT = {
   kart: b => b.fields.map((f, n) => `<div class="task"><div class="tt">${esc(f.name)}</div>${mvBtns(b.id, f.id, n, b.fields.length, f.name)}${delBtn('delx', b.id, f.id, f.name)}</div>`).join('')
     + `<form class="inline" data-form="kart-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Yeni alan (ör. Maliyet)" aria-label="Yeni alan"><button type="submit">Ekle</button></form>`,
   notlar: () => '',
-  liste: b => b.items.length ? `<h3 class="sh">Adımların sırası</h3>` + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
+  liste: b => b.items.length ? sh('hammer', 'Adımların sırası') + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
 };
 
 // Blok başlığındaki kısa özet; blok katlıyken de görünür.
@@ -462,6 +464,13 @@ document.addEventListener('click', e => {
     case 'awake': S.awake = !S.awake; commit(S.awake ? 'Bu sayfa açıkken ekran kapanmayacak' : ''); break;
     case 'delx': confirmTap(btn, () => { list.splice(list.indexOf(it), 1); if (k.type === 'tur') k.row = Math.min(k.row, k.rounds.length + 1); commit('Silindi'); }); break;
     case 'tab': if (TABS[d.v]) { tab = d.v; render(); } break;
+    // Bölüm formunun sekmesi: yeniden çizmeden, yazılanlar kaybolmasın.
+    case 'pane': {
+      const f = btn.closest('form');
+      f.querySelectorAll('[data-pane]').forEach(x => { x.hidden = x.dataset.pane !== d.v; });
+      f.querySelectorAll('[data-act=pane]').forEach(x => { x.classList.toggle('on', x === btn); x.setAttribute('aria-selected', x === btn); });
+      break;
+    }
     case 'sub': sub = d.v === 'duzenle' ? 'duzenle' : 'takip'; render(); break;
     case 'fold': if (k.closed) openOnly(p, k); else k.closed = true; commit(); break;
     case 'edit': if (k.closed || !editing.has(k.id)) editing.add(k.id); else editing.delete(k.id); if (k.closed) { openOnly(p, k); commit(); } else render(); break;
@@ -543,7 +552,7 @@ document.addEventListener('submit', e => {
     k.rounds.push(...rs.map(r => ({ id: uid(), ...r })));
     return commit(rs.length + ' tur eklendi');
   }
-  if (!name) return;
+  if (!name) return kind === 'sec' ? toast('Bölüme bir ad ver') : undefined;
   if (kind === 'rename-p') { p.name = name; return commit('Kaydedildi'); }
   if (!k) return;
   if (kind === 'rename-b') { k.title = name; return commit('Kaydedildi'); }
