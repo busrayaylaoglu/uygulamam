@@ -120,14 +120,17 @@ const BODY = {
 };
 
 const delBtn = (act, b, i, name) => `<button type="button" class="x" data-act="${act}" data-b="${b}" data-i="${i}" aria-label="Sil: ${esc(name)}">×</button>`;
+// Blok içindeki bir satırı yukarı / aşağı taşıyan iki küçük düğme.
+const mvBtns = (b, i, idx, len, name) => [[-1, '↑', 'Yukarı', idx > 0], [1, '↓', 'Aşağı', idx < len - 1]].map(([dir, ic, l, ok]) =>
+  `<button type="button" class="x mv" data-act="mvi" data-b="${b}" data-i="${i}" data-dir="${dir}" ${ok ? '' : 'disabled'} aria-label="${l} taşı: ${esc(name)}">${ic}</button>`).join('');
 const EDIT = {
-  adet: b => b.items.map(i => `<div class="task"><div class="tt">${esc(i.name)}</div>
+  adet: b => b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>
       <input type="number" class="num" inputmode="numeric" min="1" max="10000" value="${i.target}" data-num="tgt" data-b="${b.id}" data-i="${i.id}" aria-label="Hedef adet: ${esc(i.name)}">
-      ${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
+      ${mvBtns(b.id, i.id, n, b.items.length, i.name)}${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
     + `<form class="inline" data-form="adet-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. 15 cm kare" aria-label="Parça">
       <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`,
   tablo: b => `<p class="lbl">Parçalar (satırlar)</p>`
-    + b.rows.map(r => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
+    + b.rows.map((r, n) => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${mvBtns(b.id, r.id, n, b.rows.length, r.name)}${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
     + `<form class="add" data-form="tablo-row" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Parça (ör. Kol ×2)" aria-label="Parça">
       <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>
       <p class="lbl">Aşamalar (sütunlar)</p>`
@@ -151,19 +154,26 @@ const EDIT = {
         <label class="lbl">Artırma son sıra <input name="incTo" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm sonu"></label></div>
         <button class="primary" type="submit">Bölüm ekle</button></form>`;
   },
-  liste: () => ''
+  liste: b => b.items.length ? `<p class="lbl">Adımların sırası</p>` + b.items.map((i, n) => `<div class="task"><div class="tt">${esc(i.name)}</div>${mvBtns(b.id, i.id, n, b.items.length, i.name)}</div>`).join('') : ''
 };
 
+// Blok başlığındaki kısa özet; blok katlıyken de görünür.
 function pill(b) {
-  if (b.type === 'adet' && b.items.length) { const s = PM.adetSum(b); return Math.round(s.done / s.total * 100) + '%'; }
+  if (b.type === 'adet' && b.items.length) { const s = PM.adetSum(b); return s.done + ' / ' + s.total; }
   if (b.type === 'tablo' && b.rows.length) return b.rows.filter(r => b.cols.every(c => r.done.includes(c.id))).length + ' / ' + b.rows.length;
   if (b.type === 'liste' && b.items.length) return b.items.filter(i => i.done).length + ' / ' + b.items.length;
+  if (b.type === 'sayac' && b.sections.length) return 'sıra ' + b.row + ' / ' + PM.rowInfo(b, b.row).last;
   return '';
 }
-function blockCard(b) {
+function blockCard(b, idx, all) {
   const pl = pill(b);
-  return `<div class="card"><div class="ah"><h2>${esc(b.title)}</h2>${pl ? `<span class="pill">${pl}</span>` : ''}</div>${BODY[b.type](b)}
-    ${det('e-' + b.id, 'Düzenle', EDIT[b.type](b) + `
+  const head = `<h2 class="bh"><button type="button" data-act="fold" data-b="${b.id}" aria-expanded="${!b.closed}">
+    <span class="chev" aria-hidden="true">›</span><span class="bt">${esc(b.title)}</span>${pl ? `<span class="pill">${pl}</span>` : ''}</button></h2>`;
+  if (b.closed) return `<div class="card folded">${head}</div>`;
+  const mv = (dir, l, ok) => `<button type="button" class="sm" data-act="mvb" data-b="${b.id}" data-dir="${dir}" ${ok ? '' : 'disabled'}>${l}</button>`;
+  return `<div class="card">${head}${BODY[b.type](b)}
+    ${det('e-' + b.id, 'Düzenle', `<div class="row"><span class="lbl">Bloğun yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>`
+      + EDIT[b.type](b) + `
       <form class="inline" data-form="rename-b" data-b="${b.id}"><input name="name" type="text" required maxlength="60" value="${esc(b.title)}" aria-label="Blok adı"><button type="submit">Adını değiştir</button></form>
       <div class="row"><button type="button" class="sm" data-act="copy" data-b="${b.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${b.id}">Bloğu sil</button></div>`)}
   </div>`;
@@ -188,6 +198,15 @@ function renderProj(p) {
 
 function render() { const p = cur(); p ? renderProj(p) : renderList(); }
 
+// Taşımadan sonra aynı düğmeyi parmağın altında tutar: art arda ↑ / ↓ basılabilsin, "En üste"de blok görünsün.
+function keepInPlace(btn, fn) {
+  const d = btn.dataset, sel = `button[data-act="${d.act}"][data-b="${d.b}"][data-dir="${d.dir}"]` + (d.i ? `[data-i="${d.i}"]` : '');
+  const top = btn.getBoundingClientRect().top;
+  fn();
+  const nb = document.querySelector(sel);
+  if (nb) { window.scrollBy(0, nb.getBoundingClientRect().top - top); nb.focus({ preventScroll: true }); }
+}
+
 // ---------- Olaylar ----------
 document.addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
@@ -206,6 +225,12 @@ document.addEventListener('click', e => {
       break;
     }
     case 'dec': k.row = Math.max(1, k.row - 1); commit(); break;
+    case 'fold': k.closed = !k.closed; commit(); break;
+    case 'mvb': case 'mvi': {
+      const arr = d.act === 'mvb' ? p.blocks : (k.items || k.rows), obj = d.act === 'mvb' ? k : it;
+      keepInPlace(btn, () => { if (PM.move(arr, arr.indexOf(obj), d.dir === 'top' ? 'top' : +d.dir)) commit(); });
+      break;
+    }
     case 'deli': case 'dell': confirmTap(btn, () => { k.items = k.items.filter(x => x.id !== d.i); commit('Silindi'); }); break;
     case 'delr': confirmTap(btn, () => { k.rows = k.rows.filter(x => x.id !== d.i); commit('Silindi'); }); break;
     case 'delc': confirmTap(btn, () => { k.cols = k.cols.filter(x => x.id !== d.i); k.rows.forEach(r => { r.done = r.done.filter(c => c !== d.i); }); commit('Silindi'); }); break;

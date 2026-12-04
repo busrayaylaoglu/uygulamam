@@ -33,6 +33,14 @@
   // Adet listesinin toplamı. Hedefi aşan fazlalık sayılmaz.
   const adetSum = b => b.items.reduce((a, i) => ({ done: a.done + Math.min(i.done, i.target), total: a.total + i.target }), { done: 0, total: 0 });
 
+  // Diziyi yerinde değiştirir: dir -1 yukarı, 1 aşağı, 'top' en üste. Kenardaysa dokunmaz, false döner.
+  function move(arr, i, dir) {
+    const j = dir === 'top' ? 0 : i + dir;
+    if (i < 0 || i >= arr.length || !(j >= 0 && j < arr.length) || i === j) return false;
+    arr.splice(j, 0, arr.splice(i, 1)[0]);
+    return true;
+  }
+
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(KEY));
@@ -42,7 +50,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, adetSum, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, adetSum, move, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

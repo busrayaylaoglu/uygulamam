@@ -99,6 +99,14 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .tw th small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
 .cell{width:34px;height:34px;padding:0;border-radius:8px;border:2px solid var(--acc);background:transparent;color:var(--acc-ink);font-weight:700}
 .cell.on{background:var(--acc)}
+.bh{margin:0 0 .4em}
+.bh button{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.bh .bt{flex:1;min-width:0;overflow-wrap:anywhere}
+.bh .chev{display:inline-block;width:.8em;color:var(--muted);font-family:system-ui,sans-serif;transition:transform .2s}
+.bh button[aria-expanded=true] .chev{transform:rotate(90deg)}
+.card.folded{padding:12px 16px}
+.folded .bh{margin:0}
+.mv{padding:4px 10px}
 /* İlerleme: uçan jeton, takvim, rozetler */
 .fly{position:fixed;z-index:20;pointer-events:none;font-weight:700;color:var(--gold)}
 .hm{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto;padding:4px 2px;margin:8px 0}

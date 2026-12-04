@@ -53,4 +53,15 @@ assert.equal(PM.overlaps(kol, 80, 80), true);
 // Adet listesi: hedefi aşan sayılmaz
 assert.deepEqual(PM.adetSum({ items: [{ target: 12, done: 5 }, { target: 4, done: 6 }] }), { done: 9, total: 16 });
 
+// Taşıma
+const a = ['A', 'B', 'C', 'D'];
+assert.equal(PM.move(a, 2, -1), true); assert.deepEqual(a, ['A', 'C', 'B', 'D']);
+assert.equal(PM.move(a, 1, 1), true);  assert.deepEqual(a, ['A', 'B', 'C', 'D']);
+assert.equal(PM.move(a, 3, 'top'), true); assert.deepEqual(a, ['D', 'A', 'B', 'C']);
+assert.equal(PM.move(a, 0, -1), false, 'en üstteki yukarı gitmez');
+assert.equal(PM.move(a, 3, 1), false, 'en alttaki aşağı gitmez');
+assert.equal(PM.move(a, 0, 'top'), false);
+assert.equal(PM.move(a, -1, 1), false, 'bulunamayan öğe');
+assert.deepEqual(a, ['D', 'A', 'B', 'C']);
+
 console.log('Tüm testler geçti');
