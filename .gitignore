@@ -6,3 +6,6 @@ desktop.ini
 .DS_Store
 # Ayrı kopyalar (worktree)
 .claude/worktrees/
+# Notlar sadece bu bilgisayarda kalır, GitHub'a (ve herkese açık siteye) gönderilmez
+CLAUDE.md
+FIKIRLER.md
