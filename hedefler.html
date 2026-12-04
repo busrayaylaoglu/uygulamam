@@ -57,7 +57,7 @@ function commit(m) {
 // İki dokunuşla onay: ilk dokunuş "Emin misin?" yapar, 3 sn içinde ikincisi işi yapar.
 function confirmTap(b, fn) {
   if (b.classList.contains('armed')) return fn();
-  const old = b.textContent; b.classList.add('armed'); b.textContent = b.classList.contains('x') ? 'Sil?' : 'Emin misin?';
+  const old = b.textContent; b.classList.add('armed'); b.textContent = b.classList.contains('x') ? 'Sil' : 'Emin misin?';
   setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
 }
 

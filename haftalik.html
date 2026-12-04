@@ -36,7 +36,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 function saveDraft() { R.draft = D; try { HG.save(R); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); } }
 function confirmTap(b, fn) {
   if (b.classList.contains('armed')) return fn();
-  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil?';
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
   setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
 }
 const n = (x, one) => x + ' ' + one;

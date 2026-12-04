@@ -589,7 +589,7 @@ function confirmTap(btn,label,ask,fn){
 document.getElementById('resetBtn').onclick=e=>confirmTap(e.currentTarget,'↺ Oturumu sıfırla','Emin misin? Tekrar bas',()=>{
   const b=document.getElementById('resetBtn');delete b.dataset.armed;b.textContent='↺ Oturumu sıfırla';b.style.borderColor='';b.style.color='';
   newSession();});
-function delDay(idx,btn){confirmTap(btn,'×','Sil?',()=>{S.days.splice(idx,1);save();renderProgress();renderToday();});}
+function delDay(idx,btn){confirmTap(btn,'×','Sil',()=>{S.days.splice(idx,1);save();renderProgress();renderToday();});}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- progress ---------- */

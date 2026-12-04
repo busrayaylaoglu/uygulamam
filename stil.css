@@ -149,7 +149,7 @@ a.mod{color:inherit;text-decoration:none}
 .ed-page .task.cur .tt>div::before{color:var(--lila)}
 .ed-page .card .add{border:2px dashed var(--line);border-radius:4px;padding:12px;margin-top:12px}
 .ed-page .x{font-size:1.05rem;padding:6px 10px}
-/* Silme onayı ("Sil?") küçük ve ince çerçeveli; satırı büyütmesin */
+/* Silme onayı ("Sil") küçük ve ince çerçeveli; satırı büyütmesin */
 .x.armed,.ed-page .x.armed{font-size:.78rem;padding:3px 8px;border-width:1px}
 form.sec .seg button.on{background:var(--lila);border-color:var(--pxl);color:#241d33}
 /* Bölüm formunun üç sekmesi üst üste durur; en uzunu kadar yer kaplar ki sekme değişince sayfa zıplamasın */

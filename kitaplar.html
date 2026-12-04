@@ -49,7 +49,7 @@ function commit(m, days) {
 }
 function confirmTap(b, fn) {
   if (b.classList.contains('armed')) return fn();
-  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil?';
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
   setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
 }
 
