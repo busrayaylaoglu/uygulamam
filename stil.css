@@ -266,7 +266,16 @@ header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margi
 /* Kitaplarım: piksel kitaplık rafı */
 .shelf{margin:10px 0 4px;border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl);line-height:0}
 .shelf svg{display:block;width:100%;height:auto}
-/* Notlarım: her not grubun kartında, metnin satır sonları korunur */
-.note{padding:10px 0 2px;border-top:1px solid var(--line);margin-top:8px}
+/* Notlarım: grup sekmeleri sığmazsa alt satıra geçer, + sekmesi dar kalır; notlar sade satırlar, metnin satır sonları korunur */
+.gtabs{flex-wrap:wrap}
+.gtabs button{flex:1 0 auto}
+.gtabs .plus{flex:0 0 auto;min-width:48px;font-size:1.1rem;font-weight:700}
+button.wide{display:block;width:100%;margin:0 0 12px}
+.fb{display:flex;gap:8px;margin-top:8px}
+.fb .primary{flex:1;width:auto;margin:0}
+.note{display:flex;gap:8px;align-items:flex-start;padding:10px 0}
+form.note{display:block}
+.note+.note{border-top:1px solid var(--line)}
+.note .nt{flex:1;min-width:0}
 .note p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.note details{border-top:0;margin-top:0;padding-top:0}
+.note .x{font-size:1.05rem;padding:6px 10px}

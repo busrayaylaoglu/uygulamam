@@ -14,15 +14,7 @@
 <body class="t-not">
 <div class="wrap">
   <header class="top px pxhead t-not"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="note"></span>Notlarım</h1></header>
-  <form class="card add" data-form="note"><h3>Yeni not</h3>
-    <input name="title" type="text" maxlength="120" autocomplete="off" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
-    <textarea name="text" required maxlength="5000" rows="3" placeholder="Notun" aria-label="Not"></textarea>
-    <label class="lbl">Grup <select name="g" id="newG"></select></label>
-    <button class="primary" type="submit">Ekle</button></form>
-  <section id="gruplar"></section>
-  <form class="card add" data-form="group"><h3>Yeni grup</h3>
-    <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Örgü, Alışveriş, Fikirler" aria-label="Grubun adı">
-    <button type="submit">Grup ekle</button></form>
+  <main id="app"></main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="hedef-mantik.js"></script>
@@ -30,7 +22,8 @@
 <script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
-let N = NT.load(), tt, lastG = '';
+// Ekran durumu, kaydedilmez: hangi form açık; yarım yeni not sekme değişince kaybolmasın diye draft'ta tutulur.
+let N = NT.load(), tt, newOpen = false, grpOpen = false, edId = null, draft = null;
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
@@ -43,59 +36,77 @@ function confirmTap(b, fn) {
   const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
   setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
 }
-const opts = sel => [['', 'Grupsuz'], ...N.groups.map(x => [x.id, x.name])]
+const opts = sel => [['', 'Genel'], ...N.groups.map(x => [x.id, x.name])]
   .map(([v, l]) => `<option value="${esc(v)}"${v === sel ? ' selected' : ''}>${esc(l)}</option>`).join('');
 const when = ts => new Date(ts).toLocaleDateString('tr-TR');
+const fb = cancel => `<div class="fb"><button class="primary" type="submit">Kaydet</button><button type="button" data-act="${cancel}">Vazgeç</button></div>`;
 
 function note(n) {
-  return `<div class="note">${n.title ? `<b>${esc(n.title)}</b>` : ''}<p>${esc(n.text)}</p><small class="muted">${when(n.upd)}</small>
-    <details><summary><span>Düzenle</span></summary>
-    <form class="add" data-form="edit" data-n="${n.id}">
+  if (n.id === edId) return `<form class="note add" data-form="edit" data-n="${n.id}">
       <input name="title" type="text" maxlength="120" value="${esc(n.title)}" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
-      <textarea name="text" required maxlength="5000" rows="4" aria-label="Not">${esc(n.text)}</textarea>
-      <label class="lbl">Grup <select name="g">${opts(n.g)}</select></label>
-      <button type="submit">Kaydet</button></form>
-    <button type="button" class="link" data-act="del" data-n="${n.id}">Notu sil</button></details></div>`;
+      <textarea name="text" required maxlength="5000" rows="5" aria-label="Not">${esc(n.text)}</textarea>
+      <label class="lbl">Grup <select name="g">${opts(NT.gOf(N, n))}</select></label>
+      ${fb('ecancel')}<button type="button" class="link" data-act="del" data-n="${n.id}">Notu sil</button></form>`;
+  return `<div class="note"><div class="nt">${n.title ? `<b>${esc(n.title)}</b>` : ''}<p>${esc(n.text)}</p><small class="muted">${when(n.upd)}</small></div>
+    <button type="button" class="x" data-act="ned" data-n="${n.id}" aria-label="Düzenle: ${esc(n.title || n.text.slice(0, 40))}">✎</button></div>`;
 }
 function render() {
-  const sel = $('#newG').value || lastG;
-  $('#newG').innerHTML = opts(N.groups.some(x => x.id === sel) ? sel : '');
-  const G = NT.grouped(N);
-  $('#gruplar').innerHTML = !G.length ? '<div class="card"><p class="muted">Henüz not yok. Yukarıdan yaz; notlarını gruplamak için aşağıdan grup ekle (ör. Örgü, Alışveriş).</p></div>'
-    : G.map(({ g, notes }) => `<div class="card"><div class="ah"><h2>${g ? esc(g.name) : 'Diğer notlar'}</h2><span class="pill">${notes.length} not</span></div>
-      ${notes.length ? notes.map(note).join('') : '<p class="muted">Bu grupta not yok. Yeni not yazarken bu grubu seç.</p>'}
-      ${g ? `<details><summary><span>Grubu düzenle</span></summary>
-        <form class="inline" data-form="rename" data-g="${g.id}"><input name="name" type="text" required maxlength="60" value="${esc(g.name)}" aria-label="Grubun adı"><button type="submit">Kaydet</button></form>
-        <button type="button" class="link" data-act="delg" data-g="${g.id}">Grubu sil (notları "Diğer notlar"a geçer)</button></details>` : ''}</div>`).join('');
+  const f = $('[data-form="note"]');
+  if (f && newOpen) draft = { title: f.elements.title.value, text: f.elements.text.value };
+  const cur = NT.curTab(N), gr = N.groups.find(x => x.id === cur), list = NT.notesOf(N, cur);
+  $('#app').innerHTML = `<nav class="tabs gtabs" aria-label="Gruplar">${NT.tabs(N).map(t =>
+      `<button type="button" data-act="tab" data-g="${esc(t.id)}" class="${t.id === cur ? 'on' : ''}" aria-pressed="${t.id === cur}">${esc(t.name)}</button>`).join('')}
+    <button type="button" class="plus${grpOpen ? ' on' : ''}" data-act="gnew" aria-pressed="${grpOpen}" aria-label="Yeni grup">+</button></nav>`
+    + (grpOpen ? `<form class="card add" data-form="group"><h3>Yeni grup</h3>
+      <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Örgü, Alışveriş, Fikirler" aria-label="Grubun adı">${fb('gcancel')}</form>` : '')
+    + (newOpen ? `<form class="card add" data-form="note"><h3>Yeni not · ${esc(gr ? gr.name : 'Genel')}</h3>
+      <input name="title" type="text" maxlength="120" autocomplete="off" value="${esc(draft ? draft.title : '')}" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
+      <textarea name="text" required maxlength="5000" rows="5" placeholder="Notun" aria-label="Not">${esc(draft ? draft.text : '')}</textarea>${fb('ncancel')}</form>`
+      : `<button type="button" class="primary wide" data-act="nnew">+ Yeni not</button>`)
+    + `<div class="card">${list.length ? list.map(note).join('') : `<p class="muted">${N.groups.length || N.notes.length ? 'Bu grupta henüz not yok.'
+      : 'Henüz not yok. + Yeni not ile yaz. Notlarını gruplara ayırmak için yukarıdaki + ile grup ekle (ör. Örgü, Alışveriş).'}</p>`}
+    ${gr ? `<details><summary><span>Grubu düzenle</span></summary>
+      <form class="inline" data-form="rename" data-g="${gr.id}"><input name="name" type="text" required maxlength="60" value="${esc(gr.name)}" aria-label="Grubun adı"><button type="submit">Kaydet</button></form>
+      <button type="button" class="link" data-act="delg" data-g="${gr.id}">Grubu sil (notları Genel'e geçer)</button></details>` : ''}</div>`;
 }
 
 document.addEventListener('click', e => {
-  const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  if (btn.dataset.act === 'del') confirmTap(btn, () => { N.notes = N.notes.filter(n => n.id !== btn.dataset.n); commit('Not silindi'); });
-  if (btn.dataset.act === 'delg') confirmTap(btn, () => { NT.delGroup(N, btn.dataset.g); commit('Grup silindi, notları duruyor'); });
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const a = b.dataset.act, focus = s => { const el = $(s); if (el) el.focus(); };
+  if (a === 'tab') { N.cur = b.dataset.g; edId = null; commit(); }
+  else if (a === 'gnew') { grpOpen = !grpOpen; render(); if (grpOpen) focus('[data-form="group"] input'); }
+  else if (a === 'gcancel') { grpOpen = false; render(); }
+  else if (a === 'nnew') { newOpen = true; edId = null; render(); focus('[data-form="note"] textarea'); }
+  else if (a === 'ncancel') { newOpen = false; draft = null; render(); }
+  else if (a === 'ned') { edId = b.dataset.n; render(); focus('[data-form="edit"] textarea'); }
+  else if (a === 'ecancel') { edId = null; render(); }
+  else if (a === 'del') confirmTap(b, () => { N.notes = N.notes.filter(n => n.id !== b.dataset.n); edId = null; commit('Not silindi'); });
+  else if (a === 'delg') confirmTap(b, () => { const had = NT.notesOf(N, b.dataset.g).length; NT.delGroup(N, b.dataset.g); commit(had ? "Grup silindi, notları Genel'de" : 'Grup silindi'); });
 });
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
   const title = String(v.title || '').trim(), text = String(v.text || '').trim(), name = String(v.name || '').trim();
-  const g = N.groups.some(x => x.id === v.g) ? v.g : '';
   if (kind === 'note') {
     if (!text) return toast('Notu yaz');
     const now = Date.now();
-    N.notes.push({ id: HM.uid(), g, title, text, ts: now, upd: now });
-    lastG = g; f.reset(); return commit('Not eklendi');
+    N.notes.push({ id: HM.uid(), g: NT.curTab(N), title, text, ts: now, upd: now });
+    newOpen = false; draft = null; return commit('Not eklendi');
   }
   if (kind === 'edit') {
     const n = N.notes.find(x => x.id === f.dataset.n); if (!n || !text) return;
-    Object.assign(n, { title, text, g, upd: Date.now() });
-    return commit('Kaydedildi');
+    const g = N.groups.find(x => x.id === v.g), moved = (g ? g.id : '') !== NT.gOf(N, n);
+    Object.assign(n, { title, text, g: g ? g.id : '', upd: Date.now() }); edId = null;
+    return commit(moved ? `${g ? g.name : 'Genel'} grubuna taşındı` : 'Kaydedildi');
   }
   if (kind === 'group' || kind === 'rename') {
     if (!name) return;
-    if (N.groups.some(x => x.name.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr') && x.id !== f.dataset.g)) return toast('Bu adda bir grup zaten var');
+    // "Genel" grupsuz notların sekmesi; aynı adla ikinci bir sekme çıkmasın.
+    const taken = ['Genel', ...N.groups.filter(x => x.id !== f.dataset.g).map(x => x.name)].some(x => x.toLocaleLowerCase('tr') === name.toLocaleLowerCase('tr'));
+    if (taken) return toast('Bu adda bir grup zaten var');
     if (kind === 'rename') { const gr = N.groups.find(x => x.id === f.dataset.g); if (gr) gr.name = name; return commit('Kaydedildi'); }
-    const id = HM.uid(); N.groups.push({ id, name }); lastG = id; $('#newG').value = '';
-    f.reset(); return commit(`"${name}" grubu eklendi`);
+    const id = HM.uid(); N.groups.push({ id, name }); N.cur = id; grpOpen = false;
+    return commit(`"${name}" grubu eklendi`);
   }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { N = NT.load(); render(); } });
