@@ -174,3 +174,20 @@ a.px:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--pxl)}
 h2 .pxi,h3 .pxi{margin-top:-3px}
 .bugun-h{border:2px solid var(--pxl);border-radius:4px}
 .bugun-h .pxi{margin-right:4px}
+/* Piksel tema: bütün sayfalar, ana sayfadaki kartlarla aynı dil */
+.card{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+a.card:active{transform:translate(3px,3px);box-shadow:none}
+button,.btn{border:2px solid var(--pxl);border-radius:4px;box-shadow:2px 2px 0 var(--pxl)}
+button:active:not(:disabled),.btn:active{transform:translate(2px,2px);box-shadow:none}
+button:disabled{box-shadow:none}
+.x,.hm-c,.link{box-shadow:none;border-color:transparent}
+.x:active,.hm-c:active,.chk:active,.cell:active{transform:none}
+.chk,.cell{border-radius:4px;box-shadow:none}
+input[type=text],input[type=number],input[type=date],select,textarea{border:2px solid var(--line);border-radius:4px}
+.meter{height:10px;border-radius:0;border:2px solid var(--pxl)}
+.pill,.stat,.badge,.shop .item,.seg button,.tabs button{border-radius:4px}
+#toast{border-radius:4px;border:2px solid var(--pxl)}
+.town{border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl)}
+.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margin:6px 0 14px;background:var(--tc);color:var(--ti)}
+.pxhead .back{color:var(--ti)}
+.pxhead h1{display:flex;align-items:center;gap:10px;margin:0}

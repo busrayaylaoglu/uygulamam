@@ -70,7 +70,6 @@ function render() {
   $('#haftaNote').textContent = R.reviews.some(r => r.w === wk) ? 'Bu hafta yapıldı ✓' : HG.isDue(R, today) ? 'Bugün yapma zamanı' : 'Pazar ya da pazartesi, 10 dakika';
   if (window.renderBugun) renderBugun(); // bugun.js internetsiz ve önbelleksiz açılışta yüklenemezse kart boş kalır
 }
-document.querySelectorAll('[data-px]').forEach(el => { el.innerHTML = PX(el.dataset.px, 28); });
 render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 

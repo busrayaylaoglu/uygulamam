@@ -23,5 +23,7 @@
   }
   PX.ICONS = ICONS; PX.COL = COL;
   g.PX = PX;
+  // Sayfadaki <span data-px="ad"> yerlerini doldurur (script sayfanın sonunda yüklendiği için öğeler hazır)
+  if (g.document) g.document.querySelectorAll('[data-px]').forEach(el => { el.innerHTML = PX(el.dataset.px, +el.dataset.size || 28); });
   if (typeof module !== 'undefined') module.exports = PX;
 })(typeof window !== 'undefined' ? window : globalThis);
