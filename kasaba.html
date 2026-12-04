@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Kasabam</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a href="index.html" class="back">‹ Ana sayfa</a><h1>Kasabam</h1></header>
+  <div class="town" id="town"></div>
+  <p class="muted">Her odada iş bitirdikçe yeni eşya gelir. Bir haftadır iş bitmeyen oda biraz solar ama eşyası gitmez.</p>
+  <div class="card" id="rooms"></div>
+  <div class="card"><div class="ah"><h2>Süs dükkânı</h2><span class="pill" id="coins"></span></div>
+    <p class="muted">Aldığın süs kendi yerine yerleşir.</p>
+    <div class="shop" id="shop"></div></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="oyun-mantik.js"></script>
+<script src="kasaba.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+let S = HM.load(), tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+const dots = n => '●'.repeat(n) + '○'.repeat(5 - n);
+
+function render() {
+  const today = HM.dayKey(), mods = OY.readModules();
+  const last = m => Object.keys(m).sort().pop() || '';
+  const odak = { n: mods.odakSessions, last: last(mods.odakByDay) }, hafiza = { n: mods.hafizaSessions, last: last(mods.hafizaByDay) };
+  const sc = KS.scene({ areas: S.areas, hist: S.hist, today, hour: new Date().getHours(), streak: HM.streak(S.full, today), deco: S.deco || [], odak, hafiza });
+  const scale = Math.min(3, Math.max(1.6, 420 / sc.H));
+  $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * scale)}" height="${Math.round(sc.H * scale)}" `);
+
+  // Oda listesi: aşama ve sonraki aşamaya kalan iş
+  const st = OY.areaStats(S.hist, today);
+  const line = (name, s, unit) => {
+    const n = s ? s.n : 0, stage = OY.stageOf(n), need = OY.nextNeed(n);
+    const dim = s && s.last && OY.daysBetween(s.last, today) >= OY.DIM_DAYS;
+    return `<li><span>${HM.esc(name)}</span><span class="dots" aria-label="${stage} / 5 aşama">${dots(stage)}</span>
+      <small class="muted">${need ? `sonraki eşyaya ${need} ${unit}` : 'tamamlandı'}${dim ? ' · soluyor, bir iş bitir' : ''}</small></li>`;
+  };
+  let html = '<h2>Odalar</h2><ul class="rl">';
+  for (const t of S.areas.filter(a => !a.parent)) {
+    const kids = S.areas.filter(a => a.parent === t.id);
+    if (kids.length) { kids.forEach(k => { html += line(t.name + ' · ' + k.name, st[k.id], 'iş'); }); if (st[t.id]) html += line(t.name + ' (genel)', st[t.id], 'iş'); }
+    else html += line(t.name, st[t.id], 'iş');
+  }
+  html += line('Odak Kulesi', { n: odak.n, last: odak.last }, 'oturum') + line('Kütüphane', { n: hafiza.n, last: hafiza.last }, 'seans') + '</ul>';
+  $('#rooms').innerHTML = html;
+
+  $('#coins').textContent = S.coins + ' jeton';
+  const own = S.deco || [];
+  $('#shop').innerHTML = KS.SHOP.map(s => {
+    const has = own.includes(s.id), lack = s.price - S.coins;
+    return `<div class="item${has ? ' has' : ''}"><div class="pv" aria-hidden="true">${KS.preview(s.id)}</div><b>${s.name}</b>
+      ${has ? '<small class="muted">Kasabanda ✓</small>'
+        : `<button type="button" data-buy="${s.id}"${lack > 0 ? ' disabled' : ''}>${lack > 0 ? `${lack} jeton eksik` : `${s.price} jeton`}</button>`}</div>`;
+  }).join('');
+}
+
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Al?';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-buy]'); if (!b) return;
+  confirmTap(b, () => {
+    if (!KS.buy(S, b.dataset.buy, HM.dayKey())) return toast('Alınamadı');
+    HM.save(S); render(); toast('Kasabana yeni bir süs geldi!');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { S = HM.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

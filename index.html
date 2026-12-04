@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Uygulamam</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><h1>Uygulamam</h1><p class="muted" id="hello"></p></header>
+  <div class="card stats" id="stats"></div>
+
+  <a class="card mod" href="hedefler.html"><span class="ic" aria-hidden="true">🎯</span><div><h2>Hedeflerim</h2><p class="muted" id="hedefNote"></p></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="card mod" href="odak.html"><span class="ic" aria-hidden="true">🧘</span><div><h2>Odak Atölyesi</h2><p class="muted">Meditasyon ve odak blokları</p></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="card mod" href="hafiza.html"><span class="ic" aria-hidden="true">🧠</span><div><h2>Hafıza Antrenmanı</h2><p class="muted">Egzersizler ve isim defteri</p></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="card mod" href="kasaba.html"><span class="ic" aria-hidden="true">🏘️</span><div><h2>Kasabam</h2><p class="muted">Bitirdiğin işlerle büyüyen kasaba</p></div><span class="go" aria-hidden="true">›</span></a>
+  <a class="card mod" href="projeler.html"><span class="ic" aria-hidden="true">🧶</span><div><h2>Projelerim</h2><p class="muted" id="projeNote"></p></div><span class="go" aria-hidden="true">›</span></a>
+
+  <div class="card">
+    <h3>Yedek</h3>
+    <p class="muted">Bütün verilerin sadece bu cihazda duruyor. Ara sıra yedek al ve dosyayı iCloud Drive'a kaydet.</p>
+    <div class="row">
+      <button class="primary" id="exp" type="button">Yedekle</button>
+      <label class="btn" for="imp">Geri yükle</label>
+      <input type="file" id="imp" accept="application/json,.json" hidden>
+    </div>
+    <p class="muted" id="bmsg" role="status"></p>
+  </div>
+</div>
+<script src="hedef-mantik.js"></script>
+<script src="proje-mantik.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const APP = 'uygulamam';
+
+function render() {
+  const S = HM.load(), now = Date.now(), L = HM.level(S.xp);
+  const daily = S.tasks.filter(t => t.period === 'day'), dn = daily.filter(t => HM.isDone(t, now)).length;
+  $('#hello').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+  $('#stats').innerHTML = `<div class="stat"><b>${S.coins}</b><span>jeton</span></div>
+    <div class="stat"><b>${HM.streak(S.full, HM.dayKey(now))}</b><span>gün seri</span></div>
+    <div class="stat"><b>${L.n}</b><span>${L.title}</span></div>`;
+  const today = HM.dayKey(), dueN = S.tasks.filter(t => t.period === 'once' && t.due && t.due <= today && !t.done).length;
+  $('#hedefNote').textContent = (daily.length ? `Bugün ${dn} / ${daily.length} günlük hedef tamam` : 'Günlük, haftalık ve aylık hedeflerin')
+    + (dueN ? ` · ${dueN} iş bugün yapılacak` : '');
+  const pn = PM.load().projects.filter(p => p.status === 'devam').length;
+  $('#projeNote').textContent = pn ? `${pn} devam eden proje` : 'Örgü, dikiş ve el işi projelerin';
+}
+render();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
+
+const msg = t => { $('#bmsg').textContent = t; };
+
+$('#exp').onclick = async () => {
+  const data = {};
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); }
+  const name = `uygulamam-yedek-${HM.dayKey()}.json`;
+  const file = new File([JSON.stringify({ app: APP, v: 1, ts: Date.now(), data })], name, { type: 'application/json' });
+  // Telefonda paylaş menüsü ("Dosyalar'a Kaydet"), bilgisayarda normal indirme.
+  if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); msg('Yedek hazır.'); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(file); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg('Yedek indirildi: ' + name);
+};
+
+$('#imp').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (f.size > 20e6) return msg('Dosya çok büyük, bu bir yedek dosyası değil.');
+  let b;
+  try { b = JSON.parse(await f.text()); } catch (_) { return msg('Bu dosya okunamadı.'); }
+  if (!b || b.app !== APP || !b.data || typeof b.data !== 'object' || Object.values(b.data).some(v => typeof v !== 'string'))
+    return msg('Bu bir Uygulamam yedeği değil.');
+  const when = new Date(b.ts).toLocaleString('tr-TR');
+  if (!confirm(`${when} tarihli yedek yüklensin mi?\nBu cihazdaki aynı verilerin üzerine yazılır.`)) return;
+  try { for (const [k, v] of Object.entries(b.data)) localStorage.setItem(k, v); }
+  catch (_) { return msg('Yedek yüklenemedi: cihazda yer kalmamış olabilir.'); }
+  msg('Yedek yüklendi.'); render();
+};
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

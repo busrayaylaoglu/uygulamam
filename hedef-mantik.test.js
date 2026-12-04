@@ -1,0 +1,57 @@
+// Çalıştır: node hedef-mantik.test.js
+const assert = require('node:assert/strict');
+const HM = require('./hedef-mantik.js');
+
+// Gün 05:00'te değişir
+assert.equal(HM.dayKey(new Date(2026, 11, 4, 3, 0)), '2026-12-03');
+assert.equal(HM.dayKey(new Date(2026, 11, 4, 5, 0)), '2026-12-04');
+// Hafta pazartesi başlar (4 Aralık 2026 cuma)
+assert.equal(HM.weekOf('2026-12-04'), '2026-11-30');
+assert.equal(HM.weekOf('2026-12-06'), '2026-11-30');
+assert.equal(HM.weekOf('2026-12-07'), '2026-12-07');
+assert.equal(HM.periodKey('month', new Date(2026, 11, 1, 3, 0)), '2026-11'); // 1 Aralık 03:00 hâlâ kasım
+// Ay sonu geçişi
+assert.equal(HM.shiftDay('2026-12-31', 1), '2027-01-01');
+
+// Seri
+assert.equal(HM.streak([], '2026-12-04'), 0);
+assert.equal(HM.streak(['2026-12-01', '2026-12-02', '2026-12-03'], '2026-12-04'), 3, 'bugün bitmediyse dünden sayılır');
+assert.equal(HM.streak(['2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04'], '2026-12-04'), 4);
+assert.equal(HM.streak(['2026-11-30', '2026-12-02', '2026-12-03'], '2026-12-03'), 3, 'haftada bir joker');
+assert.equal(HM.streak(['2026-11-30', '2026-12-03'], '2026-12-03'), 1, 'aynı haftada ikinci eksik seriyi bozar');
+assert.equal(HM.streak(['2026-11-28', '2026-11-29', '2026-12-01'], '2026-12-01'), 3, 'farklı haftalarda birer joker');
+
+// Seviye
+assert.equal(HM.level(0).n, 1);
+assert.equal(HM.level(99).n, 1);
+assert.equal(HM.level(100).n, 2);
+assert.equal(HM.level(300).n, 3);
+assert.equal(HM.level(100).title, 'Kalfa');
+
+// Tamamla / geri al: jeton ve tam gün
+const S = { tasks: [], areas: [], full: [], coins: 0, xp: 0 };
+const t = new Date(2026, 11, 4, 12, 0).getTime();
+const a = { id: 'a', period: 'day', done: null }, b = { id: 'b', period: 'week', done: null };
+S.tasks.push(a, b);
+assert.equal(HM.toggle(S, a, t), true);
+assert.equal(S.coins, 10);
+assert.deepEqual(S.full, ['2026-12-04']);
+assert.equal(HM.toggle(S, b, t), true);
+assert.equal(S.coins, 50);
+assert.equal(HM.isDone(a, t + 86400e3), false, 'günlük iş ertesi gün sıfırlanır');
+assert.equal(HM.isDone(b, t + 86400e3), true, 'haftalık iş hafta içinde kalır');
+assert.equal(HM.toggle(S, a, t), false);
+assert.equal(S.coins, 40);
+assert.deepEqual(S.full, [], 'geri alınınca tam gün düşer');
+assert.deepEqual(S.hist.map(h => h.t), ['b'], 'geri alınan işin geçmiş satırı silinir, diğeri kalır');
+assert.equal(S.hist[0].d, '2026-12-04');
+assert.equal(S.hist[0].c, 40);
+
+// Tarihli işler
+assert.equal(HM.dueLabel('2026-12-04', '2026-12-04'), 'Bugün');
+assert.equal(HM.dueLabel('2026-12-05', '2026-12-04'), 'Yarın');
+assert.equal(HM.dueLabel('2026-12-03', '2026-12-04'), 'Gecikti · 03.12');
+assert.equal(HM.dueLabel('2027-01-01', '2026-12-31'), 'Yarın');
+assert.equal(HM.dueLabel('2026-12-20', '2026-12-04'), '20.12');
+
+console.log('Tüm testler geçti');

@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Projelerim</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><a href="index.html" class="back" id="back">‹ Ana sayfa</a><h1 id="ttl">Projelerim</h1></header>
+  <main id="app"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="proje-mantik.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc, uid = HM.uid;
+const TYPES = { adet: 'Adet listesi', tablo: 'Parça × aşama tablosu', sayac: 'Kurallı sıra sayacı', liste: 'Yapılacaklar' };
+const PAT = { same: 'Hep aynı (ör. lastik)', duz: 'Sırayla düz / ters, ilk sıra düz', ters: 'Sırayla ters / düz, ilk sıra ters' };
+const PAT_SHORT = { same: 'hep aynı', duz: 'düz/ters', ters: 'ters/düz' };
+const B = {
+  adet: t => ({ id: uid(), type: 'adet', title: t || TYPES.adet, items: [] }),
+  tablo: (t, cols, rows) => ({ id: uid(), type: 'tablo', title: t || 'Parçalar',
+    cols: (cols || ['Bitti']).map(name => ({ id: uid(), name })), rows: (rows || []).map(name => ({ id: uid(), name, note: '', done: [] })) }),
+  sayac: t => ({ id: uid(), type: 'sayac', title: t || 'Sıra sayacı', row: 1, base: 0, sections: [] }),
+  liste: (t, items) => ({ id: uid(), type: 'liste', title: t || TYPES.liste, items: (items || []).map(name => ({ id: uid(), name, done: false })) })
+};
+// Şablonlar sadece başlangıç bloklarını ekler; sonra istediğin bloğu ekleyip silebilirsin.
+const TPL = {
+  bos: ['Boş', () => []],
+  battaniye: ['Battaniye', () => [B.adet('Kareler'), B.liste('Birleştirme ve kenar')]],
+  kazak: ['Kazak', () => [B.tablo('Parçalar', ['Örüldü', 'Bloklandı'], ['Ön', 'Arka', 'Sol kol', 'Sağ kol']), B.sayac('Sol kol'),
+    B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör'])]],
+  dikis: ['Dikiş', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'Tela', 'Overlok', 'Dikildi']), B.liste('Dikiş sırası')]]
+};
+
+let S = PM.load();
+const opened = new Set();
+const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+const cur = () => { const m = location.hash.match(/^#p=(.+)$/); return m ? S.projects.find(p => p.id === m[1]) || null : null; };
+const day = t => new Date(t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+const det = (id, title, body, small) => `<details data-open="${id}" ${opened.has(id) ? 'open' : ''}><summary><span>${title}</span>${small ? `<small>${small}</small>` : ''}</summary>${body}</details>`;
+
+let tt;
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+function commit(m) {
+  const p = cur(); if (p) p.updated = Date.now();
+  try { PM.save(S); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+  if (m) toast(m);
+  render();
+}
+// İki dokunuşla onay: ilk dokunuş "Sil?" yapar, 3 sn içinde ikincisi işi yapar.
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = b.classList.contains('x') ? 'Sil?' : 'Emin misin?';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+
+// ---------- Proje listesi ----------
+function renderList() {
+  $('#back').href = 'index.html'; $('#back').textContent = '‹ Ana sayfa'; $('#ttl').textContent = 'Projelerim'; document.title = 'Projelerim';
+  const by = st => S.projects.filter(p => p.status === st).sort((a, b) => b.updated - a.updated);
+  const card = p => `<a class="card mod" href="#p=${p.id}"><div><h2>${esc(p.name)}</h2>
+    <p class="muted">${esc((p.note || '').split('\n')[0].trim() || 'Henüz not yok')} · ${day(p.updated)}</p></div><span class="go" aria-hidden="true">›</span></a>`;
+  const done = by('bitti');
+  $('#app').innerHTML = (by('devam').map(card).join('') || '<div class="card"><p class="muted">Henüz proje yok. Aşağıdan ilkini ekle.</p></div>')
+    + `<form class="card add" data-form="new-p"><h3>Yeni proje</h3>
+      <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Granny square battaniye" aria-label="Proje adı">
+      <label class="lbl">Şablon <select name="tpl">${Object.entries(TPL).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      <button class="primary" type="submit">Ekle</button></form>`
+    + (done.length ? `<div class="card">${det('bitti', 'Biten projeler', done.map(card).join(''), done.length)}</div>` : '');
+}
+
+// ---------- Bloklar ----------
+const BODY = {
+  adet: b => {
+    if (!b.items.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. 15 cm kare, 12 adet).</p>';
+    const s = PM.adetSum(b);
+    return `<div class="prog">${s.total - s.done} kaldı · ${s.done} / ${s.total} bitti<div class="meter"><div style="width:${s.done / s.total * 100}%"></div></div></div>`
+      + b.items.map(i => {
+        const left = Math.max(0, i.target - i.done);
+        return `<div class="task ${left ? '' : 'done'}"><div class="tt"><div>${esc(i.name)}</div><small>${left ? left + ' kaldı' : 'Tamam'} · ${Math.min(i.done, i.target)} / ${i.target}</small></div>
+          <button type="button" class="sm" data-act="undo" data-b="${b.id}" data-i="${i.id}" ${i.done ? '' : 'disabled'} aria-label="Geri al: ${esc(i.name)}">↺</button>
+          <button type="button" class="primary sm" data-act="one" data-b="${b.id}" data-i="${i.id}" ${left ? '' : 'disabled'} aria-label="Bir tane bitti: ${esc(i.name)}">−1</button></div>`;
+      }).join('');
+  },
+  tablo: b => {
+    if (!b.rows.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. Ön beden, 1 kat).</p>';
+    return `<div class="tw"><table><thead><tr><th></th>${b.cols.map(c => `<th scope="col">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>`
+      + b.rows.map(r => `<tr><th scope="row">${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</th>${b.cols.map(c => {
+        const on = r.done.includes(c.id);
+        return `<td><button type="button" class="cell ${on ? 'on' : ''}" data-act="cell" data-b="${b.id}" data-i="${r.id}" data-c="${c.id}" aria-pressed="${on}" aria-label="${esc(r.name)}: ${esc(c.name)}">${on ? '✓' : ''}</button></td>`;
+      }).join('')}</tr>`).join('') + '</tbody></table></div>';
+  },
+  sayac: b => {
+    if (!b.sections.length) return '<p class="muted">Önce "Düzenle"den bölüm ekle (ör. Lastik, 1–20. sıra).</p>';
+    const I = PM.rowInfo(b, b.row), L = [];
+    const head = I.sec ? `${esc(I.sec.name)} · bölümün ${I.n}. sırası (${I.sec.start}–${I.sec.end})` : b.row > I.last ? 'Parça bitti 🎉' : 'Bu sıra için bölüm tanımlı değil';
+    if (I.kind) L.push(`▸ <b>${I.kind}</b> sıra`);
+    if (I.inc) L.push(`▸ Bu sırada <b>ARTIRMA VAR</b> (+${I.sec.by} ilmek)`);
+    if (I.incTotal) L.push(`Artırma ${I.incDone} / ${I.incTotal}`);
+    if (I.next) L.push(`Sonraki artırma: ${I.next}. sıra (${I.next - b.row} sıra sonra)`);
+    if (I.after) L.push(`Bu sıra bitince: ${I.after} ilmek`);
+    return `<div class="big">Sıra <b>${b.row}</b> <small>/ ${I.last}</small></div><p class="muted">${head}</p>
+      ${L.length ? `<div class="rules">${L.join('<br>')}</div>` : ''}
+      <div class="row cnt"><button type="button" data-act="dec" data-b="${b.id}" ${b.row > 1 ? '' : 'disabled'} aria-label="Bir sıra geri">−1</button>
+      <button type="button" class="primary" data-act="inc" data-b="${b.id}">+1 sıra bitti</button></div>`;
+  },
+  liste: b => b.items.map(i => `<div class="task ${i.done ? 'done' : ''}">
+      <button type="button" class="chk" data-act="lchk" data-b="${b.id}" data-i="${i.id}" aria-pressed="${i.done}" aria-label="${i.done ? 'Geri al' : 'Tamamla'}: ${esc(i.name)}">${i.done ? '✓' : ''}</button>
+      <div class="tt"><div>${esc(i.name)}</div></div>
+      <button type="button" class="x" data-act="dell" data-b="${b.id}" data-i="${i.id}" aria-label="Sil: ${esc(i.name)}">×</button></div>`).join('')
+    + `<form class="inline" data-form="liste-add" data-b="${b.id}"><input name="name" type="text" required maxlength="120" autocomplete="off" placeholder="Yeni adım" aria-label="Yeni adım"><button type="submit">Ekle</button></form>`
+};
+
+const delBtn = (act, b, i, name) => `<button type="button" class="x" data-act="${act}" data-b="${b}" data-i="${i}" aria-label="Sil: ${esc(name)}">×</button>`;
+const EDIT = {
+  adet: b => b.items.map(i => `<div class="task"><div class="tt">${esc(i.name)}</div>
+      <input type="number" class="num" inputmode="numeric" min="1" max="10000" value="${i.target}" data-num="tgt" data-b="${b.id}" data-i="${i.id}" aria-label="Hedef adet: ${esc(i.name)}">
+      ${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
+    + `<form class="inline" data-form="adet-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. 15 cm kare" aria-label="Parça">
+      <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`,
+  tablo: b => `<p class="lbl">Parçalar (satırlar)</p>`
+    + b.rows.map(r => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
+    + `<form class="add" data-form="tablo-row" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Parça (ör. Kol ×2)" aria-label="Parça">
+      <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>
+      <p class="lbl">Aşamalar (sütunlar)</p>`
+    + b.cols.map(c => `<div class="task"><div class="tt">${esc(c.name)}</div>${delBtn('delc', b.id, c.id, c.name)}</div>`).join('')
+    + `<form class="inline" data-form="tablo-col" data-b="${b.id}"><input name="name" type="text" required maxlength="20" autocomplete="off" placeholder="ör. Ütülendi" aria-label="Aşama"><button type="submit">Ekle</button></form>`,
+  sayac: b => {
+    const next = b.sections.reduce((m, s) => Math.max(m, s.end), 0) + 1;
+    return `<div class="two"><label class="lbl">Şu anki sıra <input type="number" inputmode="numeric" min="1" max="5000" value="${b.row}" data-num="row" data-b="${b.id}"></label>
+      <label class="lbl">Başlangıç ilmeği <input type="number" inputmode="numeric" min="0" max="5000" value="${b.base || ''}" placeholder="isteğe bağlı" data-num="base" data-b="${b.id}"></label></div>
+      <p class="lbl">Bölümler</p>`
+      + (b.sections.map(s => `<div class="task"><div class="tt"><div>${esc(s.name)}</div><small>${s.start}–${s.end}. sıra · ${PAT_SHORT[s.pattern]}${s.every ? ` · ${s.incFrom}–${s.incTo} arası ${s.every} sırada bir +${s.by}` : ''}</small></div>
+        ${delBtn('dels', b.id, s.id, s.name)}</div>`).join('') || '<p class="muted">Henüz bölüm yok.</p>')
+      + `<form class="add" data-form="sec" data-b="${b.id}"><h3>Yeni bölüm</h3>
+        <input name="name" type="text" required maxlength="40" autocomplete="off" placeholder="ör. Lastik ya da Gövde" aria-label="Bölüm adı">
+        <div class="two"><label class="lbl">İlk sıra <input name="start" type="number" inputmode="numeric" required min="1" max="5000" value="${next}"></label>
+        <label class="lbl">Son sıra <input name="end" type="number" inputmode="numeric" required min="1" max="5000"></label></div>
+        <label class="lbl">Sıralar <select name="pattern">${Object.entries(PAT).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+        <div class="two"><label class="lbl">Kaç sırada bir artırma <input name="every" type="number" inputmode="numeric" min="0" max="500" placeholder="yok"></label>
+        <label class="lbl">Her artırmada ilmek <input name="by" type="number" inputmode="numeric" min="1" max="100" value="2"></label>
+        <label class="lbl">Artırma ilk sıra <input name="incFrom" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm başı"></label>
+        <label class="lbl">Artırma son sıra <input name="incTo" type="number" inputmode="numeric" min="1" max="5000" placeholder="bölüm sonu"></label></div>
+        <button class="primary" type="submit">Bölüm ekle</button></form>`;
+  },
+  liste: () => ''
+};
+
+function pill(b) {
+  if (b.type === 'adet' && b.items.length) { const s = PM.adetSum(b); return Math.round(s.done / s.total * 100) + '%'; }
+  if (b.type === 'tablo' && b.rows.length) return b.rows.filter(r => b.cols.every(c => r.done.includes(c.id))).length + ' / ' + b.rows.length;
+  if (b.type === 'liste' && b.items.length) return b.items.filter(i => i.done).length + ' / ' + b.items.length;
+  return '';
+}
+function blockCard(b) {
+  const pl = pill(b);
+  return `<div class="card"><div class="ah"><h2>${esc(b.title)}</h2>${pl ? `<span class="pill">${pl}</span>` : ''}</div>${BODY[b.type](b)}
+    ${det('e-' + b.id, 'Düzenle', EDIT[b.type](b) + `
+      <form class="inline" data-form="rename-b" data-b="${b.id}"><input name="name" type="text" required maxlength="60" value="${esc(b.title)}" aria-label="Blok adı"><button type="submit">Adını değiştir</button></form>
+      <div class="row"><button type="button" class="sm" data-act="copy" data-b="${b.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${b.id}">Bloğu sil</button></div>`)}
+  </div>`;
+}
+
+// ---------- Proje sayfası ----------
+function renderProj(p) {
+  $('#back').href = '#'; $('#back').textContent = '‹ Projeler'; $('#ttl').textContent = p.name; document.title = p.name;
+  $('#app').innerHTML = `<div class="card">
+      <label class="lbl">Nerede kaldım / notlar<textarea data-f="note" rows="3" maxlength="5000">${esc(p.note)}</textarea></label>
+      <label class="lbl">Malzemeler<textarea data-f="mat" rows="2" maxlength="5000">${esc(p.mat)}</textarea></label></div>`
+    + p.blocks.map(blockCard).join('')
+    + `<form class="card add" data-form="add-b"><h3>Blok ekle</h3>
+      <select name="type" aria-label="Blok türü">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Adı (ör. Sağ kol)" aria-label="Blok adı">
+      <button class="primary" type="submit">Ekle</button></form>
+    <div class="card">${det('ayar', 'Proje ayarları', `
+      <form class="inline" data-form="rename-p"><input name="name" type="text" required maxlength="60" value="${esc(p.name)}" aria-label="Proje adı"><button type="submit">Adını değiştir</button></form>
+      <div class="row" style="margin-top:10px"><button type="button" class="sm" data-act="status">${p.status === 'bitti' ? 'Devam edene taşı' : 'Bitti olarak işaretle'}</button>
+      <button type="button" class="link" data-act="delp">Projeyi sil</button></div>`)}</div>`;
+}
+
+function render() { const p = cur(); p ? renderProj(p) : renderList(); }
+
+// ---------- Olaylar ----------
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const d = btn.dataset, p = cur(); if (!p) return;
+  const k = d.b && p.blocks.find(x => x.id === d.b);
+  const it = k && d.i && (k.items || k.rows || []).find(x => x.id === d.i);
+  switch (d.act) {
+    case 'one': if (it) { it.done = Math.min(it.target, it.done + 1); const l = it.target - it.done; commit(l ? `${it.name}: ${l} kaldı` : `${it.name} tamam! 🎉`); } break;
+    case 'undo': if (it) { it.done = Math.max(0, Math.min(it.target, it.done) - 1); commit('Geri alındı'); } break;
+    case 'cell': if (it) { it.done = it.done.includes(d.c) ? it.done.filter(c => c !== d.c) : it.done.concat(d.c); commit(); } break;
+    case 'lchk': if (it) { it.done = !it.done; commit(); } break;
+    case 'inc': {
+      k.row = Math.min(5000, k.row + 1);
+      const I = PM.rowInfo(k, k.row);
+      commit(k.row > I.last ? 'Parça bitti 🎉' : I.inc ? `${k.row}. sıra: artırma var` : I.sec && I.n === 1 ? `Yeni bölüm: ${I.sec.name}` : '');
+      break;
+    }
+    case 'dec': k.row = Math.max(1, k.row - 1); commit(); break;
+    case 'deli': case 'dell': confirmTap(btn, () => { k.items = k.items.filter(x => x.id !== d.i); commit('Silindi'); }); break;
+    case 'delr': confirmTap(btn, () => { k.rows = k.rows.filter(x => x.id !== d.i); commit('Silindi'); }); break;
+    case 'delc': confirmTap(btn, () => { k.cols = k.cols.filter(x => x.id !== d.i); k.rows.forEach(r => { r.done = r.done.filter(c => c !== d.i); }); commit('Silindi'); }); break;
+    case 'dels': confirmTap(btn, () => { k.sections = k.sections.filter(x => x.id !== d.i); commit('Silindi'); }); break;
+    case 'copy': {
+      // Alt öğelerin kimlikleri sadece blok içinde arandığı için kopyada aynı kalabilir; sadece ilerleme sıfırlanır.
+      const c = JSON.parse(JSON.stringify(k));
+      c.id = uid(); c.title = k.title + ' (kopya)';
+      if (c.type === 'sayac') c.row = 1;
+      (c.items || []).forEach(i => { i.done = c.type === 'liste' ? false : 0; });
+      (c.rows || []).forEach(r => { r.done = []; });
+      p.blocks.splice(p.blocks.indexOf(k) + 1, 0, c);
+      opened.add('e-' + c.id);
+      commit('Kopyalandı, adını "Düzenle"den değiştir');
+      break;
+    }
+    case 'delb': confirmTap(btn, () => { p.blocks = p.blocks.filter(x => x !== k); commit('Silindi'); }); break;
+    case 'status': p.status = p.status === 'bitti' ? 'devam' : 'bitti'; commit(p.status === 'bitti' ? 'Eline sağlık! 🎉' : 'Devam edenlere taşındı'); break;
+    case 'delp': confirmTap(btn, () => { S.projects = S.projects.filter(x => x !== p); location.hash = ''; commit('Proje silindi'); }); break;
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
+  const name = String(v.name || '').trim(), p = cur();
+  if (kind === 'new-p') {
+    if (!name || !TPL[v.tpl]) return;
+    const np = { id: uid(), name, status: 'devam', note: '', mat: '', blocks: TPL[v.tpl][1](), created: Date.now(), updated: Date.now() };
+    S.projects.push(np);
+    location.hash = '#p=' + np.id;
+    return commit('Proje eklendi');
+  }
+  if (!p) return;
+  const k = f.dataset.b && p.blocks.find(x => x.id === f.dataset.b);
+  if (kind === 'add-b') { if (!B[v.type]) return; p.blocks.push(B[v.type](name)); return commit('Blok eklendi'); }
+  if (!name) return;
+  if (kind === 'rename-p') { p.name = name; return commit('Kaydedildi'); }
+  if (!k) return;
+  if (kind === 'rename-b') { k.title = name; return commit('Kaydedildi'); }
+  if (kind === 'liste-add') { k.items.push({ id: uid(), name, done: false }); commit(); return $(`form[data-form=liste-add][data-b="${k.id}"] input[name=name]`).focus(); }
+  if (kind === 'tablo-col') { k.cols.push({ id: uid(), name }); return commit('Eklendi'); }
+  if (kind === 'tablo-row') { k.rows.push({ id: uid(), name, note: String(v.note || '').trim(), done: [] }); return commit('Eklendi'); }
+  if (kind === 'adet-add') {
+    const n = int(v.n, 1, 10000); if (n === null) return toast('Adet 1 ile 10000 arasında olmalı');
+    k.items.push({ id: uid(), name, target: n, done: 0 }); return commit('Eklendi');
+  }
+  if (kind === 'sec') {
+    const start = int(v.start, 1, 5000), end = int(v.end, 1, 5000), every = int(v.every || 0, 0, 500);
+    if (start === null || end === null || end < start) return toast('İlk ve son sırayı kontrol et');
+    if (every === null) return toast('Artırma aralığı 0 ile 500 arasında olmalı');
+    if (PM.overlaps(k, start, end)) return toast('Bu sıralar başka bir bölümle çakışıyor');
+    const s = { id: uid(), name, start, end, pattern: PAT[v.pattern] ? v.pattern : 'same', every };
+    if (every) {
+      s.incFrom = v.incFrom === '' ? start : int(v.incFrom, start, end);
+      s.incTo = v.incTo === '' ? end : int(v.incTo, start, end);
+      s.by = int(v.by || 2, 1, 100);
+      if (s.incFrom === null || s.incTo === null || s.incTo < s.incFrom) return toast('Artırma sıraları bölümün içinde olmalı');
+      if (s.by === null) return toast('Artırmadaki ilmek 1 ile 100 arasında olmalı');
+    }
+    k.sections.push(s); k.sections.sort((a, b) => a.start - b.start);
+    commit('Bölüm eklendi');
+  }
+});
+
+// Sayı kutuları: hedef adet, şu anki sıra, başlangıç ilmeği.
+document.addEventListener('change', e => {
+  const el = e.target, d = el.dataset; if (!d.num) return;
+  const p = cur(), k = p && p.blocks.find(x => x.id === d.b); if (!k) return;
+  if (d.num === 'tgt') { const n = int(el.value, 1, 10000), it = k.items.find(x => x.id === d.i); if (n === null || !it) return toast('Adet 1 ile 10000 arasında olmalı'); it.target = n; }
+  else if (d.num === 'row') { const n = int(el.value, 1, 5000); if (n === null) return toast('Sıra 1 ile 5000 arasında olmalı'); k.row = n; }
+  else if (d.num === 'base') { const n = int(el.value || 0, 0, 5000); if (n === null) return toast('İlmek 0 ile 5000 arasında olmalı'); k.base = n; }
+  commit('Kaydedildi');
+});
+// Not ve malzemeler yazdıkça kaydedilir; yeniden çizilmez ki yazarken imleç kaçmasın.
+document.addEventListener('input', e => {
+  const f = e.target.dataset.f, p = cur(); if (!f || !p) return;
+  p[f] = e.target.value; p.updated = Date.now();
+  try { PM.save(S); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+});
+// Açık bırakılan "Düzenle" bölümleri yeniden çizimde açık kalsın.
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset && e.target.dataset.open; if (!id) return;
+  e.target.open ? opened.add(id) : opened.delete(id);
+}, true);
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || (document.activeElement && document.activeElement.dataset.f)) return;
+  S = PM.load(); render();
+});
+
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

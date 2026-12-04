@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Odak Atölyesi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ee; --card:#fffdf9; --ink:#1f2421; --muted:#6b706c; --line:#e4dfd6;
+  --acc:#6bb38a; --acc-ink:#15291d; --acc-t:#3d7d59; --acc-soft:#dcece0; --warn:#b4572e; --warn-soft:#f6e3d8; --ok:#3d7a3a;
+  --r:14px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#141716; --card:#1c201f; --ink:#ece9e3; --muted:#9aa09c; --line:#2d3331;
+  --acc:#76b88c; --acc-ink:#0f1a13; --acc-t:#8fc9a3; --acc-soft:#1f3326; --warn:#e08a63; --warn-soft:#3a271e; --ok:#79c174;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px calc(90px + env(safe-area-inset-bottom))}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;font-weight:650;line-height:1.2;margin:0 0 .4em}
+h1{font-size:1.9rem;letter-spacing:-.01em}
+h2{font-size:1.35rem;margin-top:.2em}
+h3{font-size:1.05rem}
+p{margin:.4em 0 .8em}
+.muted{color:var(--muted);font-size:.92rem}
+.back{display:inline-block;margin-bottom:6px;color:var(--acc-t);text-decoration:none;font-weight:500}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:14px 0}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;padding:10px 0;overflow-x:auto}
+nav button{flex:1;white-space:nowrap}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:10px 16px;cursor:pointer;font-weight:500}
+button.on,button.primary{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+@media (prefers-color-scheme:dark){button.on,button.primary{color:#0e1514}}
+button:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.lik{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:6px;margin:8px 0 4px}
+.lik button{border-radius:10px;padding:10px 0;font-size:.95rem}
+.likl{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted)}
+.q{padding:12px 0;border-top:1px solid var(--line)}
+.q:first-of-type{border-top:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--acc-soft);color:var(--acc-t);font-size:.8rem;font-weight:600}
+.pill.w{background:var(--warn-soft);color:var(--warn)}
+.big{font-family:Fraunces,serif;font-size:3rem;font-weight:650;line-height:1}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
+.stat b{display:block;font-size:1.3rem;font-family:Fraunces,serif}
+.stat span{font-size:.78rem;color:var(--muted)}
+#sartBox{height:260px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;touch-action:manipulation;cursor:pointer;position:relative}
+#sartDigit{font-family:Inter,sans-serif;font-weight:600}
+#sartProg{position:absolute;bottom:0;left:0;height:4px;background:var(--acc);border-radius:0 0 0 var(--r)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+textarea,input[type=text],select{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.step{display:flex;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.step:first-child{border-top:0}
+.step .n{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc-soft);color:var(--acc-t);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:.85rem}
+.step.done .n{background:var(--acc);color:var(--acc-ink)}
+.step .t{flex:1}
+.step small{color:var(--muted)}
+.timer{font-family:Fraunces,serif;font-size:4rem;text-align:center;font-variant-numeric:tabular-nums;margin:10px 0}
+.counter{font-size:1.1rem;padding:16px;width:100%;border-radius:var(--r)}
+.why{font-size:.85rem;color:var(--muted);border-left:3px solid var(--acc-soft);padding-left:10px;margin-top:6px}
+.hidden{display:none!important}
+.refs li{margin-bottom:10px;font-size:.9rem}
+.refs a{color:var(--acc-t)}
+.banner{background:var(--acc-soft);border-radius:var(--r);padding:12px 14px;font-size:.92rem}
+.banner.w{background:var(--warn-soft)}
+svg text{fill:var(--muted);font-size:10px;font-family:Inter}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+.sync{font-size:.75rem;color:var(--muted);text-align:right}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a href="index.html" class="back">‹ Ana sayfa</a>
+  <h1>Odak Atölyesi</h1>
+  <p class="muted">İş odağı ve sosyal medya dikkati için araştırmaya dayalı günlük pratik. Önce seviyeni ölç, sonra her gün o günkü vaktine göre plan al.</p>
+  <div class="sync" id="sync">Kayıt: bu cihaz</div>
+
+  <nav id="nav">
+    <button data-v="test" class="on">1 · Test</button>
+    <button data-v="today">2 · Bugün</button>
+    <button data-v="progress">3 · İlerleme</button>
+    <button data-v="refs">Kaynaklar</button>
+  </nav>
+
+  <!-- ============ TEST ============ -->
+  <section id="v-test">
+    <div id="testIntro" class="card">
+      <h2>Başlangıç testi</h2>
+      <p>Üç bölüm, toplam 6–7 dakika:</p>
+      <div class="step"><div class="n">A</div><div class="t"><b>Zihin gezinmesi</b> — 5 soru<br><small>Mind-Wandering Questionnaire (Mrazek ve ark., 2013)</small></div></div>
+      <div class="step"><div class="n">B</div><div class="t"><b>Sosyal medya kullanımı</b> — 6 soru<br><small>Bergen Sosyal Medya Bağımlılığı Ölçeği (Andreassen ve ark.)</small></div></div>
+      <div class="step"><div class="n">C</div><div class="t"><b>Dikkat görevi</b> — yaklaşık 2 dakika<br><small>Sustained Attention to Response Task, kısaltılmış (Robertson ve ark., 1997)</small></div></div>
+      <p class="muted">Sessiz bir yerde, bildirimleri kapatarak yap. Bu bir tarama ve kişisel takip aracıdır; tıbbi tanı koymaz.</p>
+      <button class="primary" onclick="startQ()">Başla</button>
+    </div>
+
+    <div id="qA" class="card hidden">
+      <span class="pill">A · 1/3</span>
+      <h2>Zihin gezinmesi</h2>
+      <p class="muted">Genel olarak ne sıklıkla yaşarsın?</p>
+      <div id="mwqList"></div>
+      <button class="primary" id="mwqNext" disabled onclick="show('qB')">Devam</button>
+    </div>
+
+    <div id="qB" class="card hidden">
+      <span class="pill">B · 2/3</span>
+      <h2>Sosyal medya</h2>
+      <p class="muted">Son bir yılı düşün. Ne sıklıkla…</p>
+      <div id="bsList"></div>
+      <button class="primary" id="bsNext" disabled onclick="show('qC')">Devam</button>
+    </div>
+
+    <div id="qC" class="card hidden">
+      <span class="pill">C · 3/3</span>
+      <h2>Dikkat görevi</h2>
+      <p>Ekranda tek tek <b>1–9 arası rakamlar</b> çıkacak.</p>
+      <p>👉 Her rakamda kutuya <b>dokun</b> (klavyede boşluk tuşu).<br>✋ <b>Sadece 3 gelince dokunma.</b></p>
+      <p class="muted">Hız kadar doğruluk da önemli. Önce 9 rakamlık kısa bir deneme var, sonra asıl görev (90 rakam, ~2 dk).</p>
+      <div id="sartBox"><div id="sartDigit" class="muted">Hazır olunca başla</div><div id="sartProg"></div></div>
+      <p id="sartMsg" class="muted" style="text-align:center;min-height:1.5em"></p>
+      <div class="row"><button class="primary" id="sartBtn" onclick="sartStart(true)">Denemeyi başlat</button></div>
+    </div>
+
+    <div id="result" class="hidden"></div>
+  </section>
+
+  <!-- ============ TODAY ============ -->
+  <section id="v-today" class="hidden">
+    <div id="retestBanner" class="banner hidden" style="margin-top:12px"></div>
+    <div id="todaySum" class="banner hidden" style="margin-top:12px"></div>
+    <div class="card" id="planSetup">
+      <h2>Bugün ne kadar vaktin var?</h2>
+      <div class="big" id="minOut">15 dk</div>
+      <input type="range" id="minIn" min="5" max="120" step="5" value="15">
+      <div class="likl"><span>5 dk</span><span>2 saat</span></div>
+      <p class="muted" id="levelNote" style="margin-top:12px"></p>
+      <h3 style="margin-top:14px">Meditasyon süresi</h3>
+      <div class="row" id="medPref"></div>
+      <p class="muted" style="margin-top:6px">Kısa ve her gün, uzun ve ara sıradan iyidir. Kolay geldikçe artır.</p>
+      <h3 style="margin-top:14px">Bugünün eğer–ise planı</h3>
+      <p class="muted">Dikkat dağıtıcıya hazır cevap: “Eğer <i>X olursa</i>, o zaman <i>Y yapacağım</i>.”</p>
+      <input type="text" id="ifthen" placeholder="Eğer telefona uzanmak istersem, o zaman 3 nefes alıp işe döneceğim.">
+      <div class="row" style="margin-top:8px" id="ifSuggest"></div>
+      <div style="margin-top:16px"><button class="primary" onclick="buildPlan()">Planımı oluştur</button></div>
+    </div>
+
+    <div class="card hidden" id="planCard">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Bugünkü plan</h2><span class="pill" id="planTotal"></span></div>
+      <div id="planSteps" style="margin-top:8px"></div>
+      <div class="row" style="margin-top:12px"><button id="resetBtn" style="font-size:.85rem;padding:7px 14px">↺ Oturumu sıfırla</button><span class="muted" id="resetHint"></span></div>
+    </div>
+
+    <div class="card hidden" id="runner">
+      <span class="pill" id="runTag"></span>
+      <h2 id="runTitle"></h2>
+      <p id="runText"></p>
+      <div class="timer" id="runTimer">00:00</div>
+      <div id="runExtra"></div>
+      <div class="row" style="justify-content:center;margin-top:10px">
+        <button class="primary" id="runGo">Başlat</button>
+        <button id="runPlus">+5 dk</button>
+        <button id="runSkip">Bitir / geç</button>
+      </div>
+      <p class="why" id="runWhy"></p>
+    </div>
+
+    <div class="card hidden" id="closeCard">
+      <h2>Günü kapat</h2>
+      <p>Bugünkü odağını nasıl değerlendirirsin?</p>
+      <div class="lik" style="--n:5" id="rate"></div>
+      <div class="likl"><span>Çok dağınık</span><span>Çok odaklı</span></div>
+      <h3 style="margin-top:14px">Kaldığın yer notu</h3>
+      <p class="muted">Yarım kalan iş için bir sonraki adımı yaz; zihnin onu bırakabilsin.</p>
+      <textarea id="resume" rows="2" placeholder="Yarın: raporun 3. bölümünü, verileri ekleyerek bitir."></textarea>
+      <div style="margin-top:12px"><button class="primary" id="saveDay" disabled onclick="saveDay()">Günü kaydet</button></div>
+    </div>
+  </section>
+
+  <!-- ============ PROGRESS ============ -->
+  <section id="v-progress" class="hidden">
+    <div class="card">
+      <h2>İlerleme</h2>
+      <div class="grid3" id="pStats"></div>
+    </div>
+    <div class="card">
+      <h3>Meditasyonda dağılma (dakika başına)</h3>
+      <p class="muted">Düşmesi, dikkatini fark edip geri getirme becerinin geliştiğini gösterebilir.</p>
+      <div id="chartMW"></div>
+    </div>
+    <div class="card">
+      <h3>Odak bloğunda kesinti (25 dk başına)</h3>
+      <div id="chartBL"></div>
+    </div>
+    <div class="card">
+      <h3>Test geçmişi</h3>
+      <div id="testHist"></div>
+      <p class="muted">Dikkat görevini haftada bir tekrarla. Daha sık yapmak, görevi “ezberlemene” yol açar ve gerçek gelişimi gizler.</p>
+      <button onclick="go('test');resetTest()">Testi tekrarla</button>
+    </div>
+    <div class="card">
+      <h3>Son günler</h3>
+      <div id="dayHist"></div>
+    </div>
+  </section>
+
+  <!-- ============ REFS ============ -->
+  <section id="v-refs" class="hidden">
+    <div class="card">
+      <h2>Bu sayfa neye dayanıyor?</h2>
+      <ol class="refs">
+        <li><b>Zihin gezinmesi anketi.</b> Mrazek, Phillips, Franklin, Broadway & Schooler (2013). <i>Frontiers in Psychology</i>, 4, 560. 5 maddelik, iç tutarlılığı yüksek bir ölçek; maddelerin ortalaması alınır. <a href="https://www.frontiersin.org/articles/10.3389/fpsyg.2013.00560/full">Makale</a></li>
+        <li><b>Sosyal medya ölçeği (BSMAS).</b> Andreassen ve ark. 6 madde, 1–5 puan; bağımlılığın altı temel bileşenini yoklar. Sık kullanılan yorum: en az 4 maddede 4–5 puan risk işaretidir. <a href="https://www.psychologytoday.com/us/blog/your-online-secrets/201709/are-you-social-media-addict">Özet</a></li>
+        <li><b>Dikkat görevi (SART).</b> Robertson, Manly, Andrade, Baddeley & Yiend (1997). <i>Neuropsychologia</i>, 35(6). Asıl ölçüt, 3'e yanlışlıkla basma (komisyon hatası) oranıdır. Burada 225 yerine 90 denemelik kısa sürüm var. <a href="https://doi.org/10.1016/S0028-3932(97)00015-8">DOI</a></li>
+        <li><b>Farkındalık eğitimi.</b> Mrazek ve ark. (2013). <i>Psychological Science</i>, 24(5). İki haftalık eğitim, zihin gezinmesini azaltıp çalışma belleği ve okuduğunu anlama puanlarını artırdı. <a href="https://www.cmhp.ucsb.edu/sites/default/files/2018-12/Mrazek%20et%20al.%20%282013%29%20Mindfulness%20Improves%20WMC%2C%20GRE%2C%20Focus.pdf">PDF</a></li>
+        <li><b>Telefonun salt varlığı.</b> Ward, Duke, Gneezy & Bos (2017). <i>JACR</i>, 2(2). Telefon kapalı olsa bile yakında durması bilişsel kapasiteyi düşürdü; en iyi sonuç telefonu başka odaya bırakanlarda. <a href="https://repositories.lib.utexas.edu/bitstream/2152/64130/2/braindrain.pdf">PDF</a></li>
+        <li><b>Dikkat kalıntısı.</b> Leroy (2009). <i>OBHDP</i>, 109(2). Yarım kalan işten sonraki göreve geçmek zor; performans düşüyor. <a href="https://econpapers.repec.org/RePEc:eee:jobhdp:v:109:y:2009:i:2:p:168-181">Özet</a></li>
+        <li><b>Eğer–ise planları.</b> Gollwitzer & Sheeran (2006) meta-analizi, 94 testte orta-büyük etki (d = 0.65). 2024'teki daha büyük analiz, yayın yanlılığı düzeltilince daha küçük ama anlamlı etki buldu. <a href="https://www.thebehavioralscientist.com/glossary/implementation-intentions">Özet</a></li>
+        <li><b>40 saniyelik doğa molası.</b> Lee ve ark. (2015). <i>J. Environmental Psychology</i>, 42. Yeşil çatı görüntüsüne bakan öğrenciler, sonrasında daha az hata yaptı ve daha tutarlı tepki verdi. <a href="https://www.ltl.org.uk/wp-content/uploads/2019/02/40-second-green-roof-views-sustain-attention.pdf">PDF</a></li>
+        <li><b>Neden “beyin oyunu” yok?</b> Simons ve ark. (2016). <i>Psychological Science in the Public Interest</i>, 17(3). Beyin eğitimi oyunlarının gündelik hayata geniş transferi için güçlü kanıt bulunamadı. Bu yüzden dikkat görevi burada yalnızca <i>ölçüm</i> için kullanılıyor, çalışma gerçek işin kendisi. <a href="https://www.psychologicalscience.org/?p=126532">Özet</a></li>
+      </ol>
+      <p class="muted">Not: Genel “odak puanı” ve seviye eşikleri bu sayfanın kendi birleşimidir, klinik norm değildir. Kendi geçmiş puanınla kıyas için kullan. Dikkat sorunları günlük hayatını ciddi etkiliyorsa bir uzmana danışmak iyi olur.</p>
+    </div>
+  </section>
+</div>
+
+<script src="hedef-mantik.js"></script>
+<script>
+/* ---------- state ---------- */
+// Gün sabah 05:00'te değişir: 00:00–04:59 arası bir önceki güne sayılır.
+const DAY_START_H=5;
+function ld(d){d=new Date((d?d.getTime():Date.now())-DAY_START_H*3600e3);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+const KEY='odak-atolyesi-v1';
+let S={tests:[],days:[],updated:0};
+try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r));}catch(e){}
+function save(){
+  S.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){setSync('Kaydedilemedi: cihazda yer kalmamış olabilir');}
+}
+function setSync(t){document.getElementById('sync').textContent=t;}
+
+/* ---------- nav ---------- */
+function go(v){
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+  ['test','today','progress','refs'].forEach(x=>document.getElementById('v-'+x).classList.toggle('hidden',x!==v));
+  if(v==='progress')renderProgress();
+  if(v==='today')renderToday();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+
+/* ---------- questionnaires ---------- */
+const MWQ=['Basit ya da tekrarlayan işlerde odağımı korumakta zorlanırım.',
+'Okurken metni düşünmediğimi fark eder, tekrar okumak zorunda kalırım.',
+'İşleri tam dikkat vermeden yaparım.',
+'Bir kulağımla dinlerken aynı anda başka bir şey düşündüğümü fark ederim.',
+'Toplantılarda ya da sunumlarda zihnim başka yerlere kayar.'];
+const MWQL=['Neredeyse hiç','Çok seyrek','Biraz seyrek','Biraz sık','Çok sık','Neredeyse her zaman'];
+const BS=['Sosyal medyayı düşünerek ya da kullanmayı planlayarak çok zaman geçirdin?',
+'Sosyal medyayı giderek daha fazla kullanma isteği duydun?',
+'Kişisel sorunlarını unutmak için sosyal medyayı kullandın?',
+'Sosyal medya kullanımını azaltmaya çalışıp başaramadın?',
+'Sosyal medya kullanman engellendiğinde huzursuz ya da gergin oldun?',
+'Sosyal medyayı işini/çalışmalarını olumsuz etkileyecek kadar çok kullandın?'];
+const BSL=['Çok nadiren','Nadiren','Bazen','Sık sık','Çok sık'];
+let ans={mwq:Array(5).fill(0),bs:Array(6).fill(0)};
+function likert(container,items,labels,key,nextBtn){
+  const el=document.getElementById(container);el.innerHTML='';
+  items.forEach((q,i)=>{
+    const d=document.createElement('div');d.className='q';
+    d.innerHTML=`<div>${i+1}. ${q}</div><div class="lik" style="--n:${labels.length}"></div><div class="likl"><span>${labels[0]}</span><span>${labels[labels.length-1]}</span></div>`;
+    const g=d.querySelector('.lik');
+    labels.forEach((l,j)=>{const b=document.createElement('button');b.textContent=j+1;b.title=l;b.setAttribute('aria-label',l);
+      b.onclick=()=>{ans[key][i]=j+1;g.querySelectorAll('button').forEach((x,k)=>x.classList.toggle('on',k===j));
+        document.getElementById(nextBtn).disabled=ans[key].some(v=>!v);};g.appendChild(b);});
+    el.appendChild(d);
+  });
+}
+function show(id){['testIntro','qA','qB','qC','result'].forEach(x=>document.getElementById(x).classList.toggle('hidden',x!==id));window.scrollTo(0,0);}
+function startQ(){likert('mwqList',MWQ,MWQL,'mwq','mwqNext');likert('bsList',BS,BSL,'bs','bsNext');show('qA');}
+function resetTest(){ans={mwq:Array(5).fill(0),bs:Array(6).fill(0)};document.getElementById('mwqNext').disabled=true;document.getElementById('bsNext').disabled=true;
+  sartPractice=true;document.getElementById('sartBtn').textContent='Denemeyi başlat';document.getElementById('sartBtn').onclick=()=>sartStart(true);
+  document.getElementById('sartDigit').textContent='Hazır olunca başla';document.getElementById('sartMsg').textContent='';show('testIntro');}
+
+/* ---------- SART ---------- */
+const box=document.getElementById('sartBox'),dig=document.getElementById('sartDigit'),prog=document.getElementById('sartProg');
+let trials=[],ti=-1,running=false,tOn=0,resp=[],tm=null,sartPractice=true;
+function makeTrials(n,nogo){
+  const a=[];for(let i=0;i<nogo;i++)a.push(3);
+  const go=[1,2,4,5,6,7,8,9];while(a.length<n)a.push(go[Math.floor(Math.random()*8)]);
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  if(a[0]===3){const k=a.findIndex(x=>x!==3);[a[0],a[k]]=[a[k],a[0]];}
+  return a;
+}
+function sartStart(practice){
+  sartPractice=practice;
+  trials=practice?[5,8,3,1,9,4,3,7,2]:makeTrials(90,10);
+  resp=trials.map(()=>null);ti=-1;running=true;
+  document.getElementById('sartBtn').disabled=true;document.getElementById('sartMsg').textContent='';
+  dig.textContent='+';dig.style.fontSize='48px';
+  tm=setTimeout(nextTrial,1000);
+}
+const sizes=[48,64,80,96,112];
+function nextTrial(){
+  ti++;prog.style.width=(ti/trials.length*100)+'%';
+  if(ti>=trials.length){running=false;endSart();return;}
+  dig.textContent=trials[ti];dig.style.fontSize=sizes[Math.floor(Math.random()*5)]+'px';dig.className='';
+  tOn=performance.now();
+  tm=setTimeout(()=>{dig.textContent='⊗';dig.style.fontSize='72px';dig.className='muted';
+    tm=setTimeout(nextTrial,900);},250);
+}
+function press(e){
+  if(e)e.preventDefault();
+  if(!running||ti<0||ti>=trials.length||resp[ti]!==null)return;
+  resp[ti]=performance.now()-tOn;
+  if(sartPractice){document.getElementById('sartMsg').textContent=trials[ti]===3?'✋ 3 gelince dokunma':'✓';}
+  box.style.borderColor='var(--acc)';setTimeout(()=>box.style.borderColor='',90);
+}
+box.addEventListener('pointerdown',press);
+document.addEventListener('keydown',e=>{if(e.code==='Space'&&running)press(e);});
+function endSart(){
+  prog.style.width='0';
+  const btn=document.getElementById('sartBtn');btn.disabled=false;
+  if(sartPractice){dig.textContent='Deneme bitti';dig.style.fontSize='22px';
+    document.getElementById('sartMsg').textContent='Şimdi asıl görev: 90 rakam, ~2 dakika.';
+    btn.textContent='Asıl görevi başlat';btn.onclick=()=>sartStart(false);return;}
+  let com=0,nog=0,om=0,gos=0,rts=[];
+  trials.forEach((d,i)=>{if(d===3){nog++;if(resp[i]!==null)com++;}else{gos++;if(resp[i]===null)om++;else if(resp[i]>100)rts.push(resp[i]);}});
+  const mean=rts.length?rts.reduce((a,b)=>a+b,0)/rts.length:0;
+  const sd=rts.length>1?Math.sqrt(rts.reduce((a,b)=>a+(b-mean)**2,0)/(rts.length-1)):0;
+  finishTest({com:com/nog,om:om/gos,rt:Math.round(mean),cv:mean?sd/mean:0});
+}
+
+/* ---------- scoring ---------- */
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function levelOf(sc){return sc>=70?'Güçlü':sc>=45?'Gelişen':'Başlangıç';}
+function finishTest(sart){
+  const mwq=ans.mwq.reduce((a,b)=>a+b,0)/5;
+  const bsTot=ans.bs.reduce((a,b)=>a+b,0),bsHigh=ans.bs.filter(v=>v>=4).length;
+  const mwqScore=(6-mwq)/5*100;
+  const cons=clamp(1-(sart.cv-0.15)/0.35,0,1);
+  const sartScore=100*(0.6*(1-sart.com)+0.25*(1-sart.om)+0.15*cons);
+  const score=Math.round(0.5*mwqScore+0.5*sartScore);
+  const t={date:ld(),mwq:+mwq.toFixed(2),bsTot,bsHigh,...sart,score,level:levelOf(score)};
+  S.tests.push(t);save();renderResult(t);show('result');
+}
+function bsText(t){
+  if(t.bsHigh>=4)return['w','Riskli kullanım işaretleri','6 maddenin '+t.bsHigh+'’inde “sık/çok sık” dedin. Ölçeğin yaygın yorumuna göre bu, sorunlu kullanım için bir uyarı işaretidir (tanı değildir). Planına telefon modülü ağırlıklı eklenecek.'];
+  if(t.bsTot>=15)return['w','Orta düzey','Sosyal medya zaman zaman odağını ele geçiriyor gibi. Telefon mesafesi kuralı sana özellikle iyi gelecektir.'];
+  return['','Düşük','Sosyal medya kullanımın şu an belirgin bir sorun görünmüyor. Yine de çalışırken telefonu uzakta tutmak kapasiteni artırır.'];
+}
+function renderResult(t){
+  const b=bsText(t);
+  const el=document.getElementById('result');
+  el.innerHTML=`<div class="card">
+    <span class="pill">Sonuç · ${t.date}</span>
+    <div class="row" style="margin-top:10px;align-items:flex-end"><div class="big">${t.score}</div><div style="padding-bottom:6px">/ 100 odak puanı<br><b>${t.level}</b> seviye</div></div>
+    <p class="muted">Anket ve dikkat görevinin birleşimi. Kendi önceki puanınla karşılaştırmak için kullan.</p>
+    <div class="row"><button class="primary" onclick="go('today')">Bugünkü plana geç →</button><button onclick="resetTest()">Testi tekrarla</button></div></div>
+  <div class="card"><h3>A · Zihin gezinmesi</h3>
+    <p><b>${t.mwq.toFixed(1)}</b> / 6 &nbsp;<span class="pill ${t.mwq>=3.5?'w':''}">${t.mwq>=4.5?'Yüksek':t.mwq>=3.5?'Orta-yüksek':t.mwq>=2.5?'Orta':'Düşük'}</span></p>
+    <p class="muted">Yüksek puan, dikkatin işten sık sık koptuğunu gösterir. Farkındalık egzersizi tam da bunu hedefliyor; planındaki meditasyon süresi buna göre ayarlandı.</p></div>
+  <div class="card"><h3>B · Sosyal medya</h3>
+    <p><b>${t.bsTot}</b> / 30 &nbsp;<span class="pill ${b[0]}">${b[1]}</span></p><p class="muted">${b[2]}</p></div>
+  <div class="card"><h3>C · Dikkat görevi</h3>
+    <div class="grid3">
+      <div class="stat"><b>%${Math.round(t.com*100)}</b><span>3'e basma<br>(dürtü kontrolü)</span></div>
+      <div class="stat"><b>%${Math.round(t.om*100)}</b><span>kaçırılan<br>rakam</span></div>
+      <div class="stat"><b>${t.rt} ms</b><span>ortalama<br>tepki</span></div>
+    </div>
+    <p class="muted" style="margin-top:10px">${t.com>0.5?'3’lerin çoğuna bastın: otomatik pilota geçmek kolay oluyor. Hızlı tepki burada dikkatin “akıp gittiğinin” işaretidir; biraz yavaşlamak doğruluğu artırır.':t.com>0.25?'3’lerin bir kısmına bastın. Bu görevde çok yaygındır; tekrar ettikçe kendi puanınla kıyasla.':'3’leri çoğunlukla yakaladın; sürdürülen dikkat iyi durumda.'} Tepki süresi tutarlılığı: ${t.cv<0.25?'iyi':t.cv<0.4?'orta':'dalgalı'}.</p></div>
+  <div class="card"><h3>Sana göre ayarladıklarım</h3><ul>${recs(t).map(r=>'<li>'+r+'</li>').join('')}</ul>
+    <button class="primary" onclick="go('today')">Bugünkü planıma geç →</button></div>`;
+}
+function recs(t){
+  const r=[];
+  r.push(`Odak bloğu başlangıç süresi: <b>${blockLen(t)} dk</b> (${t.level} seviye). İyi giden günlerde kendiliğinden uzayacak.`);
+  if(t.mwq>=3.5)r.push('Meditasyon payı artırıldı: zihin gezinmesi yüksek olanlar bu eğitimden en çok faydalananlar.');
+  if(t.bsHigh>=4||t.bsTot>=15)r.push('Her oturum “telefon başka odada” adımıyla başlıyor ve kesintiler ayrıca sayılıyor.');
+  if(t.com>0.4)r.push('Bloklar arasında 40 saniyelik doğa molası eklendi: hataları azaltıp tepkiyi dengelediği gösterilmiş.');
+  r.push('Dikkat görevini 7 gün sonra tekrarla; sayfa sana hatırlatacak.');
+  return r;
+}
+
+/* ---------- planning ---------- */
+const lastTest=()=>S.tests[S.tests.length-1];
+function blockLen(t){
+  let base=!t?25:t.level==='Güçlü'?45:t.level==='Gelişen'?30:20;
+  const recent=S.days.slice(-3);
+  if(recent.length===3&&recent.every(d=>d.rating>=4))base+=5;
+  return base;
+}
+const minIn=document.getElementById('minIn');
+minIn.oninput=()=>document.getElementById('minOut').textContent=minIn.value+' dk';
+const SUG=['Eğer telefona uzanmak istersem, o zaman 3 nefes alıp işe döneceğim.','Eğer aklıma alakasız bir iş gelirse, o zaman onu kağıda yazıp devam edeceğim.','Eğer sıkılırsam, o zaman sadece bir sonraki küçük adımı yapacağım.'];
+document.getElementById('ifSuggest').innerHTML=SUG.map((s,i)=>`<button style="font-size:.8rem;padding:6px 12px" onclick="document.getElementById('ifthen').value=SUG[${i}]">${['Telefon','Araya giren iş','Sıkılma'][i]}</button>`).join('');
+
+function renderMedPref(){
+  const el=document.getElementById('medPref'),v=S.medPref||0;
+  el.innerHTML=[[0,'Otomatik'],[2,'2 dk'],[3,'3 dk'],[5,'5 dk'],[10,'10 dk']].map(([m,l])=>`<button style="padding:7px 14px;font-size:.88rem" class="${v===m?'on':''}" onclick="S.medPref=${m};save();renderMedPref()">${l}</button>`).join('');
+}
+function renderToday(){
+  renderMedPref();
+  const today=ld(),td=S.days.filter(d=>d.date===today),ts=document.getElementById('todaySum');
+  if(td.length){const m=td.reduce((a,d)=>a+d.medMin+d.blkMin,0);ts.className='banner';
+    ts.innerHTML=`Bugün <b>${td.length}</b> oturum, toplam <b>${Math.round(m)} dk</b> tamamladın. Yeni bir oturum için aşağıdan süreni seç.`;}
+  else ts.className='banner hidden';
+  if(restoreMsg){ts.className='banner';ts.innerHTML=restoreMsg+(td.length?'<br>'+ts.innerHTML:'');}
+  const t=lastTest(),ln=document.getElementById('levelNote'),bn=document.getElementById('retestBanner');
+  ln.innerHTML=t?`Seviye: <b>${t.level}</b> · odak bloğu ${blockLen(t)} dk`:'Henüz test yapmadın; plan ortalama ayarlarla oluşur. <a href="#" onclick="go(\'test\');return false">Önce test yap</a>';
+  if(t){const days=(Date.now()-new Date(t.date).getTime())/864e5;
+    if(days>=7){bn.className='banner';bn.innerHTML=`Son testinin üstünden ${Math.floor(days)} gün geçti. <a href="#" onclick="go('test');resetTest();return false">Haftalık tekrar testi</a>`;}else bn.className='banner hidden';}
+}
+let plan=[],pi=-1;
+function persist(){
+  if(!plan.length){delete S.active;save();return;}
+  const tn=document.getElementById('taskName'),rs=document.getElementById('resume');
+  S.active={plan,pi,started,endAt,count,overtime,today:S.today,task:tn?tn.value:'',pick:pickedId,resume:rs?rs.value:'',ts:Date.now()};
+  save();
+}
+let restoredOnce=false,restoreMsg='';
+function restoreActive(){
+  const a=S.active;
+  if(restoredOnce||plan.length||!a||!a.today||a.today.date!==ld()||Date.now()-a.ts>12*3600e3)return false;
+  restoredOnce=true;
+  plan=a.plan;S.today=a.today;pi=a.pi-1;
+  document.getElementById('planCard').classList.remove('hidden');
+  document.getElementById('planSetup').classList.add('hidden');
+  nextStep(a);
+  restoreMsg='↺ Yarım kalan oturumu kaldığın yerden açtım.'+(a.started&&plan[pi]&&plan[pi].k==='blk'?' Sayfa kapalıyken geçen süre de çalışma sürene sayıldı.':'');
+  return true;
+}
+function buildPlan(){
+  const T=+minIn.value,t=lastTest(),bl=blockLen(t);
+  const highMW=t&&t.mwq>=3.5,phone=!t||t.bsHigh>=4||t.bsTot>=15,breakNature=!t||t.com>0.4||true;
+  plan=[];
+  plan.push({k:'prep',m:1,title:'Hazırlık',text:(phone?'Telefonu <b>başka bir odaya</b> bırak (sessiz ya da kapalı olması yetmiyor). ':'Telefonu görmeyeceğin bir yere, mümkünse başka odaya koy. ')+'Bildirimleri kapat, tek bir sekme bırak. Eğer–ise planını bir kez sesli oku.',why:'Ward ve ark. (2017): telefon kapalıyken bile yakında durması kapasiteyi düşürdü.'});
+  let left=T-2;
+  const later=S.days.some(d=>d.date===ld());
+  let med=T<=7?3:T<=15?5:T<=30?8:10; if(highMW&&T>15)med+=2; if(S.medPref)med=S.medPref; if(later)med=Math.min(2,med); med=Math.min(med,left); left-=med;
+  if(later)plan.push({k:'med',m:med,title:'Geçiş nefesi',text:'Bugünün tam meditasyonunu zaten yaptın; bu kısa bir geçiş. Önceki işi zihninde bırak, nefes verişlerini 1\'den 10\'a say. Dağılırsan düşünceyi itme; butona bas ve 1\'den başla. Çok dağınık hissediyorsan +5 dk ile uzat.',why:'Meditasyonda faydayı oturum süresinden çok düzenlilik belirliyor; günün ilk oturumu yeterli. Bu kısa nefes yeni işe geçişi kolaylaştırmak için.'});
+  else plan.push({k:'med',m:med,title:'Nefes farkındalığı',text:'Gözlerini kapat ya da bakışını önüne indir. Her nefes verişte içinden say: 1, 2, 3… 10\'a gelince başa dön.<br>Aklın kaydığında düşünceyi <b>kesmeye çalışma</b>. İçinden tek kelimeyle adını koy (“düşünce”, “plan”), butona bas ve sayıya <b>1\'den</b> dön. Düşünce arkada kalabilir; 1\'e her dönüşün egzersizin kendisi.',why:'Mrazek ve ark. (2013): 2 haftalık farkındalık eğitimi zihin gezinmesini azalttı, çalışma belleğini artırdı.'});
+  if(left>=8){
+    let blocks=[];
+    while(left>=8){let b=Math.min(bl,left);if(left-b<8&&left-b>0&&blocks.length===0)b=left;blocks.push(b);left-=b;if(left>=10){left-=2;blocks.push('br');}else{if(left>0)blocks[blocks.length-1]+=left;left=0;break;}}
+    blocks.forEach((b,i)=>{
+      if(b==='br')plan.push({k:'brk',m:2,sec:40,title:'Doğa molası',text:'Pencereden ağaç, gökyüzü ya da bitkiye 40 saniye bak. Ekran yok. Sonra su iç, esne.',why:'Lee ve ark. (2015): 40 saniyelik yeşil manzara molası sonrası daha az hata ve daha tutarlı tepki.'});
+      else plan.push({k:'blk',m:b,title:'Odak bloğu',text:'<b>Tek bir</b> iş seç ve yaz. Sadece onunla ilgilen. Dikkatin kayarsa (telefon, sekme, başka iş) butona bas, eğer–ise planını uygula ve dön. Blok bitmeden işi değiştirme.',why:'Leroy (2009): görevler arası geçiş “dikkat kalıntısı” bırakır; tek işe kilitlenmek bunu azaltır.'});
+    });
+  }else if(left>0){plan[1].m+=left;med+=left;left=0;}
+  plan.push({k:'close',m:1,title:'Kapanış',text:'Değerlendirme ve kaldığın yer notu.',why:''});
+  pi=-1;renderPlan();
+  document.getElementById('planCard').classList.remove('hidden');
+  document.getElementById('planSetup').classList.add('hidden');
+  S.today={date:ld(),T,ifthen:document.getElementById('ifthen').value,medMin:0,mw:0,blkMin:0,dist:0};
+  nextStep();
+}
+function renderPlan(){
+  const tot=plan.reduce((a,s)=>a+s.m,0);
+  document.getElementById('planTotal').textContent=tot+' dk';
+  document.getElementById('planSteps').innerHTML=plan.map((s,i)=>`<div class="step ${i<pi?'done':''}" style="${i===pi?'font-weight:600':''}"><div class="n">${i<pi?'✓':i+1}</div><div class="t">${s.title}<br><small>${s.sec?'40 sn + ara':s.m+' dk'}</small></div></div>`).join('');
+}
+let timer=null,endAt=0,count=0,started=0;
+// iPhone sesi ancak bir dokunuşla açar: tek bir ses bağlamını ilk dokunuşta açıp sonra hep onu kullan.
+let actx=null;
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state!=='running')actx.resume();}catch(e){}}
+document.addEventListener('pointerdown',unlockAudio,{passive:true});
+function beep(){try{if(!actx)return;const a=actx,o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2);}catch(e){}try{navigator.vibrate&&navigator.vibrate(300);}catch(e){}}
+function fmt(s){s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+// Hedeflerim'den bugün yapılacaklar: bitmemiş günlük hedefler ve bugüne/geçmişe tarihli açık işler.
+function todayTasks(){try{const H=HM.load(),t=HM.dayKey();return H.tasks.filter(x=>x.period==='day'?!HM.isDone(x):x.period==='once'&&x.due&&x.due<=t&&!x.done);}catch(e){return[];}}
+function pickHtml(){const ts=todayTasks();if(!ts.length)return'';
+  return `<select id="taskPick" style="margin-bottom:8px" aria-label="Hedeflerimden seç"><option value="">Hedeflerimden seç…</option>${ts.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select>`;}
+let pickedId='';
+// Seçilen hedefi Hedeflerim'de tamamlar; jeton ve geçmiş kaydı oradaki kurallarla işler.
+function completePicked(){
+  try{const H=HM.load(),t=H.tasks.find(x=>x.id===pickedId);if(!t)return'';
+    if(!HM.isDone(t)){HM.toggle(H,t);HM.save(H);}
+    return `✓ “${esc(t.title)}” Hedeflerim'de tamamlandı · +${HM.COINS[t.period]} jeton`;}catch(e){return'';}
+}
+function nextStep(rs){
+  clearInterval(timer);timer=null;started=0;overtime=false;
+  pi++;renderPlan();
+  const s=plan[pi],R=document.getElementById('runner');
+  if(!s||s.k==='close'){R.classList.add('hidden');document.getElementById('closeCard').classList.remove('hidden');renderRate();
+    const rz=document.getElementById('resume');if(rz){if(rs&&rs.resume)rz.value=rs.resume;rz.oninput=persist;}
+    persist();document.getElementById('closeCard').scrollIntoView({behavior:'smooth'});return;}
+  R.classList.remove('hidden');
+  document.getElementById('runTag').textContent=`Adım ${pi+1} / ${plan.length}`;
+  document.getElementById('runTitle').textContent=s.title;
+  document.getElementById('runText').innerHTML=s.text;
+  document.getElementById('runWhy').textContent=s.why;
+  const dur=s.sec||s.m*60;
+  document.getElementById('runTimer').textContent=fmt(dur);
+  count=0;const ex=document.getElementById('runExtra');
+  if(s.k==='med')ex.innerHTML=`<button class="counter" id="cnt">Aklım dağıldı · <b id="cn">0</b></button>`;
+  else if(s.k==='blk')ex.innerHTML=`${pickHtml()}<input type="text" id="taskName" placeholder="Bu blokta tek işim: …" style="margin-bottom:10px"><button class="counter" id="cnt">Dikkatim kaydı · <b id="cn">0</b></button><button class="primary hidden" id="doneTask" style="width:100%;margin-top:10px">✓ Bu işi tamamla ve bloğu kapat</button><p id="clock" class="muted" style="text-align:center;margin-top:10px"></p>`;
+  else ex.innerHTML='';
+  const c=document.getElementById('cnt');if(c)c.onclick=()=>{count++;document.getElementById('cn').textContent=count;persist();};
+  const tn=document.getElementById('taskName');if(tn){tn.oninput=persist;if(rs&&rs.task)tn.value=rs.task;}
+  pickedId=(rs&&rs.pick)||'';
+  const tp=document.getElementById('taskPick'),dt=document.getElementById('doneTask');
+  const showDone=()=>{if(dt)dt.classList.toggle('hidden',!pickedId);};
+  if(tp&&tn){if(pickedId)tp.value=pickedId;
+    tp.onchange=()=>{pickedId=tp.value;if(pickedId)tn.value=tp.options[tp.selectedIndex].text;showDone();persist();};}
+  if(dt)dt.onclick=()=>{const m=completePicked();finishStep();
+    if(m){const ts=document.getElementById('todaySum');ts.className='banner';ts.innerHTML=m;}};
+  showDone();
+  if(rs&&rs.count){count=rs.count;const cn=document.getElementById('cn');if(cn)cn.textContent=count;}
+  const goB=document.getElementById('runGo');goB.classList.remove('hidden');goB.textContent='Başlat';
+  goB.onclick=startWith(dur);
+  document.getElementById('runSkip').onclick=finishStep;
+  let dur2=dur;
+  const plus=document.getElementById('runPlus');
+  plus.classList.toggle('hidden',!(s.k==='med'||s.k==='blk'));
+  const inc=s.k==='med'?1:5;plus.textContent='+'+inc+' dk';
+  plus.onclick=()=>{s.m+=inc;dur2+=inc*60;
+    if(timer){endAt+=inc*60000;overtime=false;document.getElementById('runTimer').textContent=fmt((endAt-Date.now())/1000);showClock();}
+    else{document.getElementById('runTimer').textContent=fmt(dur2);goB.onclick=startWith(dur2);}
+    renderPlan();persist();};
+  function startWith(d,st,en){return()=>{goB.classList.add('hidden');started=st||Date.now();endAt=en||started+d*1000;overtime=false;showClock();persist();
+    timer=setInterval(()=>{const r=(endAt-Date.now())/1000,el=document.getElementById('runTimer');
+      if(r>0){el.textContent=fmt(r);return;}
+      if(s.k!=='blk'){beep();finishStep();return;}
+      if(!overtime){overtime=true;beep();setTimeout(beep,1500);showClock();}
+      el.textContent='+'+fmt(-r);},250);};}
+  if(s.k==='prep'){goB.textContent='Hazırım';goB.onclick=finishStep;document.getElementById('runTimer').textContent='';}
+  if(rs&&rs.started&&s.k!=='prep'){startWith(dur,rs.started,rs.endAt)();}
+  else persist();
+  R.scrollIntoView({behavior:'smooth',block:'start'});
+}
+let overtime=false;
+const hm=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+function showClock(){const c=document.getElementById('clock');if(!c||!started)return;
+  c.innerHTML=overtime?`<b>Süre ${hm(endAt)}'de doldu.</b> Devam ediyorsan sorun yok; ek süre de sayılıyor. İşi bitirince “Bitir”e bas.<br>Başlangıç: <b>${hm(started)}</b>`
+    :`Başlangıç: <b>${hm(started)}</b> · Bitiş: <b>${hm(endAt)}</b>`;}
+function finishStep(){
+  const s=plan[pi];clearInterval(timer);timer=null;
+  const mins=started?((s&&s.k==='blk'?Date.now():Math.min(Date.now(),endAt))-started)/60000:0;started=0;overtime=false;
+  if(s.k==='med'&&mins>0.3){S.today.medMin+=mins;S.today.mw+=count;}
+  if(s.k==='blk'&&mins>0.3){S.today.blkMin+=mins;S.today.dist+=count;}
+  nextStep();
+}
+let rating=0;
+function renderRate(){const r=document.getElementById('rate');r.innerHTML='';for(let i=1;i<=5;i++){const b=document.createElement('button');b.textContent=i;b.onclick=()=>{rating=i;r.querySelectorAll('button').forEach((x,k)=>x.classList.toggle('on',k===i-1));document.getElementById('saveDay').disabled=false;};r.appendChild(b);}}
+function saveDay(){
+  const d=Object.assign({},S.today,{rating,resume:document.getElementById('resume').value,medMin:+S.today.medMin.toFixed(1),blkMin:+S.today.blkMin.toFixed(1)});
+  S.days.push(d);delete S.today;delete S.active;plan=[];pi=-1;save();
+  document.getElementById('closeCard').innerHTML=`<h2>Kaydedildi ✓</h2><p>${d.medMin.toFixed(0)} dk farkındalık, ${d.blkMin.toFixed(0)} dk odak bloğu. ${d.resume?'<br><b>Sıradaki ilk adım:</b> '+esc(d.resume):''}</p><div class="row"><button class="primary" onclick="newSession()">Bugün tekrar çalış</button><button onclick="go('progress')">İlerlemeni gör</button></div>`;
+  renderToday();
+}
+const CLOSE_HTML=document.getElementById('closeCard').innerHTML;
+function newSession(){
+  clearInterval(timer);timer=null;started=0;plan=[];pi=-1;rating=0;delete S.today;delete S.active;restoreMsg='';save();
+  const c=document.getElementById('closeCard');c.innerHTML=CLOSE_HTML;c.classList.add('hidden');
+  ['planCard','runner'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('planSetup').classList.remove('hidden');
+  const last=S.days[S.days.length-1];
+  document.getElementById('ifthen').value=(last&&last.ifthen)||'';
+  renderToday();window.scrollTo(0,0);
+}
+/* two-tap confirm */
+function confirmTap(btn,label,ask,fn){
+  if(btn.dataset.armed){fn();return;}
+  btn.dataset.armed='1';btn.textContent=ask;btn.style.borderColor='var(--warn)';btn.style.color='var(--warn)';
+  setTimeout(()=>{if(btn.isConnected){delete btn.dataset.armed;btn.textContent=label;btn.style.borderColor='';btn.style.color='';}},4000);
+}
+document.getElementById('resetBtn').onclick=e=>confirmTap(e.currentTarget,'↺ Oturumu sıfırla','Emin misin? Tekrar bas',()=>{
+  const b=document.getElementById('resetBtn');delete b.dataset.armed;b.textContent='↺ Oturumu sıfırla';b.style.borderColor='';b.style.color='';
+  newSession();});
+function delDay(idx,btn){confirmTap(btn,'×','Sil?',()=>{S.days.splice(idx,1);save();renderProgress();renderToday();});}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- progress ---------- */
+function streak(){const ds=new Set(S.days.map(d=>d.date));let n=0,d=new Date();
+  if(!ds.has(ld(d)))d.setDate(d.getDate()-1);
+  while(ds.has(ld(d))){n++;d.setDate(d.getDate()-1);}return n;}
+function line(vals,labels,fmtv){
+  if(vals.length<2)return '<p class="muted">Grafik için en az 2 gün kaydı gerekli.</p>';
+  const W=600,H=160,p=28,mx=Math.max(...vals)*1.15||1;
+  const x=i=>p+i*(W-2*p)/(vals.length-1),y=v=>H-p-(v/mx)*(H-2*p);
+  const pts=vals.map((v,i)=>x(i)+','+y(v)).join(' ');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%"><line x1="${p}" x2="${W-p}" y1="${H-p}" y2="${H-p}" stroke="var(--line)"/>
+  <polyline fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" points="${pts}"/>
+  ${vals.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="3.5" fill="var(--acc)"><title>${labels[i]}: ${fmtv(v)}</title></circle>`).join('')}
+  <text x="${p}" y="${H-8}">${labels[0]}</text><text x="${W-p}" y="${H-8}" text-anchor="end">${labels[labels.length-1]}</text>
+  <text x="${p}" y="${y(Math.max(...vals))-6}">${fmtv(Math.max(...vals))}</text></svg>`;
+}
+function renderProgress(){
+  const tot=S.days.reduce((a,d)=>a+d.medMin+d.blkMin,0);
+  const t0=S.tests[0],tl=lastTest();
+  document.getElementById('pStats').innerHTML=`<div class="stat"><b>${streak()}</b><span>gün seri</span></div><div class="stat"><b>${Math.round(tot)}</b><span>toplam dk</span></div><div class="stat"><b>${tl?tl.score:'–'}${t0&&tl&&t0!==tl?` <small style="font-size:.7em;color:${tl.score>=t0.score?'var(--ok)':'var(--warn)'}">${tl.score>=t0.score?'+':''}${tl.score-t0.score}</small>`:''}</b><span>odak puanı</span></div>`;
+  const md=S.days.filter(d=>d.medMin>0).slice(-21);
+  document.getElementById('chartMW').innerHTML=line(md.map(d=>d.mw/d.medMin),md.map(d=>d.date.slice(5)),v=>v.toFixed(1)+'/dk');
+  const bd=S.days.filter(d=>d.blkMin>0).slice(-21);
+  document.getElementById('chartBL').innerHTML=line(bd.map(d=>d.dist/d.blkMin*25),bd.map(d=>d.date.slice(5)),v=>v.toFixed(1));
+  document.getElementById('testHist').innerHTML=S.tests.length?`<table><tr><th>Tarih</th><th>Puan</th><th>Zihin g.</th><th>3'e basma</th><th>S. medya</th></tr>${S.tests.slice().reverse().map(t=>`<tr><td>${t.date}</td><td><b>${t.score}</b></td><td>${t.mwq.toFixed(1)}</td><td>%${Math.round(t.com*100)}</td><td>${t.bsTot}</td></tr>`).join('')}</table>`:'<p class="muted">Henüz test yok.</p>';
+  document.getElementById('dayHist').innerHTML=S.days.length?`<table><tr><th>Tarih</th><th>Süre</th><th>Puan</th><th>Not</th><th></th></tr>${S.days.slice(-10).reverse().map((d,i)=>`<tr><td>${d.date.slice(5)}</td><td>${Math.round(d.medMin+d.blkMin)} dk</td><td>${'●'.repeat(d.rating)}</td><td class="muted">${esc(d.resume||'')}</td><td style="text-align:right"><button style="padding:2px 10px;font-size:.8rem" title="Bu oturumu sil" onclick="delDay(${S.days.length-1-i},this)">×</button></td></tr>`).join('')}</table><p class="muted" style="margin-top:8px">Yanlış kaydedilen bir oturumu × ile silebilirsin (iki kez dokun).</p>`:'<p class="muted">İlk gününü “Bugün” sekmesinden başlat.</p>';
+}
+let userMoved=false;
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>userMoved=true));
+function initView(){
+  const t=lastTest();
+  if(t){renderResult(t);if(!running&&document.getElementById('qA').classList.contains('hidden')&&document.getElementById('qB').classList.contains('hidden')&&document.getElementById('qC').classList.contains('hidden'))show('result');
+    if(!userMoved)go('today');}
+  renderToday();
+}
+initView();
+if(restoreActive())go('today');
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

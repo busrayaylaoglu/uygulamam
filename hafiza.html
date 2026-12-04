@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f3f4f8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Hafıza Antrenmanı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: tek sütun, telefon öncelikli; üstte durum, ortada çalışma alanı, altta ilerleme. */
+:root{
+  --bg:#f3f4f8; --surface:#ffffff; --ink:#161a33; --muted:#5d6380;
+  --line:#dde0ec; --accent:#3443c9; --accent-ink:#ffffff; --mark:#f2a900;
+  --good:#1d8a5b; --bad:#c8364a; --soft:#e8eafb;
+  --display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body:"Atkinson Hyperlegible", "Segoe UI", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1120; --surface:#181b30; --ink:#eceefb; --muted:#9aa0c0;
+    --line:#2a2e4a; --accent:#7f8cff; --accent-ink:#0f1120; --mark:#ffc23d;
+    --good:#4cc792; --bad:#ff6b80; --soft:#232849; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1120; --surface:#181b30; --ink:#eceefb; --muted:#9aa0c0;
+  --line:#2a2e4a; --accent:#7f8cff; --accent-ink:#0f1120; --mark:#ffc23d;
+  --good:#4cc792; --bad:#ff6b80; --soft:#232849; color-scheme: dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:17px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding:16px 16px calc(48px + env(safe-area-inset-bottom))}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 0 14px}
+header.top h1{font-family:var(--display);font-weight:800;font-size:1.35rem;margin:0;letter-spacing:-.01em}
+.back{color:var(--accent);text-decoration:none;font-size:.9rem;font-weight:700}
+#sync{font-size:.78rem;color:var(--muted)}
+#quit{display:none;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:6px 14px;font:inherit;font-size:.85rem;cursor:pointer}
+#app{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.card h2{font-family:var(--display);font-weight:700;font-size:1.25rem;margin:0 0 6px;text-wrap:balance}
+.card h3{font-family:var(--display);font-weight:700;font-size:1.05rem;margin:0 0 8px}
+.card p{margin:0 0 12px;color:var(--muted)}
+.eyebrow{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.btn{display:block;width:100%;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px 16px;font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn:focus-visible,.cell:focus-visible,.opt:focus-visible,input:focus-visible,#quit:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.dur{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.dur button{background:var(--soft);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:12px 6px;font:inherit;cursor:pointer;text-align:center}
+.dur button b{display:block;font-family:var(--display);font-size:1.05rem}
+.dur button span{font-size:.78rem;color:var(--muted)}
+.dur button:hover{border-color:var(--accent)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--soft);border-radius:12px;padding:10px;text-align:center}
+.stat b{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.stat span{font-size:.75rem;color:var(--muted)}
+.stage{min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
+.big{font-family:var(--display);font-weight:800;font-size:5rem;min-height:6rem;line-height:1;font-variant-numeric:tabular-nums}
+.small{color:var(--muted);font-size:.9rem}
+input[type=text],input[type=tel]{width:100%;font:inherit;font-size:1.3rem;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;letter-spacing:.08em}
+.wordgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;width:100%}
+.wordgrid div{background:var(--soft);border-radius:10px;padding:10px 6px;font-weight:700;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;min-height:30px}
+.chip{background:var(--soft);border-radius:999px;padding:4px 12px;font-size:.9rem}
+.chip.ok{background:var(--good);color:#fff}.chip.no{background:var(--bad);color:#fff}.chip.miss{background:transparent;border:1px dashed var(--muted);color:var(--muted)}
+.grid{display:grid;gap:8px;width:min(100%,340px)}
+.cell{aspect-ratio:1;border-radius:10px;background:var(--soft);border:2px solid var(--line);cursor:pointer;padding:0}
+.cell.on{background:var(--mark);border-color:var(--mark)}
+.cell.sel{background:var(--accent);border-color:var(--accent)}
+.cell.right{background:var(--good);border-color:var(--good)}
+.cell.wrong{background:var(--bad);border-color:var(--bad)}
+.cell.missed{border-color:var(--mark);border-style:dashed}
+.pair{font-family:var(--display);font-weight:700;font-size:2rem;display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+.pair i{font-style:normal;color:var(--muted);font-weight:500}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+.opt{background:var(--soft);color:var(--ink);border:2px solid transparent;border-radius:12px;padding:14px;font:inherit;font-weight:700;cursor:pointer}
+.opt.right{background:var(--good);color:#fff}.opt.wrong{background:var(--bad);color:#fff}
+.nbtn{width:180px;height:180px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-ink);font-family:var(--display);font-weight:800;font-size:1.6rem;cursor:pointer}
+.nbtn.hit{background:var(--good)}.nbtn.fa{background:var(--bad)}
+.bar{width:100%;height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
+.bar div{height:100%;background:var(--accent);width:100%;transition:width linear}
+.fb{font-family:var(--display);font-weight:700;font-size:1.4rem}
+.fb.ok{color:var(--good)}.fb.no{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:.9rem;font-variant-numeric:tabular-nums}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line)}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700}
+td.up{color:var(--good);font-weight:700}td.down{color:var(--bad);font-weight:700}
+.chartbox{width:100%;overflow-x:auto}
+svg text{fill:var(--muted);font-family:var(--body);font-size:11px}
+.days{display:flex;gap:4px;justify-content:space-between}
+.day{flex:1;aspect-ratio:1;max-width:30px;border-radius:6px;background:var(--soft)}
+.day.done{background:var(--accent)}.day.today{outline:2px solid var(--mark)}
+.nbx{display:flex;gap:8px;justify-content:center;min-height:2.2rem}
+.nbx span{font-family:var(--display);font-weight:700;font-size:1.3rem;background:var(--soft);border-radius:8px;padding:2px 12px;color:var(--muted)}
+.nbx span.m{outline:2px solid var(--mark);color:var(--ink)}
+.nbx span.q{background:transparent;border:1px dashed var(--muted)}
+.strat{background:var(--soft);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:.92rem;margin:0 0 12px}
+input.fld,textarea.fld{width:100%;font:inherit;font-size:1rem;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink);text-align:left;letter-spacing:0;resize:vertical}
+.lbl{font-size:.8rem;font-weight:700;color:var(--muted)}
+.cq{font-family:var(--display);font-weight:700;font-size:1.35rem;text-wrap:balance;white-space:pre-wrap}
+.ca{background:var(--soft);border-radius:12px;padding:14px;width:100%;font-size:1.1rem;white-space:pre-wrap}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%}
+.grade button{border:0;border-radius:12px;padding:14px 6px;font:inherit;font-weight:700;cursor:pointer;color:#fff}
+.grade .g0{background:var(--bad)}.grade .g1{background:var(--muted)}.grade .g2{background:var(--good)}
+.crow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.crow:last-child{border-bottom:0}
+.crow div{flex:1;min-width:0;overflow-wrap:anywhere}
+.del{background:none;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:4px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+.del.armed{background:var(--bad);color:#fff;border-color:var(--bad)}
+.sci li{margin-bottom:8px}
+.sci a{color:var(--accent)}
+#flag{display:none;background:var(--soft);border:2px solid var(--line);border-radius:999px;width:44px;height:36px;font-size:1.1rem;cursor:pointer}
+#flag.hit{background:var(--good);border-color:var(--good)}#flag.fa{background:var(--bad);border-color:var(--bad)}
+#pmcue{display:none;position:fixed;z-index:5;font-size:1.9rem;color:var(--muted);pointer-events:none;opacity:.9}
+.tip{border-left:4px solid var(--mark)}
+.list{margin:0;padding-left:18px;color:var(--muted)}
+.list li{margin-bottom:4px}
+.scoreline{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.scoreline:last-child{border-bottom:0}
+.meter{height:8px;background:var(--soft);border-radius:4px;overflow:hidden;margin-top:4px}
+.meter div{height:100%;background:var(--accent)}
+.note{font-size:.8rem;color:var(--muted)}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <a href="index.html" class="back">‹ Ana sayfa</a>
+      <h1>Hafıza Antrenmanı</h1>
+      <div id="sync">Yükleniyor…</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center"><button id="flag" type="button" aria-label="Niyet işaretini gördüm">🚩</button><button id="quit" type="button">Seansı bırak</button></div>
+  </header>
+  <main id="app"></main>
+</div>
+<div id="pmcue" aria-hidden="true"></div>
+<script>
+/* ---------- Veri ---------- */
+const WORDS = "elma kalem deniz kapı bulut masa kitap aslan saat köprü çiçek ayna gemi dağ şemsiye bardak tren orman anahtar yastık balık kale lamba ekmek kedi uçak nehir gözlük perde merdiven fener çanta kaplan limon sandalye yıldız bisiklet tavşan halı mum top zil tencere pencere armut kartal çekiç davul kemer bayrak sepet fil makas kurbağa yağmur tuz havlu gitar zeytin çatal mektup kum ateş buz tilki peynir araba şapka telefon ceket kaşık bal inek tabak yaprak taş ağaç köpek karpuz düdük dolap sabun kova çadır pusula roket kuyu vazo eldiven terazi kilit harita baykuş mantar papağan fırça minder kazan".split(" ");
+const LETTERS = "BCDFGHKLMPRST".split("");
+const TIPS = [
+  ["İsmi geri söyle","Biri kendini tanıttığında adını hemen cümlende kullan: \"Memnun oldum Selin.\" Sesli tekrar, adı dikkatinin tam ortasına koyar."],
+  ["Aynı isimde tanıdık","Yeni tanıştığın Murat'ı, zaten tanıdığın bir Murat'ın yanında hayal et. Yeni isim, eski bir anıya tutunur."],
+  ["Uzayan aralıklar","Yeni bir adı 15 saniye sonra, 1 dakika sonra ve ayrılırken bir kez daha aklından geçir. Akşam isim defterine ekle."],
+  ["Eğer-ise planı","\"Bir gün çöpü çıkarırım\" yerine \"Mutfağa ilk girdiğimde çöpü çıkaracağım\" de. Durum, işi sana hatırlatır."],
+  ["Tek liste","Yapılacakları aklında değil tek bir yerde tut. Hafızan bilgiyi saklamakta iyi; zamanı gelince hatırlatmakta ise herkesinki zayıf."],
+  ["Görünür kıl","Bozulmaya yakın yiyecekleri buzdolabında göz hizasına koy. Görmediğin şeyi unutman hafıza değil, görme sorunudur."],
+  ["Hatırlatıcıyı yola koy","Yarın götüreceğin şeyi kapının önüne, ayakkabının üstüne bırak. Ortam senin yerine hatırlasın."],
+  ["Her eşyaya bir yer","Anahtar, cüzdan, gözlük hep aynı kapta dursun. Eşyayı aramak yerine yerine bakarsın."],
+  ["Yaparken sesli söyle","\"Ocağı kapattım\" diye sesli söylemek, otomatik yapılan bir işi hafızaya kaydettirir; sonra \"kapattım mı?\" diye düşünmezsin."],
+  ["Tek iş","İki işi aynı anda yaparken ikisi de zayıf kodlanır. Biriyle konuşurken telefonu bırakmak, adını hatırlamanı kolaylaştırır."],
+  ["Uyku","Gün içinde öğrendiklerin uykuda pekişir. Gece yarısından önce yatmak, hafıza egzersizlerinin hepsinden fazla fark yaratabilir."],
+  ["Haftalık buzdolabı turu","Her hafta aynı gün buzdolabını boşaltıp bak. Sabit bir alışkanlık, hatırlamaya gerek bırakmaz."]
+];
+const EX = {
+  words:   {name:"Kelime Listesi", area:"Sözel hafıza", desc:"Kelimeleri incele. Süre bitince hatırladıklarını istediğin sırayla yaz. Seansın sonunda bu kelimeler tekrar sorulacak, iyi kodla.", strat:"Hafıza sarayı: Evinde bildiğin bir rota seç (kapı, ayakkabılık, koridor, mutfak…) ve her kelimeyi sırayla bir noktaya, abartılı bir görüntüyle yerleştir. Hatırlarken rotayı zihninde yürü."},
+  digit:   {name:"Sayı Dizisi", area:"Kısa süreli hafıza", desc:"Rakamlar tek tek görünecek. Bittiğinde aynı sırayla yaz. Her doğru seride dizi uzar; aynı uzunlukta iki hata yaparsan bölüm biter.", strat:"Gruplama: Rakamları gelirken 3'erli parçalara böl (582 · 917 · 46). Aklında 9 rakam yerine 3 parça taşırsın."},
+  grid:    {name:"Görsel Izgara", area:"Görsel-mekânsal", desc:"Bazı kareler kısa süre yanacak. Söndükten sonra yanan kareleri işaretle. Sıra önemli değil.", strat:"Tek tek kare yerine şekil gör: yanan kareleri bir harf, ok ya da takımyıldız gibi tek bir desen olarak kodla."},
+  pairs:   {name:"Kelime Çiftleri", area:"İlişkilendirme", desc:"Kelime çiftleri tek tek gösterilecek. Sonra ilk kelimeyi görüp eşini seçeceksin.", strat:"Etkileşimli imgeleme: İki kelimeyi birbirine dokunan tek bir sahnede hayal et (elma ve fırın → fırında pişen dev bir elma). Kelimeleri yan yana düşünmek ya da tekrar etmek bu kadar işe yaramaz."},
+  backward:{name:"Ters Sayı Dizisi", area:"Çalışma belleği", desc:"Rakamlar tek tek görünecek. Bittiğinde bu kez tersten yaz: 3-8-1 gördüysen 183 yaz.", strat:"Diziyi gruplar halinde tut; yazarken önce son grubu, sonra öncekini tersten çevir."},
+  nback:   {name:"N-Geri", area:"Çalışma belleği", desc:"Harfler tek tek gelecek. Ekrandaki harf N adım önceki harfle aynıysa AYNI düğmesine bas, değilse bekle."},
+  delayed: {name:"Gecikmeli Hatırlama", area:"Uzun süreli hafıza", desc:"Seansın başındaki kelime listesini hatırlıyor musun? Aklında kalanları yaz. Günlük hayatta en çok işine yarayan hafıza bu.", strat:"Baştaki stratejiyi geri çağır: hafıza sarayını kullandıysan rotayı aynı sırayla yeniden yürü."}
+};
+EX.faces={name:"İsim-Yüz",area:"İsim hafızası",desc:"Birkaç kişiyle tanışacaksın: yüzünü, adını ve mesleğini göreceksin. Adlarını seansın sonunda, arada başka işler yaptıktan sonra soracağım.",strat:"Adı yüzdeki belirgin bir özelliğe ya da mesleğe bağla: \"Gözlüklü Gökhan\", \"Pilot Pınar\". Aynı isimde tanıdığın biri varsa onu bu kişinin yanında hayal et. Adı içinden bir kez söyle."};
+EX.facesRecall={name:"İsimleri Hatırla",area:"İsim hafızası",desc:"Seansın başında tanıştığın kişiler geri geliyor. Her yüzün adını yaz.",strat:"Önce mesleği ve yüzdeki özelliği düşün; adı oradan çağır."};
+EX.pm={name:"Niyet Hafızası",area:"Zamanında hatırlama"};
+const ORDER = ["words","faces","digit","grid","pairs","backward","nback","facesRecall","delayed"];
+const TABLE_ORDER = ["faces","pm","words","delayed","digit","backward","grid","pairs","nback"];
+const CORE = ["digit","grid","pairs","backward","nback"];
+
+/* ---------- Durum ve kayıt ---------- */
+const DEFAULT_STATE = {levels:{digit:3,backward:2,grid:3,words:12,pairs:8,nback:2,faces:4}, baselineDone:false};
+let state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+let sessions = [];
+let db = null; // Claude hesabı senkronu bu sürümde yok; kayıtlar yalnızca bu cihazda.
+const LS = "hafiza-antrenmani-v1";
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||"null");if(d){state=Object.assign(state,d.state||{});state.levels=Object.assign({},DEFAULT_STATE.levels,(d.state||{}).levels||{});sessions=(d.sessions||[]).map(rescore);}}catch(e){}}
+function scoreOf(k,r){
+  const v=r.raw||0;
+  switch(k){
+    case "digit": return clamp((v-3)/7*100);      // 10 rakam = 100
+    case "backward": return clamp((v-2)/8*100);   // 10 rakam = 100
+    case "grid": return clamp((v-2)/14*100);      // 16 kare = 100
+    case "words": case "delayed": return clamp(v/30*100); // 30 kelime = 100
+    case "pairs": return clamp(v/24*100);         // 24 çift = 100
+    case "faces": return clamp(v/16*100);         // 16 isim = 100
+    case "pm": return clamp(v);
+    case "nback": return clamp(v*((r.level||2)+1)/6); // 5-geride %100 = 100
+  }
+  return r.norm||0;
+}
+function rescore(s){let t=0,n=0;for(const k in s.results){s.results[k].norm=Math.round(scoreOf(k,s.results[k]));t+=s.results[k].norm;n++;}
+  s.composite=n?Math.round(t/n):0;s.night=new Date(s.ts).getHours()<5;return s;}
+function indexSeries(){const last={};return sessions.map(s=>{for(const k in s.results)last[k]=s.results[k].norm;const v=Object.values(last);return Math.round(v.reduce((a,b)=>a+b,0)/v.length);});}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({state,sessions}));}catch(e){setSync("Kaydedilemedi: cihazda yer kalmamış olabilir");}}
+function setSync(t){document.getElementById("sync").textContent=t;}
+
+function initStore(){
+  lsLoad(); cardsLsLoad(); checkLsLoad(); setSync("Kayıt: bu cihaz"); renderHome();
+}
+function withTimeout(p,ms){return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error("timeout")),ms))]);}
+async function persist(session){
+  state.updatedTs=Date.now(); session.levelsAfter=JSON.parse(JSON.stringify(state.levels));
+  sessions.push(session); lsSave();
+  if(!db) return;
+  setSync("Kaydediliyor…");
+  try{await withTimeout(db.collection("sessions").doc(session.id).set(session),15000);
+      await withTimeout(db.doc("state/main").set(JSON.parse(JSON.stringify(state))),15000);
+      setSync("İlerlemen hesabına kaydedildi");}
+  catch(e){setSync("Buluta kaydedilemedi; bu tarayıcıda duruyor");}
+}
+
+/* ---------- Yardımcılar ---------- */
+const app = document.getElementById("app");
+const quitBtn = document.getElementById("quit");
+let runId = 0, inSession = false;
+const ABORT = {abort:true};
+function h(html){app.innerHTML=html;window.scrollTo(0,0);}
+function $(s){return app.querySelector(s);}
+function sleep(ms){const my=runId;return new Promise((res,rej)=>setTimeout(()=>runId===my?res():rej(ABORT),ms));}
+function click(sel){return new Promise(r=>$(sel).addEventListener("click",r,{once:true}));}
+function rnd(n){return Math.floor(Math.random()*n);}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
+function sample(a,n){return shuffle(a).slice(0,n);}
+function clamp(v,a=0,b=100){return Math.max(a,Math.min(b,v));}
+function norm(s){return s.toLocaleLowerCase("tr").trim().replace(/[çğıöşüâî]/g,c=>({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u",â:"a",î:"i"})[c]);}
+const DAY_START_HOUR=5; // yeni gün sabah 05:00'te başlar
+function dayOf(ts){return new Date(ts-DAY_START_HOUR*3600e3).toLocaleDateString("sv-SE");}
+function today(){return dayOf(Date.now());}
+function dayShift(d,n){const x=new Date(d+"T12:00:00");x.setDate(x.getDate()+n);return x.toLocaleDateString("sv-SE");}
+function submitValue(){
+  return new Promise(r=>{
+    const inp=$("#ans"),ok=$("#ok");inp.focus();inp.setAttribute("enterkeyhint","done");
+    let fired=false;const done=()=>{if(fired)return;fired=true;r(inp.value);};
+    ok.addEventListener("click",done);
+    inp.addEventListener("keydown",e=>{if(e.key==="Enter"||e.keyCode===13){e.preventDefault();done();}});
+  });
+}
+async function flash(ok,text){
+  const el=document.createElement("div");el.className="fb "+(ok?"ok":"no");el.textContent=text||(ok?"Doğru":"Yanlış");
+  h(`<div class="card stage"></div>`);$(".stage").appendChild(el);await sleep(800);
+}
+
+/* ---------- Egzersizler ---------- */
+async function spanTest(backward){
+  const lv=state.levels[backward?"backward":"digit"];
+  let len=Math.max(backward?2:3,lv), best=len-1;
+  while(len<=12){
+    let passed=false;
+    for(let t=0;t<2&&!passed;t++){
+      const seq=[];while(seq.length<len){const d=rnd(10);if(d!==seq[seq.length-1])seq.push(d);}
+      h(`<div class="card stage"><div class="small">${len} rakam${backward?" · tersten yazacaksın":""}</div><div id="big" class="big"></div></div>`);
+      await sleep(800);
+      for(const d of seq){$("#big").textContent=d;await sleep(850);$("#big").textContent="";await sleep(250);}
+      h(`<div class="card stage"><div class="small">${backward?"Tersten":"Aynı sırayla"} yaz (${len} rakam)</div>
+        <label for="ans" class="small" style="position:absolute;left:-9999px">Cevap</label>
+        <input id="ans" type="tel" inputmode="numeric" autocomplete="off"><button id="ok" class="btn" type="button">Kontrol et</button></div>`);
+      const v=(await submitValue()).replace(/\D/g,"");
+      const exp=(backward?seq.slice().reverse():seq).join("");
+      passed=v===exp;
+      await flash(passed,passed?"Doğru":"Doğrusu: "+exp);
+    }
+    if(passed){best=len;len++;}else break;
+  }
+  if(best<(backward?2:3)-1) best=(backward?1:2);
+  state.levels[backward?"backward":"digit"]=Math.max(backward?2:3,best-1);
+  return backward
+    ? {raw:best,label:best+" rakam",norm:Math.round(clamp((best-2)/6*100))}
+    : {raw:best,label:best+" rakam",norm:Math.round(clamp((best-3)/6*100))};
+}
+
+async function freeRecall(title,targets){
+  const tset=new Map(targets.map(w=>[norm(w),w]));const got=new Set();const tries=[];
+  h(`<div class="card stage"><h2>${title}</h2><div class="small">Kelimeleri <b>tek tek</b> gir: bir kelime yaz, Ekle'ye bas, sonrakine geç. Aklına gelen kalmayınca en alttaki Bitir'e bas.</div>
+    <form id="wf" style="display:flex;flex-direction:column;gap:10px;width:100%">
+    <label for="ans" style="position:absolute;left:-9999px">Kelime</label>
+    <input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" style="letter-spacing:0" placeholder="Bir kelime yaz">
+    <button id="add" class="btn" type="submit">Ekle</button></form>
+    <div id="chips" class="chips"></div><div id="cnt" class="small">Henüz kelime eklemedin</div>
+    <div style="height:18px"></div>
+    <button id="fin" class="btn ghost" type="button">Bitir</button></div>`);
+  const inp=$("#ans");inp.focus();
+  const add=()=>{const v=inp.value.trim();if(!v)return;
+    for(const part of v.split(/[\s,]+/).filter(Boolean)){const n=norm(part);if(!tries.some(x=>norm(x)===n)){tries.push(part);if(tset.has(n))got.add(n);
+      const c=document.createElement("span");c.className="chip";c.textContent=part;$("#chips").appendChild(c);}}
+    $("#cnt").textContent=tries.length+" kelime ekledin";
+    inp.value="";inp.focus();};
+  $("#wf").addEventListener("submit",e=>{e.preventDefault();add();});
+  await new Promise(res=>{const fin=$("#fin");let armed=false;
+    fin.addEventListener("click",()=>{add();
+      if(armed)return res();
+      armed=true;fin.textContent=`Eminim, bitir (${tries.length} kelime)`;fin.classList.remove("ghost");
+      setTimeout(()=>{if(fin.isConnected){armed=false;fin.textContent="Bitir";fin.classList.add("ghost");}},4000);});});
+  const chips=targets.map(w=>`<span class="chip ${got.has(norm(w))?"ok":"miss"}">${w}</span>`).join("")+
+    tries.filter(t=>!tset.has(norm(t))).map(t=>`<span class="chip no">${esc(t)}</span>`).join("");
+  h(`<div class="card stage"><div class="fb ${got.size>=targets.length/2?"ok":"no"}">${got.size} / ${targets.length}</div>
+    <div class="chips">${chips}</div><div class="note">Yeşil: hatırladıkların · Kesik çizgili: kaçanlar · Kırmızı: listede olmayanlar</div>
+    <button id="nx" class="btn" type="button">Devam</button></div>`);
+  await click("#nx");
+  return got.size;
+}
+
+async function wordsTest(ctx){
+  const n=state.levels.words; const list=sample(WORDS,n); ctx.words=list;
+  const ms=n*2500;
+  h(`<div class="card stage"><div class="small">${n} kelime · ${Math.round(ms/1000)} saniye</div><div class="bar"><div id="tb"></div></div>
+    <div class="wordgrid">${list.map(w=>`<div>${w}</div>`).join("")}</div>
+    <button id="rdy" class="btn ghost" type="button">Ezberledim, devam</button></div>`);
+  requestAnimationFrame(()=>{const b=$("#tb");if(b){b.style.transitionDuration=ms+"ms";b.style.width="0%";}});
+  await Promise.race([sleep(ms),click("#rdy")]);
+  const r=await freeRecall("Hatırladığın kelimeleri yaz",list);
+  state.levels.words=Math.round(clamp(r+4,10,40));
+  return {raw:r,n,label:`${r}/${n} kelime`,norm:Math.round(clamp(r/16*100))};
+}
+
+async function gridTest(){
+  let k=Math.max(2,state.levels.grid), best=k-1;
+  while(k<=20){
+    let passed=false;
+    for(let t=0;t<2&&!passed;t++){
+      const size=k<=5?4:(k<=9?5:(k<=14?6:7)), N=size*size, target=new Set(sample([...Array(N).keys()],k));
+      h(`<div class="card stage"><div class="small">${k} kare · iyi bak</div>
+        <div class="grid" style="grid-template-columns:repeat(${size},1fr)">${[...Array(N).keys()].map(i=>`<button type="button" class="cell" data-i="${i}" aria-label="Kare ${i+1}" disabled></button>`).join("")}</div>
+        <div id="gm" class="small">&nbsp;</div></div>`);
+      await sleep(600);
+      app.querySelectorAll(".cell").forEach(c=>{if(target.has(+c.dataset.i))c.classList.add("on");});
+      await sleep(1000+k*250);
+      app.querySelectorAll(".cell").forEach(c=>{c.classList.remove("on");c.disabled=false;});
+      $("#gm").textContent=`Yanan ${k} kareyi işaretle`;
+      const chosen=await new Promise(res=>{const sel=new Set();
+        app.querySelectorAll(".cell").forEach(c=>c.addEventListener("click",()=>{const i=+c.dataset.i;
+          if(sel.has(i)){sel.delete(i);c.classList.remove("sel");}else{sel.add(i);c.classList.add("sel");}
+          $("#gm").textContent=`${sel.size} / ${k} seçildi`; if(sel.size===k)res(sel);}));});
+      passed=[...chosen].every(i=>target.has(i));
+      app.querySelectorAll(".cell").forEach(c=>{const i=+c.dataset.i;c.disabled=true;c.classList.remove("sel");
+        if(chosen.has(i))c.classList.add(target.has(i)?"right":"wrong");else if(target.has(i))c.classList.add("missed");});
+      $("#gm").innerHTML=`<span class="fb ${passed?"ok":"no"}">${passed?"Doğru":"Kaçan kareler kesik çizgili"}</span>`;
+      await sleep(passed?900:1700);
+    }
+    if(passed){best=k;k++;}else break;
+  }
+  state.levels.grid=Math.max(2,best-1);
+  return {raw:best,label:best+" kare",norm:Math.round(clamp((best-2)/8*100))};
+}
+
+async function pairsTest(){
+  const n=state.levels.pairs, w=sample(WORDS,n*2), pairs=[];
+  for(let i=0;i<n;i++)pairs.push([w[i],w[n+i]]);
+  for(let i=0;i<n;i++){
+    h(`<div class="card stage"><div class="small">Çift ${i+1} / ${n}</div><div class="pair">${pairs[i][0]} <i>↔</i> ${pairs[i][1]}</div><div class="bar"><div id="tb"></div></div></div>`);
+    requestAnimationFrame(()=>{const b=$("#tb");if(b){b.style.transitionDuration="3500ms";b.style.width="0%";}});
+    await sleep(3500);
+  }
+  h(`<div class="card stage"><h2>Şimdi test</h2><div class="small">İlk kelimeyi göreceksin, eşini seç.</div><button id="go" class="btn" type="button">Başla</button></div>`);
+  await click("#go");
+  let correct=0;
+  for(const [a,b] of shuffle(pairs)){
+    const others=sample(pairs.map(p=>p[1]).filter(x=>x!==b),3);
+    const opts=shuffle([b,...others]);
+    h(`<div class="card stage"><div class="pair">${a} <i>↔ ?</i></div><div class="opts">${opts.map(o=>`<button type="button" class="opt" data-v="${o}">${o}</button>`).join("")}</div></div>`);
+    const pick=await new Promise(res=>app.querySelectorAll(".opt").forEach(o=>o.addEventListener("click",()=>res(o.dataset.v),{once:true})));
+    app.querySelectorAll(".opt").forEach(o=>{o.disabled=true;if(o.dataset.v===b)o.classList.add("right");else if(o.dataset.v===pick)o.classList.add("wrong");});
+    if(pick===b)correct++;
+    await sleep(pick===b?600:1300);
+  }
+  state.levels.pairs=Math.round(clamp(correct+3,6,30));
+  return {raw:correct,n,label:`${correct}/${n} çift`,norm:Math.round(clamp(correct/12*100))};
+}
+
+function nbackSeq(L,T){
+  const seq=[],isT=[];
+  for(let i=0;i<T;i++){
+    if(i>=L&&Math.random()<0.3){seq.push(seq[i-L]);isT.push(true);}
+    else{let c;do{c=LETTERS[rnd(LETTERS.length)];}while(i>=L&&c===seq[i-L]);seq.push(c);isT.push(false);}
+  }
+  return {seq,isT};
+}
+function nbackExample(L){
+  const s=["K","M","R","T","S","P"].slice(0,L+1);s[L]=s[0];
+  return `<div class="nbx">${s.map((c,i)=>`<span class="${i===0||i===L?"m":""}">${c}</span>`).join("")}</div>
+    <div class="note">Son harf <b>${s[L]}</b>, ${L} adım önceki harf de <b>${s[0]}</b> → burada AYNI'ya basılır.</div>`;
+}
+async function nbackPractice(L){
+  const T=L+9;let {seq,isT}=nbackSeq(L,T);
+  if(!isT.some(Boolean)){seq[L+2]=seq[2];isT[L+2]=true;}
+  h(`<div class="card stage"><div class="eyebrow">Alıştırma · puanlanmaz</div><div class="small" id="ct"></div>
+    <div class="nbx" id="hist"></div><div id="big" class="big"></div><button id="nb" class="nbtn" type="button">AYNI</button><div id="pf" class="small" style="min-height:3em">&nbsp;</div></div>`);
+  let cur=-1;const resp=new Array(T).fill(false);
+  $("#nb").addEventListener("click",()=>{if(cur<0||resp[cur])return;resp[cur]=true;$("#nb").classList.add(isT[cur]?"hit":"fa");
+    $("#pf").innerHTML=isT[cur]?`<span style="color:var(--good)">Doğru! ${seq[cur]}, ${L} adım önceki harfle aynı.</span>`:`<span style="color:var(--bad)">${L} adım önceki harf ${cur>=L?seq[cur-L]:"yok"}, ${seq[cur]} değil. Basmamalıydın.</span>`;});
+  for(let i=0;i<T;i++){
+    cur=i;$("#ct").textContent=`${i+1} / ${T}`;$("#nb").classList.remove("hit","fa");$("#pf").innerHTML="&nbsp;";
+    const prev=seq.slice(Math.max(0,i-L),i);
+    $("#hist").innerHTML=prev.length?prev.map((c,j)=>`<span class="${j===0&&prev.length===L?"m":""}">${c}</span>`).join("")+`<span class="q">?</span>`:"";
+    $("#big").textContent=seq[i];
+    await sleep(3200);
+    if(isT[i]&&!resp[i]){$("#pf").innerHTML=`<span style="color:var(--bad)">Kaçırdın: ${seq[i]}, ${L} adım önceki harfle aynıydı.</span>`;await sleep(1600);}
+  }
+  cur=-1;
+}
+async function nbackTest(){
+  const L=state.levels.nback, T=20+L;
+  for(;;){
+    h(`<div class="card stage"><h2>${L}-geri nasıl oynanır?</h2>
+      <p>Harfler ekranda tek tek belirir. Her yeni harfte kendine sor: <b>bu harf, ${L} harf önce gördüğümle aynı mı?</b> Aynıysa AYNI'ya bas; değilse hiçbir şey yapma.</p>
+      ${nbackExample(L)}
+      <p class="note">Alıştırmada önceki harfler küçük olarak görünür ve her harften sonra geri bildirim alırsın. Asıl testte önceki harfleri aklında tutman gerekir.</p>
+      <div class="row" style="width:100%"><button id="pr" class="btn ${state.nbackPracticed>=L?"ghost":""}" type="button">Alıştırma yap</button>
+      <button id="go" class="btn ${state.nbackPracticed>=L?"":"ghost"}" type="button">Teste başla</button></div></div>`);
+    const which=await Promise.race([click("#pr").then(()=>"pr"),click("#go").then(()=>"go")]);
+    if(which==="go")break;
+    await nbackPractice(L);state.nbackPracticed=Math.max(state.nbackPracticed||0,L);
+  }
+  const {seq,isT}=nbackSeq(L,T);
+  h(`<div class="card stage"><div class="small" id="ct"></div><div id="big" class="big"></div><button id="nb" class="nbtn" type="button">AYNI</button></div>`);
+  let cur=-1; const resp=new Array(T).fill(false);
+  $("#nb").addEventListener("click",()=>{if(cur<0||resp[cur])return;resp[cur]=true;$("#nb").classList.add(isT[cur]?"hit":"fa");});
+  for(let i=0;i<T;i++){
+    cur=i;$("#ct").textContent=`${i+1} / ${T}`;$("#big").textContent=seq[i];$("#nb").classList.remove("hit","fa");
+    await sleep(600);$("#big").textContent="";await sleep(1900);
+  }
+  cur=-1;
+  let hits=0,targets=0,fa=0,non=0;
+  for(let i=0;i<T;i++){if(isT[i]){targets++;if(resp[i])hits++;}else{non++;if(resp[i])fa++;}}
+  const acc=clamp(Math.round(((targets?hits/targets:1)-(non?fa/non:0))*100));
+  await flash(acc>=60,`İsabet ${hits}/${targets} · Yanlış alarm ${fa}`);
+  await sleep(600);
+  if(acc>=85)state.levels.nback=Math.min(5,L+1);else if(acc<55)state.levels.nback=Math.max(1,L-1);
+  return {raw:acc,level:L,label:`%${acc} (${L}-geri)`,norm:Math.round(clamp(acc*(L+1)/4))};
+}
+
+async function delayedTest(ctx){
+  const r=await freeRecall("Baştaki kelimeler",ctx.words);
+  return {raw:r,n:ctx.words.length,label:`${r}/${ctx.words.length} kelime`,norm:Math.round(clamp(r/ctx.words.length*100))};
+}
+
+const RUN={faces:facesStudy,facesRecall:facesRecall,words:wordsTest,digit:()=>spanTest(false),backward:()=>spanTest(true),grid:gridTest,pairs:pairsTest,nback:nbackTest,delayed:delayedTest};
+
+/* ---------- İsim-Yüz ---------- */
+const MALE=["Ahmet","Mehmet","Emre","Burak","Can","Kerem","Murat","Serkan","Tolga","Onur","Barış","Hakan","Kaan","Oğuz","Selim","Yusuf","Cem","Efe","Umut","Volkan","İlker","Arda","Taner","Erdem","Gökhan","Levent","Sinan","Tuncay","Orhan","Berk"];
+const FEMALE=["Ayşe","Elif","Zeynep","Selin","Merve","Ebru","Gizem","Seda","Burcu","Derya","Esra","Pınar","Nihan","Özge","Tuğba","Melis","İrem","Dilara","Ceren","Aslı","Gamze","Hande","Sibel","Yasemin","Nazlı","Buse","Damla","Ece","Funda","Leyla"];
+const JOBS=["öğretmen","eczacı","mimar","aşçı","pilot","hemşire","avukat","berber","fotoğrafçı","kütüphaneci","veteriner","marangoz","muhasebeci","diş hekimi","itfaiyeci","çiftçi","gazeteci","kuaför","yazılımcı","terzi","garson","elektrikçi","psikolog","müzisyen","bahçıvan","tesisatçı","kasap","fırıncı","antrenör","kargo kuryesi"];
+const SKIN=["#f6d3b3","#eac09a","#d9a273","#b97a4f","#8d5a3b","#f1c7a5"];
+const HAIR=["#2b1d14","#4a2f1d","#7a4b25","#c79a4a","#d9c27a","#8a8a8a","#b3472a","#151515"];
+const SHIRT=["#3443c9","#1d8a5b","#c8364a","#f2a900","#6b4fbb","#2a9db5","#e0722e","#4a4f63","#d14d8c"];
+function pick(a){return a[rnd(a.length)];}
+function makePerson(used){
+  const male=Math.random()<.5;let name;do{name=pick(male?MALE:FEMALE);}while(used.has(name));used.add(name);
+  return {name,job:pick(JOBS),male,skin:pick(SKIN),hair:pick(HAIR),shirt:pick(SHIRT),
+    style:male?pick(["short","short","bald","curly","side"]):pick(["long","long","bun","curly","bob"]),
+    rx:56+rnd(14),ry:68+rnd(12),glasses:Math.random()<.3,beard:male&&Math.random()<.35,mous:male&&Math.random()<.25,
+    ear:!male&&Math.random()<.4,brow:rnd(3),smile:rnd(3),freck:Math.random()<.15,hat:Math.random()<.1?pick(SHIRT):null};
+}
+function faceSVG(p,size=200){
+  const cx=100,cy=100,rx=p.rx,ry=p.ry,top=cy-ry;
+  let back="",hair="",extra="";
+  if(p.style==="long")back=`<path d="M${cx-rx-10} ${cy-10} Q${cx-rx-14} ${top-8} ${cx} ${top-10} Q${cx+rx+14} ${top-8} ${cx+rx+10} ${cy-10} L${cx+rx+12} 200 L${cx-rx-12} 200 Z" fill="${p.hair}"/>`;
+  if(p.style==="bob")back=`<path d="M${cx-rx-8} ${cy+30} Q${cx-rx-12} ${top-6} ${cx} ${top-10} Q${cx+rx+12} ${top-6} ${cx+rx+8} ${cy+30} Z" fill="${p.hair}"/>`;
+  const cap=`M${cx-rx} ${cy-6} Q${cx-rx-2} ${top-14} ${cx} ${top-12} Q${cx+rx+2} ${top-14} ${cx+rx} ${cy-6} Q${cx+rx-6} ${top+18} ${cx} ${top+16} Q${cx-rx+6} ${top+18} ${cx-rx} ${cy-6} Z`;
+  if(p.style==="short"||p.style==="long"||p.style==="bob"||p.style==="bun")hair=`<path d="${cap}" fill="${p.hair}"/>`;
+  if(p.style==="side")hair=`<path d="M${cx-rx} ${cy-4} Q${cx-rx} ${top-6} ${cx+10} ${top-10} Q${cx+rx+4} ${top-2} ${cx+rx} ${cy-4} Q${cx+rx-10} ${top+10} ${cx-20} ${top+22} Q${cx-rx+4} ${top+30} ${cx-rx} ${cy-4} Z" fill="${p.hair}"/>`;
+  if(p.style==="bun")extra=`<circle cx="${cx}" cy="${top-14}" r="16" fill="${p.hair}"/>`;
+  if(p.style==="curly"){let c="";for(let i=0;i<9;i++){const a=Math.PI*(1.05+i*0.11);c+=`<circle cx="${cx+Math.cos(a)*(rx+2)}" cy="${cy-8+Math.sin(a)*(ry+4)}" r="15" fill="${p.hair}"/>`;}hair=c;}
+  if(p.style==="bald")hair=`<path d="M${cx-rx+2} ${cy-2} q-4 -20 6 -28 M${cx+rx-2} ${cy-2} q4 -20 -6 -28" stroke="${p.hair}" stroke-width="9" fill="none" stroke-linecap="round"/>`;
+  const ex=22+(rx-56)/3, ey=cy-4;
+  const browY=ey-14, tilt=[0,-2,4][p.brow];
+  const brows=`<path d="M${cx-ex-10} ${browY+tilt} L${cx-ex+10} ${browY-tilt}" stroke="${p.hair}" stroke-width="5" stroke-linecap="round"/><path d="M${cx+ex-10} ${browY-tilt} L${cx+ex+10} ${browY+tilt}" stroke="${p.hair}" stroke-width="5" stroke-linecap="round"/>`;
+  const eyes=`<circle cx="${cx-ex}" cy="${ey}" r="5.5" fill="#1b1b22"/><circle cx="${cx+ex}" cy="${ey}" r="5.5" fill="#1b1b22"/>`;
+  const glasses=p.glasses?`<g fill="none" stroke="#22232b" stroke-width="3.5"><circle cx="${cx-ex}" cy="${ey}" r="14"/><circle cx="${cx+ex}" cy="${ey}" r="14"/><path d="M${cx-ex+14} ${ey} L${cx+ex-14} ${ey}"/></g>`:"";
+  const nose=`<path d="M${cx} ${ey+6} Q${cx-7} ${ey+24} ${cx+2} ${ey+26}" stroke="rgba(0,0,0,.35)" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+  const my=cy+ry*0.5;
+  const mouth=[`<path d="M${cx-16} ${my} Q${cx} ${my+14} ${cx+16} ${my}" stroke="#7a2e2e" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+    `<path d="M${cx-13} ${my+3} L${cx+13} ${my+3}" stroke="#7a2e2e" stroke-width="4" stroke-linecap="round"/>`,
+    `<path d="M${cx-18} ${my-2} Q${cx} ${my+18} ${cx+18} ${my-2} Z" fill="#7a2e2e"/>`][p.smile];
+  const beard=p.beard?`<path d="M${cx-rx+4} ${cy+8} Q${cx-rx+10} ${cy+ry+6} ${cx} ${cy+ry+10} Q${cx+rx-10} ${cy+ry+6} ${cx+rx-4} ${cy+8} Q${cx+rx-16} ${my+22} ${cx} ${my+20} Q${cx-rx+16} ${my+22} ${cx-rx+4} ${cy+8} Z" fill="${p.hair}"/>`:"";
+  const mous=p.mous?`<path d="M${cx-18} ${my-6} Q${cx} ${my-16} ${cx+18} ${my-6} Q${cx} ${my-9} ${cx-18} ${my-6} Z" fill="${p.hair}"/>`:"";
+  const ears=`<ellipse cx="${cx-rx}" cy="${cy+2}" rx="9" ry="14" fill="${p.skin}"/><ellipse cx="${cx+rx}" cy="${cy+2}" rx="9" ry="14" fill="${p.skin}"/>`;
+  const rings=p.ear?`<circle cx="${cx-rx}" cy="${cy+18}" r="4" fill="var(--mark)"/><circle cx="${cx+rx}" cy="${cy+18}" r="4" fill="var(--mark)"/>`:"";
+  const freck=p.freck?[-1,1].map(s=>`<circle cx="${cx+s*(ex+2)}" cy="${ey+18}" r="1.8" fill="rgba(120,60,30,.6)"/><circle cx="${cx+s*(ex+8)}" cy="${ey+15}" r="1.6" fill="rgba(120,60,30,.6)"/><circle cx="${cx+s*(ex-4)}" cy="${ey+15}" r="1.6" fill="rgba(120,60,30,.6)"/>`).join(""):"";
+  const hat=p.hat?`<path d="M${cx-rx-4} ${top+22} Q${cx} ${top-40} ${cx+rx+4} ${top+22} Z" fill="${p.hat}"/><rect x="${cx-rx-6}" y="${top+14}" width="${2*rx+12}" height="12" rx="6" fill="${p.hat}"/>`:"";
+  return `<svg viewBox="0 0 200 210" width="${size}" height="${size*1.05}" role="img" aria-label="Çizim yüz">
+    ${back}<path d="M40 210 Q45 168 100 166 Q155 168 160 210 Z" fill="${p.shirt}"/><rect x="${cx-14}" y="${cy+ry-14}" width="28" height="26" fill="${p.skin}"/>
+    ${ears}<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="${p.skin}"/>${rings}${hair}${extra}${hat}${brows}${eyes}${glasses}${nose}${freck}${beard}${mous}${mouth}</svg>`;
+}
+function lev(a,b){const m=a.length,n=b.length;const d=[...Array(m+1)].map((_,i)=>[i,...Array(n).fill(0)]);for(let j=1;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n];}
+function nameMatch(typed,target){const a=norm(typed),b=norm(target);if(!a)return false;return a===b||(b.length>=5&&lev(a,b)<=1);}
+
+async function facesStudy(ctx){
+  const n=state.levels.faces||4, used=new Set(), people=[];for(let i=0;i<n;i++)people.push(makePerson(used));
+  ctx.people=people;
+  for(let i=0;i<n;i++){const p=people[i];
+    h(`<div class="card stage"><div class="small">Kişi ${i+1} / ${n}</div>${faceSVG(p,190)}
+      <div class="pair" style="font-size:1.9rem">${p.name}</div><div class="small" style="font-size:1rem">${p.job}</div><div class="bar"><div id="tb"></div></div></div>`);
+    requestAnimationFrame(()=>{const b=$("#tb");if(b){b.style.transitionDuration="6000ms";b.style.width="0%";}});
+    await sleep(6000);
+  }
+  h(`<div class="card stage"><h2>${n} kişiyle tanıştın</h2><p>İsimlerini seansın sonunda soracağım. Arada başka egzersizler yapacaksın, tıpkı gerçek hayatta olduğu gibi.</p><button id="go" class="btn" type="button">Devam</button></div>`);
+  await click("#go");
+  return null;
+}
+async function facesRecall(ctx){
+  if(!ctx.people)return null;
+  const people=shuffle(ctx.people);let ok=0;
+  for(let i=0;i<people.length;i++){const p=people[i];
+    h(`<div class="card stage"><div class="small">${i+1} / ${people.length} · Bu kişinin adı neydi?</div>${faceSVG(p,170)}
+      <div class="small">${p.job}</div>
+      <label for="ans" style="position:absolute;left:-9999px">İsim</label>
+      <input id="ans" type="text" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" style="letter-spacing:0" placeholder="İsim">
+      <button id="ok" class="btn" type="button">Kontrol et</button></div>`);
+    const v=await submitValue();const good=nameMatch(v,p.name);if(good)ok++;
+    await flash(good,good?`Doğru: ${p.name}`:`Doğrusu: ${p.name}`);
+  }
+  state.levels.faces=Math.round(clamp(ok+2,3,16));
+  return {raw:ok,n:people.length,label:`${ok}/${people.length} isim`,norm:0};
+}
+
+/* ---------- Niyet hafızası (olaya bağlı hatırlama) ---------- */
+const PM_SYMS=[["♣","yonca"],["◆","karo"],["✱","yıldız"],["▲","üçgen"],["☂","şemsiye"]];
+let pm=null;
+const flagBtn=document.getElementById("flag");
+const cueEl=document.getElementById("pmcue");
+function rawSleep(ms){return new Promise(r=>setTimeout(r,ms));}
+async function pmIntro(){
+  const s=pick(PM_SYMS);
+  h(`<div class="card stage"><div class="eyebrow">Niyet görevi</div><div class="big" style="font-size:4rem;color:var(--muted)">${s[0]}</div>
+    <p>Seans boyunca, sen başka egzersizlerle uğraşırken ekranın bir yerinde birkaç kez kısa süreliğine bu <b>${s[1]}</b> işareti belirecek.</p>
+    <p class="strat">Planını içinden bir kez söyle: <b>"Eğer ${s[1]} işaretini görürsem, sağ üstteki bayrağa dokunacağım."</b></p>
+    <button id="go" class="btn" type="button">Planımı kurdum, başla</button></div>`);
+  await click("#go");
+  pm={sym:s[0],name:s[1],shown:0,hits:0,fa:0,active:false,hit:false};
+  flagBtn.style.display="block";
+  pmLoop(runId);
+}
+async function pmLoop(my){
+  let wait=35000+rnd(45000);
+  while(pm&&pm.shown<3){
+    await rawSleep(wait); wait=50000+rnd(60000);
+    if(runId!==my||!inSession||!pm)return;
+    const spots=[["12%","8%"],["70%","10%"],["40%","80%"],["85%","75%"],["25%","60%"]];const sp=pick(spots);
+    cueEl.textContent=pm.sym;cueEl.style.top=sp[0];cueEl.style.left=sp[1];cueEl.style.display="block";
+    pm.shown++;pm.active=true;pm.hit=false;
+    await rawSleep(5000);
+    if(pm)pm.active=false;cueEl.style.display="none";
+  }
+}
+flagBtn.addEventListener("click",()=>{
+  if(!pm)return;
+  if(pm.active&&!pm.hit){pm.hit=true;pm.hits++;flagBtn.classList.add("hit");}
+  else if(!pm.active){pm.fa++;flagBtn.classList.add("fa");}
+  setTimeout(()=>flagBtn.classList.remove("hit","fa"),700);
+});
+function pmFinish(){
+  flagBtn.style.display="none";cueEl.style.display="none";
+  if(!pm)return null;const p=pm;pm=null;
+  if(!p.shown)return null;
+  const acc=clamp(Math.round((p.hits-0.5*p.fa)/p.shown*100));
+  return {raw:acc,hits:p.hits,n:p.shown,fa:p.fa,label:`${p.hits}/${p.shown} işaret${p.fa?` · ${p.fa} yanlış dokunuş`:""}`,norm:0};
+}
+
+/* ---------- Haftalık gerçek hayat kontrolü ---------- */
+const CHECK_Q=[
+  {k:"names",q:"Bu hafta birinin adı aklına gelmediği kaç an oldu?",o:["Hiç","1-2","3-5","6+"]},
+  {k:"tasks",q:"Yapmayı planladığın kaç işi unuttun ya da geç hatırladın?",o:["Hiç","1-2","3-5","6+"]},
+  {k:"food",q:"Unuttuğun için bozulup atılan yiyecek oldu mu?",o:["Hayır","1 kez","2-3 kez","Daha fazla"]},
+  {k:"sleep",q:"Bu hafta genelde kaçta uyudun?",o:["24:00'ten önce","00-01","01-03","03'ten sonra"]}
+];
+let checkins=[];
+const LSK="hafiza-haftalik-v1";
+function checkLsLoad(){try{checkins=JSON.parse(localStorage.getItem(LSK)||"[]");}catch(e){checkins=[];}}
+function checkLsSave(){try{localStorage.setItem(LSK,JSON.stringify(checkins));}catch(e){}}
+function weekKey(){const d=new Date(today()+"T12:00:00");const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d.toLocaleDateString("sv-SE");}
+function thisWeek(){return checkins.find(c=>c.id===weekKey());}
+function renderCheckin(){
+  const cur=thisWeek()||{};const ans=Object.assign({},cur);
+  h(`<div class="card"><div class="eyebrow">Haftalık kontrol · ${fmtDay(weekKey())} haftası</div><h2>Bu hafta günlük hayatında nasıldı?</h2>
+    <p>Egzersiz puanları asıl hedefini tam göstermez. Gerçek ilerlemeyi bu dört soru ölçer. Tahmini cevaplar yeterli.</p></div>
+    ${CHECK_Q.map(c=>`<div class="card"><h3>${c.q}</h3><div class="opts" data-k="${c.k}">${c.o.map((o,i)=>`<button type="button" class="opt ${ans[c.k]===i?"right":""}" data-i="${i}">${o}</button>`).join("")}</div></div>`).join("")}
+    <button id="save" class="btn" type="button">Kaydet</button><button id="home" class="btn ghost" type="button">Vazgeç</button>`);
+  app.querySelectorAll(".opts").forEach(g=>g.querySelectorAll(".opt").forEach(b=>b.addEventListener("click",()=>{
+    ans[g.dataset.k]=+b.dataset.i;g.querySelectorAll(".opt").forEach(x=>x.classList.toggle("right",x===b));})));
+  $("#home").addEventListener("click",renderHome);
+  $("#save").addEventListener("click",()=>{
+    if(CHECK_Q.some(c=>ans[c.k]===undefined)){$("#save").textContent="Dört soruyu da cevapla";return;}
+    const rec={id:weekKey(),ts:Date.now(),names:ans.names,tasks:ans.tasks,food:ans.food,sleep:ans.sleep};
+    checkins=checkins.filter(c=>c.id!==rec.id).concat(rec).sort((a,b)=>a.id.localeCompare(b.id));checkLsSave();
+    dbWrite(()=>db.collection("checkins").doc(rec.id).set(rec));
+    renderHome();});
+}
+function checkinCard(){
+  const cur=thisWeek();const rows=checkins.slice(-6);
+  const cell=(k,v)=>`<td style="color:var(--${v===0?"good":v>=2?"bad":"ink"})">${CHECK_Q.find(c=>c.k===k).o[v]}</td>`;
+  return `<div class="card"><div class="eyebrow">Gerçek hayat</div><h2>Haftalık kontrol</h2>
+    <p>${cur?"Bu haftanın kontrolünü yaptın. Hafta içinde değişirse güncelleyebilirsin.":"Bu haftanın kontrolü bekliyor. 4 soru, 30 saniye."}</p>
+    ${rows.length?`<div class="chartbox"><table><thead><tr><th>Hafta</th><th>İsim</th><th>İş</th><th>Yiyecek</th><th>Uyku</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td>${fmtDay(r.id)}</td>${cell("names",r.names)}${cell("tasks",r.tasks)}${cell("food",r.food)}${cell("sleep",r.sleep)}</tr>`).join("")}</tbody></table></div><div style="height:10px"></div>`:""}
+    <button id="chk" class="btn ${cur?"ghost":""}" type="button">${cur?"Bu haftayı güncelle":"Kontrolü yap"}</button></div>`;
+}
+
+/* ---------- Seans ---------- */
+function lastScores(){const m={};for(const s of sessions)for(const k in s.results)m[k]=s.results[k];return m;}
+function plan(dur){
+  if(dur==="uzun")return ORDER.slice();
+  const last=lastScores();
+  const ranked=shuffle(CORE).sort((a,b)=>(last[a]?last[a].norm:50)-(last[b]?last[b].norm:50));
+  if(dur==="kisa")return ["faces",ranked[0],"facesRecall"];
+  const pick=[ranked[0],ranked[1]];
+  return ["words","faces",...ORDER.filter(x=>pick.includes(x)),"facesRecall","delayed"];
+}
+async function runSession(type,dur){
+  runId++; inSession=true; quitBtn.style.display="block";
+  const list=plan(dur), ctx={}, results={};
+  try{
+    if(type!=="baseline")await pmIntro();
+    for(let i=0;i<list.length;i++){
+      const id=list[i], ex=EX[id];
+      h(`<div class="card"><div class="eyebrow">${i+1} / ${list.length} · ${ex.area}</div><h2>${ex.name}</h2><p>${ex.desc}</p>${ex.strat?`<p class="strat"><b>Strateji:</b> ${ex.strat}</p>`:""}<button id="go" class="btn" type="button">Başla</button></div>`);
+      await click("#go");
+      const r=await RUN[id](ctx);
+      if(r)results[id==="facesRecall"?"faces":id]=r;
+    }
+  }catch(e){if(e===ABORT){pmFinish();return;}throw e;}
+  const pmr=pmFinish();if(pmr)results.pm=pmr;
+  if(type==="baseline")state.baselineDone=true;
+  const session=rescore({id:Date.now().toString(36)+rnd(1e6).toString(36),ts:Date.now(),date:today(),type,dur,results,composite:0});
+  const prev=lastScores();
+  inSession=false;quitBtn.style.display="none";
+  persist(session);
+  renderSummary(session,prev);
+}
+async function retakeNback(){
+  runId++; inSession=true; quitBtn.style.display="block";
+  const base=sessions.find(x=>x.type==="baseline");
+  state.levels.nback=2;
+  let r;
+  try{r=await nbackTest();}catch(e){if(e===ABORT)return;throw e;}
+  state.nbackRetaken=true;state.updatedTs=Date.now();
+  if(base){base.results.nback=r;rescore(base);}
+  lsSave();
+  if(db){try{if(base)await db.collection("sessions").doc(base.id).set(base);await db.doc("state/main").set(state);setSync("İlerlemen hesabına kaydedildi");}catch(e){setSync("Buluta kaydedilemedi; bu tarayıcıda duruyor");}}
+  inSession=false;quitBtn.style.display="none";
+  h(`<div class="card"><div class="eyebrow">Başlangıç ölçümü güncellendi</div><h2>N-geri: ${r.label}</h2><p>Başlangıç testindeki N-geri sonucun bu yeni sonuçla değiştirildi${base?`, başlangıç puanın artık ${base.composite}`:""}.</p><button id="home" class="btn" type="button">Ana sayfaya dön</button></div>`);
+  $("#home").addEventListener("click",renderHome);
+}
+quitBtn.addEventListener("click",()=>{runId++;inSession=false;quitBtn.style.display="none";pmFinish();renderHome();});
+
+function renderSummary(s,prev){
+  const idx=indexSeries();const now=idx[idx.length-1];const before=idx.length>1?idx[idx.length-2]:null;
+  const lines=Object.entries(s.results).map(([k,r])=>{
+    const p=prev[k];const d=p?r.norm-p.norm:null;
+    return `<div class="scoreline"><div style="flex:1"><b>${EX[k].name}</b><div class="small">${r.label}${d!==null&&d!==0?` · <span style="color:var(--${d>0?"good":"bad"})">${d>0?"+":""}${d} puan</span>`:""}</div>
+      <div class="meter"><div style="width:${r.norm}%"></div></div></div><div style="font-family:var(--display);font-weight:700;font-size:1.2rem;font-variant-numeric:tabular-nums">${r.norm}</div></div>`;}).join("");
+  const due=dueCards().length;
+  h(`<div class="card"><div class="eyebrow">${s.type==="baseline"?"Başlangıç testi tamamlandı":"Bugünkü antrenman tamamlandı"}</div>
+      <h2>Hafıza endeksin: ${now}${before!==null&&now!==before?` <span style="font-size:1rem;color:var(--${now>before?"good":"bad"})">(${now>before?"+":""}${now-before})</span>`:""}</h2>
+      <p>${s.type==="baseline"?"Bu senin başlangıç çizgin. Zorluk seviyeleri sonuçlarına göre ayarlandı.":`Bu seansın ortalaması ${s.composite}. Endeks, her alandaki en son sonucunun ortalamasıdır; kısa seanslar onu yanıltıcı biçimde düşürmez.`}</p>
+      ${s.night?`<p class="strat">Bu seans gece yapıldı. Yorgunken alınan puanlar gerçek seviyeni tam yansıtmayabilir.</p>`:""}</div>
+    <div class="card">${lines}</div>
+    ${due?`<button id="crev" class="btn" type="button">İsim defterini tekrar et (${due})</button>`:""}
+    <button id="home" class="btn ${due?"ghost":""}" type="button">Ana sayfaya dön</button>`);
+  $("#home").addEventListener("click",renderHome);
+  const cr=$("#crev");if(cr)cr.addEventListener("click",reviewCards);
+}
+
+/* ---------- Ders kartları: kendini test etme + aralıklı tekrar ---------- */
+const BOX_DAYS=[0,1,3,7,14,30,60];
+let cards=[];
+const LSC="hafiza-kartlar-v1";
+function cardsLsLoad(){try{cards=JSON.parse(localStorage.getItem(LSC)||"[]");}catch(e){cards=[];}}
+function cardsLsSave(){try{localStorage.setItem(LSC,JSON.stringify(cards));}catch(e){setSync("Kaydedilemedi: cihazda yer kalmamış olabilir");}}
+let dbq=Promise.resolve();
+function dbWrite(fn){dbq=dbq.then(()=>db?withTimeout(fn(),15000):null).catch(()=>setSync("Buluta kaydedilemedi; bu tarayıcıda duruyor"));return dbq;}
+function saveCard(c){c.upd=Date.now();cardsLsSave();dbWrite(()=>db.collection("cards").doc(c.id).set(JSON.parse(JSON.stringify(c))));}
+function removeCard(id){cards=cards.filter(c=>c.id!==id);cardsLsSave();dbWrite(()=>db.collection("cards").doc(id).delete());}
+function dueCards(){const t=today();return cards.filter(c=>c.due<=t);}
+function esc(x){return String(x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);}
+function decks(){return [...new Set(cards.map(c=>c.deck).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"tr"));}
+function newCard(q,a,deck){const c={id:Date.now().toString(36)+rnd(1e9).toString(36),q,a,deck:deck||"Genel",box:0,due:today(),created:Date.now(),reviews:0,lapses:0};cards.push(c);saveCard(c);return c;}
+function fmtDay(d){return d.slice(8,10)+"."+d.slice(5,7);}
+
+function renderAddCards(msg){
+  h(`<div class="card"><div class="eyebrow">İsim defteri</div><h2>Kişi ekle</h2>
+    <p>Yeni tanıştığın ya da adını sık unuttuğun birini ekle. Uygulama sana "Bu kim?" diye soracak; adı hatırlamaya çalışacaksın.</p>
+    <form id="cf" style="display:flex;flex-direction:column;gap:8px">
+      <label class="lbl" for="ca">Adı</label><input id="ca" class="fld" type="text" autocomplete="off" autocapitalize="words" placeholder="ör. Selin">
+      <label class="lbl" for="cq">Onu nereden tanıyorsun, nasıl biri?</label><textarea id="cq" class="fld" rows="2" placeholder="ör. Spor salonundaki eğitmen, kıvırcık saçlı, hep mavi forma giyiyor"></textarea>
+      <label class="lbl" for="ch">Çağrışım (isteğe bağlı)</label><input id="ch" class="fld" type="text" autocomplete="off" placeholder="ör. Selin = sel gibi enerjik; kuzenim Selin'e benziyor">
+      <label class="lbl" for="cdeck">Grup</label>
+      <input id="cdeck" class="fld" type="text" list="decklist" autocomplete="off" value="${esc(state.lastDeck||"")}" placeholder="ör. İş, Aile, Spor salonu">
+      <datalist id="decklist">${decks().map(d=>`<option value="${esc(d)}"></option>`).join("")}</datalist>
+      <button class="btn" type="submit">Kaydet ve yenisini ekle</button>
+    </form>
+    <div id="cmsg" class="note" style="margin-top:8px">${msg||"&nbsp;"}</div></div>
+  <div class="card"><h3>Toplu ekle</h3><p>Her satıra bir kişi: <b>ad | nereden tanıyorsun</b>. Grup olarak yukarıdaki alan kullanılır.</p>
+    <label class="lbl" for="bulk">Kişiler</label>
+    <textarea id="bulk" class="fld" rows="6" placeholder="Murat | Kat komşusu, 3. kat, golden köpeği var&#10;Ebru | İşte muhasebeden, gözlüklü"></textarea>
+    <div style="height:10px"></div><button id="bulkb" class="btn ghost" type="button">Hepsini ekle</button></div>
+  <button id="home" class="btn ghost" type="button">Ana sayfaya dön</button>`);
+  const deckVal=()=>{const d=$("#cdeck").value.trim()||"Genel";state.lastDeck=d;lsSave();return d;};
+  $("#cf").addEventListener("submit",e=>{e.preventDefault();
+    const a=$("#ca").value.trim(),q=$("#cq").value.trim(),hk=$("#ch").value.trim();
+    if(!q||!a){$("#cmsg").textContent="Adı ve onu nereden tanıdığını yaz.";return;}
+    const d=deckVal();const c=newCard(q,a,d);if(hk){c.hook=hk;saveCard(c);}
+    $("#ca").value="";$("#cq").value="";$("#ch").value="";$("#ca").focus();
+    $("#cmsg").textContent=`${a} kaydedildi. Bugünkü tekrarda sorulacak.`;});
+  $("#bulkb").addEventListener("click",()=>{
+    const d=deckVal();let n=0,bad=0;
+    for(const line of $("#bulk").value.split("\n")){if(!line.trim())continue;const i=line.indexOf("|");
+      if(i<1){bad++;continue;}const a=line.slice(0,i).trim(),q=line.slice(i+1).trim();if(!q||!a){bad++;continue;}newCard(q,a,d);n++;}
+    renderAddCards(`${n} kişi eklendi${bad?`, ${bad} satır atlandı ("|" işareti eksik)`:""}.`);});
+  $("#home").addEventListener("click",renderHome);
+}
+
+function renderManage(){
+  const ds=decks();
+  const body=ds.map(d=>{const list=cards.filter(c=>c.deck===d).sort((a,b)=>a.due.localeCompare(b.due));
+    return `<div class="card"><h3>${esc(d)} <span class="note">· ${list.length} kişi</span></h3>${list.map(c=>`<div class="crow"><div><b>${esc(c.a)}</b><div class="note">${esc(c.q)}${c.hook?` · ${esc(c.hook)}`:""}</div>
+      <div class="note">Seviye ${c.box}/6 · sonraki tekrar ${c.due<=today()?"bugün":fmtDay(c.due)}${c.lapses?` · ${c.lapses} kez unutuldu`:""}</div></div>
+      <button class="del" type="button" data-id="${c.id}">Sil</button></div>`).join("")}</div>`;}).join("");
+  h(`<div class="card"><div class="eyebrow">İsim defteri</div><h2>Kişilerim</h2><p>Seviye, adı kaç kez üst üste hatırladığını gösterir. Bildikçe tekrar aralığı uzar: 1, 3, 7, 14, 30, 60 gün.</p>
+    <div class="row"><button id="cadd" class="btn" type="button">Kişi ekle</button><button id="home" class="btn ghost" type="button">Ana sayfa</button></div></div>${body}`);
+  $("#cadd").addEventListener("click",()=>renderAddCards());
+  $("#home").addEventListener("click",renderHome);
+  app.querySelectorAll(".del").forEach(b=>b.addEventListener("click",()=>{
+    if(!b.classList.contains("armed")){b.classList.add("armed");b.textContent="Emin misin?";setTimeout(()=>{if(b.isConnected){b.classList.remove("armed");b.textContent="Sil";}},3000);return;}
+    removeCard(b.dataset.id);renderManage();}));
+}
+
+async function reviewCards(){
+  runId++; inSession=true; quitBtn.style.display="block";
+  const queue=shuffle(dueCards()); const total=queue.length; const seen=new Set(); let firstOk=0;
+  try{
+    while(queue.length){
+      const c=queue.shift(); const again=seen.has(c.id);
+      h(`<div class="card stage"><div class="small">${esc(c.deck)} · ${seen.size+(again?0:1)}/${total}${again?" · tekrar soruluyor":""}</div>
+        <div class="small">Bu kim?</div><div class="cq">${esc(c.q)}</div>
+        <label for="ans" class="lbl" style="align-self:flex-start">Adı (yazmak isteğe bağlı, ama önce mutlaka hatırlamayı dene)</label>
+        <textarea id="ans" class="fld" rows="2"></textarea>
+        <button id="show" class="btn" type="button">Adı göster</button></div>`);
+      await click("#show");
+      const typed=$("#ans").value.trim();
+      h(`<div class="card stage"><div class="small">${esc(c.deck)}</div><div class="cq">${esc(c.q)}</div>
+        <div class="ca" style="font-family:var(--display);font-weight:700;font-size:1.6rem;text-align:center">${esc(c.a)}</div>${c.hook?`<div class="strat" style="width:100%">Çağrışım: ${esc(c.hook)}</div>`:""}${typed?`<div class="note">Senin cevabın: ${esc(typed)}${nameMatch(typed,c.a)?" ✓":""}</div>`:""}
+        <div class="small">Dürüst ol: kartın ne zaman tekrar geleceğini bu seçim belirler.</div>
+        <div class="grade"><button type="button" data-g="0" class="g0">Bilemedim</button><button type="button" data-g="1" class="g1">Zorlandım</button><button type="button" data-g="2" class="g2">Bildim</button></div></div>`);
+      const g=+(await new Promise(r=>app.querySelectorAll(".grade button").forEach(b=>b.addEventListener("click",()=>r(b.dataset.g),{once:true}))));
+      if(!again){
+        seen.add(c.id); c.reviews=(c.reviews||0)+1;
+        if(g===2){c.box=Math.min(6,(c.box||0)+1);c.due=dayShift(today(),BOX_DAYS[c.box]);firstOk++;}
+        else if(g===1){c.box=Math.max(1,c.box||0);c.due=dayShift(today(),Math.max(1,Math.round(BOX_DAYS[c.box]/2)));}
+        else {c.box=1;c.lapses=(c.lapses||0)+1;c.due=dayShift(today(),1);}
+        saveCard(c);
+      }
+      if(g===0) queue.splice(Math.min(queue.length,3),0,c); // bilemediğin kartı birkaç kart sonra yeniden sor
+    }
+  }catch(e){if(e===ABORT)return;throw e;}
+  inSession=false;quitBtn.style.display="none";
+  const next=cards.map(c=>c.due).filter(d=>d>today()).sort()[0];
+  h(`<div class="card"><div class="eyebrow">Tekrar tamamlandı</div><h2>${total} kişinin ${firstOk} tanesinin adını ilk denemede hatırladın</h2>
+    <p>Hatırlayamadıklarını oturum içinde doğru hatırlayana kadar tekrar sordum. Hepsi yarın yeniden gelecek. ${next?`Sıradaki tekrar günü: ${fmtDay(next)}.`:""}</p>
+    <button id="home" class="btn" type="button">Ana sayfaya dön</button></div>`);
+  $("#home").addEventListener("click",renderHome);
+}
+
+/* ---------- Ana sayfa ---------- */
+function streak(){
+  const days=new Set(sessions.map(s=>dayOf(s.ts)));let d=today();if(!days.has(d))d=dayShift(d,-1);let n=0;
+  while(days.has(d)){n++;d=dayShift(d,-1);}return n;
+}
+function chart(){
+  const all=indexSeries();const off=Math.max(0,sessions.length-30);const pts=sessions.slice(off);const iv=all.slice(off);
+  if(pts.length<2)return `<p class="note">Grafik ikinci seanstan sonra görünür.</p>`;
+  const W=520,H=180,pl=30,pr=10,pt=12,pb=24,iw=W-pl-pr,ih=H-pt-pb;
+  const x=i=>pl+i*iw/(pts.length-1), y=v=>pt+ih-v/100*ih;
+  const line=iv.map((v,i)=>`${x(i)},${y(v)}`).join(" ");
+  const area=`${x(0)},${y(0)} ${line} ${x(pts.length-1)},${y(0)}`;
+  const grid=[0,25,50,75,100].map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${y(v)+4}" text-anchor="end">${v}</text>`).join("");
+  const dots=pts.map((s,i)=>{const col=s.type==="baseline"?"var(--mark)":"var(--accent)";
+    return `<circle cx="${x(i)}" cy="${y(iv[i])}" r="${i===pts.length-1?5:3.5}" fill="${s.night?"var(--surface)":col}" stroke="${col}" stroke-width="2"/>`;}).join("");
+  const f=s=>fmtDay(dayOf(s.ts));
+  const labels=`<text x="${x(0)}" y="${H-6}" text-anchor="start">${f(pts[0])}</text><text x="${x(pts.length-1)}" y="${H-6}" text-anchor="end">${f(pts[pts.length-1])}</text><text x="${x(pts.length-1)}" y="${y(iv[iv.length-1])-10}" text-anchor="end" style="fill:var(--ink);font-weight:700">${iv[iv.length-1]}</text>`;
+  return `<div class="chartbox"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Hafıza endeksi gelişimi">${grid}
+    <polygon points="${area}" fill="var(--accent)" opacity=".12"/><polyline points="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${dots}${labels}</svg></div>
+    <div class="note">Sarı: başlangıç testi · Mavi: günlük antrenman · İçi boş: gece 00:00-05:00 arası yapılan seans</div>`;
+}
+function insight(){
+  const iv=indexSeries();if(iv.length<2)return "";
+  const nights=sessions.filter(s=>s.night).length;
+  return `<p style="margin:10px 0 0">Başlangıçtan bu yana endeksin <b>${iv[0]} → ${iv[iv.length-1]}</b> (${iv[iv.length-1]-iv[0]>=0?"+":""}${iv[iv.length-1]-iv[0]}).
+    ${nights?` ${sessions.length} seansının ${nights} tanesi gece yarısından sonra yapıldı.`:""}</p>`;
+}
+function table(){
+  const base=sessions.find(s=>s.type==="baseline");const last=lastScores();
+  const rows=TABLE_ORDER.filter(k=>last[k]).map(k=>{
+    const b=(base&&base.results[k])||sessions.find(s=>s.results[k]).results[k];const best=Math.max(...sessions.filter(s=>s.results[k]).map(s=>s.results[k].norm));
+    const d=b?last[k].norm-b.norm:null;
+    return `<tr><td>${EX[k].name}<div class="note">${last[k].label}</div></td><td>${b?b.norm:"–"}</td><td>${last[k].norm}</td><td class="${d>0?"up":d<0?"down":""}">${d===null?"–":(d>0?"+":"")+d}</td><td>${best}</td></tr>`;}).join("");
+  return `<table><thead><tr><th>Alan</th><th>Başl.</th><th>Son</th><th>Fark</th><th>En iyi</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="note" style="margin:8px 0 0">100 puan ileri seviye hedefidir: 10 rakam, 16 kare, 30 kelime, 24 çift, 16 isim, 5-geride tam isabet. Yeni alanlarda ilk ölçüm başlangıç sayılır.</p>`;
+}
+function cardsCard(){
+  const due=dueCards().length;
+  return `<div class="card"><div class="eyebrow">Gerçek insanlar · aralıklı tekrar</div><h2>İsim defteri</h2>
+    <p>${cards.length?(due?`Bugün <b>${due}</b> kişinin adı soruluyor. Defterinde ${cards.length} kişi var.`:`Bugün sorulacak isim yok. Defterinde ${cards.length} kişi var.`)
+      :"Yeni tanıştığın ya da adını unuttuğun kişileri ekle. Uygulama adlarını unutmak üzereyken sorar: aynı gün, sonra 1, 3, 7, 14, 30 gün arayla."}</p>
+    <div class="row">${due?`<button id="crev" class="btn" type="button">İsimleri tekrar et</button>`:""}
+      <button id="cadd" class="btn ${due?"ghost":""}" type="button">Kişi ekle</button>
+      ${cards.length?`<button id="cman" class="btn ghost" type="button">Kişilerim</button>`:""}</div></div>`;
+}
+function scienceCard(){
+  return `<div class="card"><h3>Bu uygulama neye dayanıyor?</h3><ul class="list sci">
+    <li><b>İsimler herkes için zordur.</b> Aynı yüz için aynı kelime, meslek olarak verildiğinde soyadı olarak verildiğinden çok daha iyi hatırlanır, çünkü isim bildiğin hiçbir şeye bağlanmaz ("Fırıncı paradoksu", <a href="https://ans-names.pitt.edu/ans/article/download/1588/1587/3178">McWeeny ve ark., 1987</a>). Çözüm, ismi bir anlama ya da görüntüye bağlamak.</li>
+    <li><b>Yeni bir ismi aralıklı olarak hatırlamaya çalışmak işe yarar.</b> İsim öğrenme deneylerinde, adı hemen sonra ve giderek uzayan aralıklarla hatırlamaya çalışmak en iyi sonuçlardan birini verdi (<a href="https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2016/07/Landauer.Bjork_.1978.pdf">Landauer ve Bjork, 1978</a>). İsim defteri bu yüzden var.</li>
+    <li><b>Yapılacak işleri hatırlamak bir planlama becerisidir.</b> "Eğer X olursa Y yapacağım" biçiminde kurulan planlar, 94 testi kapsayan bir meta-analizde hedefe ulaşmayı orta-büyük düzeyde artırdı (<a href="https://www.socmot.uni-konstanz.de/publications/implementation-intentions-and-goal-achievement-meta-analysis-effects-and-processes">Gollwitzer ve Sheeran, 2006</a>). Niyet görevi bunu çalıştırır.</li>
+    <li><b>Egzersizler çalıştığın görevi geliştirir.</b> Çalışma belleği antrenmanının uzak becerilere güvenilir bir etkisi bulunamadı (<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4968033">Melby-Lervåg ve ark., 2016</a>). Bu yüzden asıl ilerlemeyi haftalık kontrolle, günlük hayatında ölçüyoruz.</li>
+    <li><b>Uyku kodlamanın ön koşulu.</b> Tek bir uykusuz gece, beynin yeni anıları kaydetme etkinliğini düşürdü (<a href="https://pubmed.ncbi.nlm.nih.gov/17293859/">Yoo ve ark., 2007</a>).</li>
+  </ul></div>`;
+}
+function renderHome(){
+  if(inSession)return;
+  const tip=TIPS[Math.floor(Date.now()/864e5)%TIPS.length];
+  const doneToday=sessions.some(s=>dayOf(s.ts)===today());
+  const last14=[...Array(14).keys()].reverse().map(i=>dayShift(today(),-i));const days=new Set(sessions.map(s=>dayOf(s.ts)));
+  const iv=indexSeries();
+  const nowD=new Date();const isNight=nowD.getHours()<DAY_START_HOUR;
+  let top;
+  if(!state.baselineDone){
+    top=`<div class="card"><div class="eyebrow">Adım 1</div><h2>Başlangıç testi</h2>
+      <p>Hafızanın 7 farklı yönünü ölçen yaklaşık 20 dakikalık bir test. Sessiz bir yerde, telefonu dik tutarak yap. Not almak yok; amaç şu anki seviyeni dürüstçe görmek.</p>
+      <ol class="list"><li>Kelime listesi (sözel hafıza)</li><li>Sayı dizisi (kısa süreli hafıza)</li><li>Görsel ızgara (görsel-mekânsal)</li><li>Kelime çiftleri (ilişkilendirme)</li><li>Ters sayı dizisi ve N-geri (çalışma belleği)</li><li>Gecikmeli hatırlama (uzun süreli hafıza)</li></ol>
+      <div style="height:12px"></div><button id="base" class="btn" type="button">Teste başla</button></div>`;
+  }else{
+    top=`${isNight?`<div class="card tip"><div class="eyebrow">Saat ${nowD.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</div><h3>Gece seansı</h3><p style="margin:0">Uykusuz geçen saatler beynin yeni bilgiyi kaydetmesini zorlaştırır ve öğrendiklerin asıl uykuda pekişir. Şimdi yapacaksan kısa seansı seç ya da sadece isim defterini tekrar et. En büyük etkiyi muhtemelen uyku saatini öne çekmek yapar.</p></div>`:""}
+      <div class="card"><div class="eyebrow">${doneToday?"Bugün tamamlandı, istersen bir tur daha":"Bugünkü antrenman"}</div><h2>Bugün ne kadar vaktin var?</h2>
+      <p>Seçtiğin süreye göre en zayıf alanlarına öncelik veren bir seans hazırlanır.</p>
+      <div class="dur"><button type="button" data-d="kisa"><b>~5 dk</b><span>2 egzersiz</span></button>
+      <button type="button" data-d="orta"><b>~12 dk</b><span>4 egzersiz + tekrar</span></button>
+      <button type="button" data-d="uzun"><b>~20 dk</b><span>Tam set</span></button></div></div>
+      ${cardsCard()}${checkinCard()}`;
+  }
+  const base=sessions.find(x=>x.type==="baseline");
+  if(base&&base.results.nback&&!state.nbackRetaken){
+    top+=`<div class="card"><h3>N-geri testini yeniden yap</h3><p>İlk seferde nasıl oynandığı net değildiyse, önce alıştırma yapıp yeniden ölç. Yeni sonuç başlangıç puanının yerine geçer. Bu seçenek bir kez kullanılabilir.</p><button id="rnb" class="btn ghost" type="button">N-geri testini yeniden yap</button></div>`;
+  }
+  h(`${top}
+    <div class="card"><div class="stats">
+      <div class="stat"><b>${streak()}</b><span>günlük seri</span></div>
+      <div class="stat"><b>${iv.length?iv[iv.length-1]:"–"}</b><span>hafıza endeksi</span></div>
+      <div class="stat"><b>${sessions.length}</b><span>seans</span></div></div>
+      <div style="height:12px"></div><div class="days" aria-label="Son 14 gün">${last14.map(d=>`<div class="day ${days.has(d)?"done":""} ${d===today()?"today":""}" title="${d}"></div>`).join("")}</div>
+      <div class="note" style="margin-top:6px">Son 14 gün · dolu kareler çalıştığın günler</div></div>
+    <div class="card tip"><div class="eyebrow">Günün hafıza ipucu</div><h3>${tip[0]}</h3><p style="margin:0">${tip[1]}</p></div>
+    ${sessions.length?`<div class="card"><h3>Gelişim</h3>${chart()}${insight()}</div><div class="card"><h3>Alanlara göre (0-100)</h3>${table()}</div>`:""}
+    ${scienceCard()}`);
+  const rn=$("#rnb");if(rn)rn.addEventListener("click",retakeNback);
+  const b=$("#base");if(b)b.addEventListener("click",()=>runSession("baseline","uzun"));
+  app.querySelectorAll(".dur button").forEach(x=>x.addEventListener("click",()=>runSession("daily",x.dataset.d)));
+  const cr=$("#crev");if(cr)cr.addEventListener("click",reviewCards);
+  const ca=$("#cadd");if(ca)ca.addEventListener("click",()=>renderAddCards());
+  const cm=$("#cman");if(cm)cm.addEventListener("click",renderManage);
+  const ck=$("#chk");if(ck)ck.addEventListener("click",renderCheckin);
+}
+window.addEventListener("unhandledrejection",e=>{if(e.reason===ABORT)return;showError(e.reason);});
+window.addEventListener("error",e=>showError(e.error||e.message));
+function showError(err){
+  inSession=false;quitBtn.style.display="none";try{pmFinish();}catch(e){}
+  h(`<div class="card"><h2>Bir şeyler ters gitti</h2><p>Bu ekranda bir hata oluştu. Kaydedilmiş ilerlemen yerinde. Ana sayfaya dönüp devam edebilirsin.</p>
+    <p class="note">${String(err&&err.message||err).replace(/[<>&]/g,"")}</p><button id="home" class="btn" type="button">Ana sayfaya dön</button></div>`);
+  const b=$("#home");if(b)b.addEventListener("click",renderHome);
+}
+initStore();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
+</script>
+</body>
+</html>
