@@ -13,7 +13,8 @@
 </head>
 <body>
 <div class="wrap">
-  <header class="top"><a href="index.html" class="back">‹ Ana sayfa</a><h1>Haftalık gözden geçirme</h1><p class="muted" id="sub"></p></header>
+  <header class="top"><a href="index.html" class="back">‹ Ana sayfa</a></header>
+  <div class="px tile wide t-hafta hb"><span data-px="star"></span><h1>Haftalık gözden geçirme</h1><small id="sub"></small></div>
   <main id="app"></main>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -21,6 +22,7 @@
 <script src="proje-mantik.js"></script>
 <script src="oyun-mantik.js"></script>
 <script src="haftalik-mantik.js"></script>
+<script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
 const STEPS = ['Bu hafta ne oldu?', 'Ne iyi gitti?', 'Ne takıldı?', 'Projeler', 'Haftaya ne var?'];
@@ -46,47 +48,47 @@ function workLine(p) {
 // ---------- Adımlar ----------
 function stepSummary(s, S) {
   const areas = Object.entries(s.byArea).sort((a, b) => b[1] - a[1]);
-  return `<div class="card stats"><div class="stat"><b>${s.done}</b><span>iş bitti</span></div>
-      <div class="stat"><b>${s.coins}</b><span>jeton</span></div>
-      <div class="stat"><b>${s.full}</b><span>tam gün</span></div></div>
-    <div class="card">
-      <h3>Alanlar</h3>${areas.length ? areas.map(([a, c]) => `<div class="logl"><span>${esc(HM.areaPath(S, a))}</span><b>${c}</b></div>`).join('') : '<p class="muted">Bu hafta bitirilen iş yok.</p>'}
-      <h3>Odak ve hafıza</h3><p>${s.odak ? n(s.odak, 'odak bloğu') : 'Odak bloğu yok'} · ${s.hafiza ? n(s.hafiza, 'hafıza egzersizi') : 'hafıza egzersizi yok'}</p>
-      <h3>Projeler</h3>${s.proj.length ? s.proj.map(p => `<div class="logl"><span>${esc(p.name)}</span><small class="muted">${workLine(p)}</small></div>`).join('') : '<p class="muted">Bu hafta projelerde kayıtlı ilerleme yok.</p>'}
+  return `<div class="card px stats"><div class="stat">${PX('target', 22)}<b>${s.done}</b><span>iş bitti</span></div>
+      <div class="stat">${PX('coin', 22)}<b>${s.coins}</b><span>jeton</span></div>
+      <div class="stat">${PX('flame', 22)}<b>${s.full}</b><span>tam gün</span></div></div>
+    <div class="card px">
+      <h3>${PX('house', 18)} Alanlar</h3>${areas.length ? areas.map(([a, c]) => `<div class="logl"><span>${esc(HM.areaPath(S, a))}</span><b>${c}</b></div>`).join('') : '<p class="muted">Bu hafta bitirilen iş yok.</p>'}
+      <h3>${PX('candle', 18)} Odak ve ${PX('book', 18)} hafıza</h3><p>${s.odak ? n(s.odak, 'odak bloğu') : 'Odak bloğu yok'} · ${s.hafiza ? n(s.hafiza, 'hafıza egzersizi') : 'hafıza egzersizi yok'}</p>
+      <h3>${PX('yarn', 18)} Projeler</h3>${s.proj.length ? s.proj.map(p => `<div class="logl"><span>${esc(p.name)}</span><small class="muted">${workLine(p)}</small></div>`).join('') : '<p class="muted">Bu hafta projelerde kayıtlı ilerleme yok.</p>'}
       <p class="muted">Şu anki seri: ${HM.streak(S.full, today)} gün</p>
     </div>`;
 }
-const stepGood = () => `<div class="card"><label class="lbl">Bu hafta neler iyi gitti? Neyle gurur duyuyorsun?
+const stepGood = () => `<div class="card px"><label class="lbl">Bu hafta neler iyi gitti? Neyle gurur duyuyorsun?
   <textarea data-d="good" rows="5" maxlength="3000" placeholder="İstersen boş bırakabilirsin">${esc(D.good)}</textarea></label></div>`;
 function stepStuck(s) {
-  return `<div class="card"><h3>Geciken işler</h3>${s.late.length ? s.late.map(t => `<div class="task"><div class="tt"><div>${esc(t.title)}</div><small class="late">${esc(HM.dueLabel(t.due, today))}</small></div>
+  return `<div class="card px"><h3>Geciken işler</h3>${s.late.length ? s.late.map(t => `<div class="task"><div class="tt"><div>${esc(t.title)}</div><small class="late">${esc(HM.dueLabel(t.due, today))}</small></div>
       <button type="button" class="sm" data-late="${t.id}" data-to="0">Bugün</button><button type="button" class="sm" data-late="${t.id}" data-to="1">Yarın</button>
-      <button type="button" class="x" data-dellate="${t.id}" aria-label="Sil: ${esc(t.title)}">×</button></div>`).join('') : '<p class="muted">Geciken iş yok. 👏</p>'}
+      <button type="button" class="x" data-dellate="${t.id}" aria-label="Sil: ${esc(t.title)}">×</button></div>`).join('') : `<p class="muted">Geciken iş yok. ${PX('star', 16)}</p>`}
     <h3>En çok aksayan günlük hedefler</h3>${s.weak.length ? s.weak.map(x => `<div class="logl"><span>${esc(x.title)}</span><small class="muted">${x.n} / ${x.of} gün</small></div>`).join('') : '<p class="muted">Günlük hedeflerin hiç aksamamış.</p>'}
     <label class="lbl">Seni ne zorladı? Neyi değiştirmek istersin?<textarea data-d="stuck" rows="4" maxlength="3000">${esc(D.stuck)}</textarea></label></div>`;
 }
 function stepProjects(s) {
   const P = PM.load().projects.filter(p => p.status === 'devam');
-  if (!P.length) return '<div class="card"><p class="muted">Devam eden proje yok.</p></div>';
+  if (!P.length) return '<div class="card px"><p class="muted">Devam eden proje yok.</p></div>';
   return P.map(p => {
     const w = s.proj.find(x => x.id === p.id);
-    return `<div class="card"><div class="ah"><h2>${esc(p.name)}</h2><span class="pill">${w ? workLine(w) : 'bu hafta çalışılmadı'}</span></div>
+    return `<div class="card px"><div class="ah"><h2>${PX('yarn', 20)} ${esc(p.name)}</h2><span class="pill">${w ? workLine(w) : 'bu hafta çalışılmadı'}</span></div>
       <label class="lbl">Nerede kaldım<textarea data-pn="${p.id}" rows="2" maxlength="5000">${esc(p.note)}</textarea></label>
       <button type="button" class="sm" data-pdone="${p.id}">Bitti olarak işaretle</button></div>`;
   }).join('');
 }
-const stepPrios = () => `<div class="card"><p class="muted">Haftaya en önemli 3 şey. Hedefler'e, ${HM.dm(HG.prioDue(W))} pazar tarihli iş olarak eklenir; bitirince jeton kazanırsın.</p>
+const stepPrios = () => `<div class="card px"><p class="muted">Haftaya en önemli 3 şey. Hedefler'e, ${HM.dm(HG.prioDue(W))} pazar tarihli iş olarak eklenir; bitirince jeton kazanırsın.</p>
   ${D.prios.map((p, i) => `<input type="text" data-prio="${i}" maxlength="120" autocomplete="off" value="${esc(p)}" placeholder="${i + 1}. öncelik" aria-label="${i + 1}. öncelik" style="margin:6px 0">`).join('')}</div>`;
 
 function renderDone(r) {
   $('#sub').textContent = `${HM.dm(W)} – ${HM.dm(HG.weekEnd(W))} haftası`;
-  $('#app').innerHTML = `<div class="card"><h2>Bu haftanın gözden geçirmesi tamam 🎉</h2>
+  $('#app').innerHTML = `<div class="card px"><h2>${PX('star', 22)} Bu haftanın gözden geçirmesi tamam</h2>
       <p class="muted">Bir sonraki hatırlatma pazar günü.</p>${r.prios.length ? `<h3>Haftaya öncelikler</h3>${r.prios.map(p => `<p>• ${esc(p)}</p>`).join('')}` : ''}</div>` + pastHtml();
 }
 function pastHtml() {
   const past = R.reviews.slice().sort((a, b) => b.w.localeCompare(a.w));
   if (!past.length) return '';
-  return `<div class="card"><h3>Geçmiş haftalar</h3>${past.map(r => `<details><summary><span>${HM.dm(r.w)} – ${HM.dm(HG.weekEnd(r.w))}</span><small>${r.sum.done} iş · ${r.sum.coins} jeton</small></summary>
+  return `<div class="card px"><h3>Geçmiş haftalar</h3>${past.map(r => `<details><summary><span>${HM.dm(r.w)} – ${HM.dm(HG.weekEnd(r.w))}</span><small>${r.sum.done} iş · ${r.sum.coins} jeton</small></summary>
       <p class="muted">${r.sum.full} tam gün · ${r.sum.odak} odak bloğu · ${r.sum.hafiza} hafıza egzersizi</p>
       ${r.sum.proj.length ? `<p class="muted">${r.sum.proj.map(p => esc(p.name) + ': ' + workLine(p)).join(' · ')}</p>` : ''}
       ${r.good ? `<p><b>İyi giden:</b> ${esc(r.good)}</p>` : ''}${r.stuck ? `<p><b>Takılan:</b> ${esc(r.stuck)}</p>` : ''}
@@ -100,7 +102,7 @@ function render() {
   $('#sub').textContent = `${HM.dm(W)} – ${HM.dm(s.to)} haftası · Adım ${D.step + 1} / ${STEPS.length}`;
   const body = [() => stepSummary(s, S), stepGood, () => stepStuck(s), () => stepProjects(s), stepPrios][D.step]();
   const last = D.step === STEPS.length - 1;
-  $('#app').innerHTML = `<div class="meter" style="margin:4px 0 12px"><div style="width:${(D.step + 1) / STEPS.length * 100}%"></div></div>
+  $('#app').innerHTML = `<div class="steps" aria-hidden="true">${STEPS.map((_, i) => `<i class="${i <= D.step ? 'on' : ''}"></i>`).join('')}</div>
     <h2>${STEPS[D.step]}</h2>${body}
     <div class="row cnt"><button type="button" data-go="-1" ${D.step ? '' : 'disabled'}>Geri</button>
       <button type="button" class="primary" data-go="${last ? 'end' : 1}">${last ? 'Bitir' : 'İleri'}</button></div>` + pastHtml();
@@ -151,6 +153,7 @@ document.addEventListener('input', e => {
   }
 });
 
+document.querySelectorAll('[data-px]').forEach(el => { el.innerHTML = PX(el.dataset.px, 28); });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
