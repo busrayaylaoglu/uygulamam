@@ -53,6 +53,8 @@
     if (r.done.includes(cid)) { r.done = r.done.filter(c => c !== cid); r.na.push(cid); return -1; }
     r.done.push(cid); return 1;
   }
+  // Sayaçta her sıra üç adım: başladım → ilmek kontrolü → bitti. Sıra ancak üçüncü dokunuşta ilerler.
+  const rowStep = k => (k.step = ((k.step || 0) + 1) % 3) === 0;
   const rowDone = (b, r) => b.cols.every(c => r.done.includes(c.id) || (r.na || []).includes(c.id));
 
   // Yapıştırılan amigurumi tarifini turlara böler: her satır bir tur. Satır başında "4-8" gibi aralık varsa
@@ -116,7 +118,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowDone, parseRounds, adetSum, move, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, adetSum, move, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -90,6 +90,10 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .big small{color:var(--muted)}
 .rules{background:var(--soft);border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.7}
 .cnt{margin-top:10px}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:8px 0 0;font-size:.85rem}
+.steps li{flex:1;text-align:center;padding:6px 4px;border-radius:8px;background:var(--soft);color:var(--muted)}
+.steps li.ok{color:var(--ink)}
+.steps li.cur{background:var(--acc);color:var(--acc-ink);font-weight:700}
 .cnt button{flex:1;padding:14px}
 .cnt .primary{flex:3;font-size:1.1rem}
 .tw{overflow-x:auto}

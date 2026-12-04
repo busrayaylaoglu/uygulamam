@@ -101,6 +101,14 @@ function renderList() {
 }
 
 // ---------- Bloklar ----------
+// Sıra/tur sayacının üç adımlı düğmesi; geri düğmesi önce adımı, adım yoksa sırayı geri alır.
+const stepBar = (b, unit, back, fwd, n, can) => {
+  const st = b.step || 0, T = [(unit === 'tur' ? 'Tura' : 'Sıraya') + ' başladım', 'İlmek kontrolü', unit[0].toLocaleUpperCase('tr') + unit.slice(1) + ' bitti'];
+  const btn = [T[0], 'İlmekler doğru' + (n ? ' (' + n + ')' : ''), '+1 ' + unit + ' bitti'][st];
+  return `<ol class="steps">${T.map((t, i) => `<li class="${i < st ? 'ok' : i === st ? 'cur' : ''}">${i < st ? '✓ ' : ''}${t}</li>`).join('')}</ol>
+      <div class="row cnt"><button type="button" data-act="${back}" data-b="${b.id}" ${st || b.row > 1 ? '' : 'disabled'} aria-label="${st ? 'Adımı geri al' : 'Bir ' + unit + ' geri'}">${st ? '↶' : '−1'}</button>
+      <button type="button" class="primary" data-act="${fwd}" data-b="${b.id}" ${can ? '' : 'disabled'}>${btn}</button></div>`;
+};
 const BODY = {
   adet: b => {
     if (!b.items.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. 15 cm kare, 12 adet).</p>';
@@ -133,8 +141,7 @@ const BODY = {
     if (I.after) L.push(`Bu sıra bitince: ${I.after} ilmek`);
     return `<div class="big">Sıra <b>${b.row}</b> <small>/ ${I.last}</small>${I.kind ? ` <span class="face ${I.kind === 'DÜZ' ? 'duz' : 'ters'}">${I.kind}</span>` : ''}</div><p class="muted">${head}</p>
       ${L.length ? `<div class="rules">${L.join('<br>')}</div>` : ''}
-      <div class="row cnt"><button type="button" data-act="dec" data-b="${b.id}" ${b.row > 1 ? '' : 'disabled'} aria-label="Bir sıra geri">−1</button>
-      <button type="button" class="primary" data-act="inc" data-b="${b.id}">+1 sıra bitti</button></div>`;
+      ${stepBar(b, 'sıra', 'dec', 'inc', I.after, true)}`;
   },
   tur: b => {
     if (!b.rounds.length) return '<p class="muted">Önce "Düzenle"den tarifi yapıştır: her satır bir tur.</p>';
@@ -147,8 +154,7 @@ const BODY = {
     }
     return `<div class="big">Tur <b>${Math.min(b.row, b.rounds.length)}</b> <small>/ ${b.rounds.length}</small></div>
       ${R ? `<div class="rules">${L.join('<br>')}</div>` : '<p class="muted">Parça bitti 🎉</p>'}
-      <div class="row cnt"><button type="button" data-act="tdec" data-b="${b.id}" ${b.row > 1 ? '' : 'disabled'} aria-label="Bir tur geri">−1</button>
-      <button type="button" class="primary" data-act="tinc" data-b="${b.id}" ${R ? '' : 'disabled'}>+1 tur bitti</button></div>`;
+      ${stepBar(b, 'tur', 'tdec', 'tinc', R && R.n, !!R)}`;
   },
   kart: b => b.fields.map(f => `<label class="lbl">${esc(f.name)}<input type="text" maxlength="300" value="${esc(f.v)}" data-f="kv" data-b="${b.id}" data-i="${f.id}"></label>`).join('')
     || '<p class="muted">Henüz alan yok. "Düzenle"den ekle (ör. Şiş no).</p>',
@@ -315,14 +321,15 @@ document.addEventListener('click', e => {
     case 'cell': if (it) { const n = PM.cellNext(it, d.c); if (n) log('adim', n); commit(); } break;
     case 'lchk': if (it) { it.done = !it.done; log('adim', it.done ? 1 : -1); commit(); } break;
     case 'inc': {
+      if (!PM.rowStep(k)) { commit(); break; }
       if (k.row < 5000) log('sira', 1);
       k.row = Math.min(5000, k.row + 1);
       const I = PM.rowInfo(k, k.row);
       commit(k.row > I.last ? 'Parça bitti 🎉' : I.inc ? `${k.row}. sıra: ${AE(I.by)} var` : I.sec && I.n === 1 ? `Yeni bölüm: ${I.sec.name}` : '');
       break;
     }
-    case 'dec': case 'tdec': if (k.row > 1) { k.row--; log('sira', -1); commit(); } break;
-    case 'tinc': if (k.row <= k.rounds.length) { k.row++; log('sira', 1); commit(k.row > k.rounds.length ? 'Parça bitti 🎉' : ''); } break;
+    case 'dec': case 'tdec': if (k.step) { k.step--; commit(); } else if (k.row > 1) { k.row--; log('sira', -1); commit(); } break;
+    case 'tinc': if (k.row <= k.rounds.length && PM.rowStep(k)) { k.row++; log('sira', 1); commit(k.row > k.rounds.length ? 'Parça bitti 🎉' : ''); } else commit(); break;
     case 'awake': S.awake = !S.awake; commit(S.awake ? 'Bu sayfa açıkken ekran kapanmayacak' : ''); break;
     case 'delx': confirmTap(btn, () => { list.splice(list.indexOf(it), 1); if (k.type === 'tur') k.row = Math.min(k.row, k.rounds.length + 1); commit('Silindi'); }); break;
     case 'fold': k.closed = !k.closed; commit(); break;
@@ -346,7 +353,7 @@ document.addEventListener('click', e => {
       // Alt öğelerin kimlikleri sadece blok içinde arandığı için kopyada aynı kalabilir; sadece ilerleme sıfırlanır.
       const c = JSON.parse(JSON.stringify(k));
       c.id = uid(); c.title = k.title + ' (kopya)';
-      if (c.type === 'sayac' || c.type === 'tur') c.row = 1;
+      if (c.type === 'sayac' || c.type === 'tur') { c.row = 1; c.step = 0; }
       if (c.type === 'notlar') c.notes = [];
       (c.fields || []).forEach(f => { f.v = ''; });
       (c.items || []).forEach(i => { i.done = c.type === 'liste' ? false : 0; });

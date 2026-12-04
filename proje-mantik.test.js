@@ -158,4 +158,9 @@ assert.equal(PM.dayCoins([pj1, pj2], '2026-12-05'), 0, 'başka günün kaydı sa
 PM.logWork(pj1, 'parca', 50, jd);
 assert.equal(PM.dayCoins([pj1, pj2], jd), PM.WORK_CAP, 'günlük üst sınır');
 
+// Üç adımlı sıra: başladım, ilmek kontrolü, bitti; sadece üçüncüsü ilerletir
+const adim = { row: 4 };
+assert.deepEqual([PM.rowStep(adim), adim.step, PM.rowStep(adim), adim.step, PM.rowStep(adim), adim.step], [false, 1, false, 2, true, 0]);
+assert.equal(PM.rowStep({}), false, 'eski kayıtta step yok');
+
 console.log('Tüm testler geçti');
