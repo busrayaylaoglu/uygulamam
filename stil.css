@@ -209,3 +209,6 @@ header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margi
 /* Kasaba: oda listesindeki adlar dokunulabilir ama düğme gibi görünmez */
 .rb{border:0;box-shadow:none;background:none;padding:0;border-radius:0;color:inherit;font-weight:500;text-align:left;text-decoration:underline dotted var(--muted);text-underline-offset:3px}
 .rb:active:not(:disabled){transform:none}
+/* Kitaplarım: piksel kitaplık rafı */
+.shelf{margin:10px 0 4px;border:2px solid var(--pxl);border-radius:4px;box-shadow:3px 3px 0 var(--pxl);line-height:0}
+.shelf svg{display:block;width:100%;height:auto}

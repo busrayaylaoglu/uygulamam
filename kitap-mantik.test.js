@@ -46,4 +46,19 @@ old.areas.pop();
 assert.equal(HM.addKitap(old), false, 'silinen oda geri gelmez');
 assert.equal(old.areas.length, 1);
 
+// Kitaplık rafı: son 20 biten kitap, eskiden yeniye; 21.'de en eskisi iner
+const many = Array.from({ length: 23 }, (_, i) => ({ id: 'b' + i, title: 'K' + i, pages: 50 + i * 40, read: 0, log: [], added: i,
+  done: '2026-11-' + String(i + 1).padStart(2, '0') }));
+many.push({ id: 'okunuyor', title: 'Yarım', pages: 100, read: 10, log: [], done: null });
+const raf = KT.shelfBooks(many);
+assert.equal(raf.length, KT.SHELF_MAX);
+assert.equal(raf[0].id, 'b3', 'en eski üç kitap raftan iner');
+assert.equal(raf[19].id, 'b22', 'en yenisi sonda');
+assert.ok(!raf.some(b => b.id === 'okunuyor'), 'okunan kitap rafta değil');
+const svg = KT.shelfSvg(many);
+assert.equal((svg.match(/data-k=/g) || []).length, 20);
+assert.ok(!svg.includes('NaN') && !svg.includes('undefined'));
+for (const m of svg.matchAll(/<rect x="(\d+)" y="\d+" width="(\d+)"/g)) assert.ok(+m[1] + +m[2] <= 127 || +m[1] === 0, 'kitap rafın dışına taşmaz');
+assert.equal(KT.shelfSvg([]).includes('data-k'), false, 'boş raf');
+
 console.log('Tüm kitap testleri geçti');
