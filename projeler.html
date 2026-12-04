@@ -11,7 +11,7 @@
 <title>Projelerim</title>
 <link rel="stylesheet" href="stil.css">
 </head>
-<body>
+<body class="t-proje">
 <div class="wrap">
   <header class="top px pxhead t-proje"><a href="index.html" class="back" id="back">‹ Ana sayfa</a><h1><span data-px="yarn"></span><span id="ttl">Projelerim</span></h1></header>
   <main id="app"></main>
@@ -145,10 +145,10 @@ function renderNew() {
 }
 
 // ---------- Bloklar ----------
-// Sıra/tur sayacının üç adımlı düğmesi; geri düğmesi önce adımı, adım yoksa sırayı geri alır.
+// Sıra/tur sayacının üç adımlı düğmesi (başladım, bitirdim, saydım: üçüncüsü yeni sıraya geçirir); geri düğmesi önce adımı, adım yoksa sırayı geri alır.
 const stepBar = (b, unit, back, fwd, n, can) => {
-  const st = b.step || 0, T = [(unit === 'tur' ? 'Tura' : 'Sıraya') + ' başladım', 'İlmek kontrolü', unit[0].toLocaleUpperCase('tr') + unit.slice(1) + ' bitti'];
-  const btn = [T[0], 'İlmekler doğru' + (n ? ' (' + n + ')' : ''), '+1 ' + unit + ' bitti'][st];
+  const st = b.step || 0, T = ['Başladım', 'Bitirdim', 'Saydım'], tur = unit === 'tur';
+  const btn = [(tur ? 'Tura' : 'Sıraya') + ' başladım', (tur ? 'Turu' : 'Sırayı') + ' bitirdim', (n ? n + ' ilmek saydım' : 'Saydım') + ' · yeni ' + unit + ' ›'][st];
   return `<ol class="steps">${T.map((t, i) => `<li class="${i < st ? 'ok' : i === st ? 'cur' : ''}">${i < st ? '✓ ' : ''}${t}</li>`).join('')}</ol>
       <div class="row cnt"><button type="button" data-act="${back}" data-b="${b.id}" ${st || b.row > 1 ? '' : 'disabled'} aria-label="${st ? 'Adımı geri al' : 'Bir ' + unit + ' geri'}">${st ? '↶' : '−1'}</button>
       <button type="button" class="primary" data-act="${fwd}" data-b="${b.id}" ${can ? '' : 'disabled'}>${btn}</button></div>`;

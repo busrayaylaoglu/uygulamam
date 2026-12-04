@@ -1,5 +1,5 @@
 // Önce internetten dener (her zaman en güncel sürüm), internet yoksa kayıtlı kopyayı açar.
-const CACHE = 'uygulamam-v15';
+const CACHE = 'uygulamam-v16';
 const CORE = ['./', 'index.html', 'hedefler.html', 'odak.html', 'hafiza.html', 'projeler.html','kasaba.html','haftalik.html','kitaplar.html', 'stil.css', 'hedef-mantik.js', 'proje-mantik.js','oyun-mantik.js','kasaba.js','piksel.js','bugun.js','haftalik-mantik.js','kitap-mantik.js', 'manifest.json', 'ikon-180.png', 'ikon-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });

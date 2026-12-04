@@ -53,7 +53,7 @@
     if (r.done.includes(cid)) { r.done = r.done.filter(c => c !== cid); r.na.push(cid); return -1; }
     r.done.push(cid); return 1;
   }
-  // Sayaçta her sıra üç adım: başladım → ilmek kontrolü → bitti. Sıra ancak üçüncü dokunuşta ilerler.
+  // Sayaçta her sıra üç adım: başladım → bitirdim → saydım. Sıra ancak üçüncü dokunuşta ilerler.
   const rowStep = k => (k.step = ((k.step || 0) + 1) % 3) === 0;
   const rowDone = (b, r) => b.cols.every(c => r.done.includes(c.id) || (r.na || []).includes(c.id));
 
