@@ -101,6 +101,9 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .cell.on{background:var(--acc)}
 .cell.na{border-style:dashed;border-color:var(--line);color:var(--muted)}
 .hint{font-size:.78rem;margin:6px 0 0}
+.face{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 12px;border-radius:4px;font-family:system-ui,sans-serif;font-size:1.3rem;font-weight:800;letter-spacing:.04em}
+.face.duz{background:var(--acc);color:var(--acc-ink)}
+.face.ters{background:var(--warn);color:#fff}
 .task.cur .tt>div{font-weight:700}
 .task.cur .tt>div::before{content:"▸ ";color:var(--acc-t)}
 .awake{margin-bottom:4px}

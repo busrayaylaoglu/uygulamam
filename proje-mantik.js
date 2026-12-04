@@ -29,7 +29,9 @@
       inc: !!here, by: here ? here.by : 0,
       next: nx ? nx.r : null, nextBy: nx ? nx.by : 0,
       incDone: mine.filter(x => x.r <= r).length, incTotal: mine.length,
+      // Döngü bölümün ilk sırasından sayılır; notes[i] döngünün i+1. sırasının notudur (ör. 2 sıralık döngü: tek / çift).
       rep: s && s.rep ? (r - s.start) % s.rep + 1 : null,
+      note: s && s.rep && s.notes ? s.notes[(r - s.start) % s.rep] || '' : '',
       after: b0 ? b0 + incs.filter(x => x.r >= from && x.r <= r).reduce((t, x) => t + x.by, 0) : null,
       last: c.sections.reduce((m, x) => Math.max(m, x.end), 0)
     };

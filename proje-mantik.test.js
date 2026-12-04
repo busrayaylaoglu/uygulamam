@@ -128,4 +128,20 @@ assert.equal(tr[10].text, 'kapat');
 assert.equal(PM.parseRounds('').length, 0);
 assert.equal(PM.parseRounds('1-99999: sık').length, 200, 'aşırı aralık sınırlanır');
 
+// Döngülü sıra notları: bölüm 21'de başlar, 2 sıralık döngü (tek / çift); 4 sıralık döngüde boş not.
+const notlu = { sections: [
+  { start: 21, end: 30, pattern: 'duz', every: 0, rep: 2, notes: ['2 düz 2 ters', 'göründüğü gibi'] },
+  { start: 31, end: 40, pattern: 'same', every: 0, rep: 4, notes: ['burgu çaprazla', '', 'düz'] }
+] };
+assert.equal(PM.rowInfo(notlu, 21).note, '2 düz 2 ters');
+assert.equal(PM.rowInfo(notlu, 22).note, 'göründüğü gibi');
+assert.equal(PM.rowInfo(notlu, 29).note, '2 düz 2 ters');
+assert.equal(PM.rowInfo(notlu, 31).note, 'burgu çaprazla');
+assert.equal(PM.rowInfo(notlu, 32).note, '', 'boş bırakılan döngü sırası');
+assert.equal(PM.rowInfo(notlu, 34).note, '', 'notu yazılmamış son döngü sırası');
+assert.equal(PM.rowInfo(notlu, 35).note, 'burgu çaprazla');
+assert.equal(PM.rowInfo(notlu, 35).rep, 1);
+assert.equal(PM.rowInfo(burgu, 12).note, '', 'notsuz eski döngü');
+assert.equal(PM.rowInfo(notlu, 41).note, '', 'bölüm dışı');
+
 console.log('Tüm testler geçti');
