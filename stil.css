@@ -25,6 +25,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,su
 form.inline select{width:auto}
 .add select,.add input[type=date]{margin:6px 0}
 input[type=text],input[type=number],input[type=date],select,textarea{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+/* Sayı kutularında tarayıcının yukarı/aşağı okları çıkmasın; sayı klavyeden yazılır */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .lbl{display:block;font-size:.85rem;color:var(--muted);margin:8px 0}
 .lbl select{margin-top:4px}
 .add input{margin:6px 0}
