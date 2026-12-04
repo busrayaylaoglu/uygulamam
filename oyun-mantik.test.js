@@ -49,6 +49,8 @@ assert.equal(get('haftalik').have, 1);
 assert.equal(get('denge').need, 2);
 assert.equal(get('denge').have, 1, 'bu hafta sadece Ev');
 assert.equal(get('oda').have, 2);
+const PX = require('./piksel.js');
+for (const x of b) assert.ok(PX.ICONS[x.ic], `${x.id} rozetinin piksel ikonu yok: ${x.ic}`);
 
 // Alan rengi: alt alan ana alanın rengini alır
 assert.deepEqual(OY.areaColor(areas, 'mutfak'), OY.PAL[0]);

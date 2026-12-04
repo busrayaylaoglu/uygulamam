@@ -188,7 +188,7 @@ function renderIlerleme() {
       <div class="hm-leg"><span>Az</span>${[0, 1, 2, 3, 4].map(i => `<span class="hm-c h${i}"></span>`).join('')}<span>Çok</span></div>
       ${detail}</div>
     <div class="card"><div class="ah"><h2>Rozetler</h2><span class="pill">${B.filter(b => b.done).length} / ${B.length}</span></div>
-      <div class="badges">${B.map(b => `<div class="badge ${b.done ? 'got' : ''}"><span class="bi" aria-hidden="true">${b.ic}</span><b>${b.name}</b><small>${b.desc}</small>${b.done ? '' : `<small class="bp">${b.have} / ${b.need}</small>`}</div>`).join('')}</div></div>
+      <div class="badges">${B.map(b => `<div class="badge ${b.done ? 'got' : ''}"><span class="bi">${PX(b.ic, 36)}</span><b>${b.name}</b><small>${b.desc}</small>${b.done ? '' : `<small class="bp">${b.have} / ${b.need}</small>`}</div>`).join('')}</div></div>
     <a class="card mod" href="kasaba.html"><span class="ic">${PX('house', 32)}</span><div><h2>Kasabam</h2><p class="muted">Bitirdiğin işlerle büyüyen kasaba</p></div><span class="go" aria-hidden="true">›</span></a>`;
 }
 

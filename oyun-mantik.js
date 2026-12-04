@@ -63,25 +63,25 @@
     const best = bestStreak(ctx.full);
     const B = (id, ic, name, desc, have, need) => ({ id, ic, name, desc, have: Math.min(have, need), need, done: have >= need });
     return [
-      B('ilk', '🌱', 'İlk adım', 'İlk hedefini tamamla', h.length, 1),
-      B('on', '🔥', 'Isınma turu', '10 iş tamamla', h.length, 10),
-      B('yuz', '💯', 'Yüz iş', '100 iş tamamla', h.length, 100),
-      B('besyuz', '🏅', 'Usta eller', '500 iş tamamla', h.length, 500),
-      B('tam1', '☀️', 'Tam gün', 'Bir günün bütün günlük hedeflerini bitir', ctx.full.length, 1),
-      B('tam10', '🌤️', 'On tam gün', '10 tam gün', ctx.full.length, 10),
-      B('seri3', '🔗', 'Üç gün üst üste', '3 günlük seri', best, 3),
-      B('seri7', '🌈', 'Bir hafta', '7 günlük seri', best, 7),
-      B('seri30', '👑', 'Bir ay', '30 günlük seri', best, 30),
-      B('erken', '🐦', 'Erken kuş', "Sabah 9'dan önce 5 iş", early, 5),
-      B('denge', '⚖️', 'Dengeli hafta', 'Aynı hafta her ana alanda iş bitir', balance, Math.max(2, tops.length)),
-      B('oda', '🏠', 'Oda ustası', 'Bir bölümde 30 iş bitir', subMax, 30),
-      B('haftalik', '🗓️', 'Haftalık düzen', '10 haftalık hedef', h.filter(x => x.p === 'week').length, 10),
-      B('aylik', '📅', 'Ayın hakkı', 'Bir aylık hedef bitir', h.filter(x => x.p === 'month').length, 1),
-      B('odak', '🎯', 'Odak avcısı', '10 Odak oturumu', ctx.odakSessions, 10),
-      B('derin', '🌊', 'Derin dalış', 'Bir günde 90 dk odak bloğu', ctx.odakMaxMin, 90),
-      B('hafiza', '🧠', 'Hafıza kurdu', '10 Hafıza seansı', ctx.hafizaSessions, 10),
-      B('odul', '🎁', 'Kendini şımart', 'Bir gerçek ödül al', ctx.rewardsBought, 1),
-      B('mimar', '🏗️', 'Kasaba mimarı', 'Kasabaya 5 süs al', ctx.decoCount, 5)
+      B('ilk', 'sprout', 'İlk adım', 'İlk hedefini tamamla', h.length, 1),
+      B('on', 'flame', 'Isınma turu', '10 iş tamamla', h.length, 10),
+      B('yuz', 'cup', 'Yüz iş', '100 iş tamamla', h.length, 100),
+      B('besyuz', 'medal', 'Usta eller', '500 iş tamamla', h.length, 500),
+      B('tam1', 'sun', 'Tam gün', 'Bir günün bütün günlük hedeflerini bitir', ctx.full.length, 1),
+      B('tam10', 'suncloud', 'On tam gün', '10 tam gün', ctx.full.length, 10),
+      B('seri3', 'chain', 'Üç gün üst üste', '3 günlük seri', best, 3),
+      B('seri7', 'rainbow', 'Bir hafta', '7 günlük seri', best, 7),
+      B('seri30', 'crown', 'Bir ay', '30 günlük seri', best, 30),
+      B('erken', 'bird', 'Erken kuş', "Sabah 9'dan önce 5 iş", early, 5),
+      B('denge', 'scale', 'Dengeli hafta', 'Aynı hafta her ana alanda iş bitir', balance, Math.max(2, tops.length)),
+      B('oda', 'house', 'Oda ustası', 'Bir bölümde 30 iş bitir', subMax, 30),
+      B('haftalik', 'calendar', 'Haftalık düzen', '10 haftalık hedef', h.filter(x => x.p === 'week').length, 10),
+      B('aylik', 'moon', 'Ayın hakkı', 'Bir aylık hedef bitir', h.filter(x => x.p === 'month').length, 1),
+      B('odak', 'candle', 'Odak avcısı', '10 Odak oturumu', ctx.odakSessions, 10),
+      B('derin', 'wave', 'Derin dalış', 'Bir günde 90 dk odak bloğu', ctx.odakMaxMin, 90),
+      B('hafiza', 'book', 'Hafıza kurdu', '10 Hafıza seansı', ctx.hafizaSessions, 10),
+      B('odul', 'gift', 'Kendini şımart', 'Bir gerçek ödül al', ctx.rewardsBought, 1),
+      B('mimar', 'hammer', 'Kasaba mimarı', 'Kasabaya 5 süs al', ctx.decoCount, 5)
     ];
   }
 
