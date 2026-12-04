@@ -19,6 +19,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="hedef-mantik.js"></script>
 <script src="notlar-mantik.js"></script>
+<script src="sekmeler.js"></script>
 <script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
@@ -51,38 +52,23 @@ function note(n) {
     <button type="button" class="x" data-act="ned" data-n="${n.id}" aria-label="Düzenle: ${esc(n.title || n.text.slice(0, 40))}">✎</button></div>`;
 }
 function render() {
-  const f = $('[data-form="note"]'), nav0 = $('.gtabs'), sl = nav0 ? nav0.scrollLeft : 0;
+  const f = $('[data-form="note"]'), sl = GT.pos();
   if (f && newOpen) draft = { title: f.elements.title.value, text: f.elements.text.value };
   const cur = NT.curTab(N), gr = N.groups.find(x => x.id === cur), list = NT.notesOf(N, cur);
-  // Sekmeler tek satırda yana kayar; + bu satırın dışında, hep sağda durur.
-  $('#app').innerHTML = `<div class="gbar"><nav class="tabs gtabs" aria-label="Gruplar">${NT.tabs(N).map(t =>
-      `<button type="button" data-act="tab" data-g="${esc(t.id)}" class="${t.id === cur ? 'on' : ''}" aria-pressed="${t.id === cur}">${esc(t.name)}</button>`).join('')}</nav>
-    <button type="button" class="plus${grpOpen ? ' on' : ''}" data-act="gnew" aria-pressed="${grpOpen}" aria-label="Yeni grup">+</button></div>`
+  $('#app').innerHTML = GT.bar(NT.tabs(N), cur, grpOpen, 'Gruplar', 'Yeni grup')
     + (grpOpen ? `<form class="card add" data-form="group"><h3>Yeni grup</h3>
-      <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Örgü, Alışveriş, Fikirler" aria-label="Grubun adı">${fb('gcancel')}</form>` : '')
+      <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Örgü, Fikirler, Tarifler" aria-label="Grubun adı">${fb('gcancel')}</form>` : '')
     + (newOpen ? `<form class="card add" data-form="note"><h3>Yeni not · ${esc(gr ? gr.name : 'Genel')}</h3>
       <input name="title" type="text" maxlength="120" autocomplete="off" value="${esc(draft ? draft.title : '')}" placeholder="Başlık (isteğe bağlı)" aria-label="Başlık">
       <textarea name="text" required maxlength="5000" rows="5" placeholder="Notun" aria-label="Not">${esc(draft ? draft.text : '')}</textarea>${fb('ncancel')}</form>`
       : `<button type="button" class="primary wide" data-act="nnew">+ Yeni not</button>`)
     + `<div class="card">${list.length ? list.map(note).join('') : `<p class="muted">${N.groups.length || N.notes.length ? 'Bu grupta henüz not yok.'
-      : 'Henüz not yok. + Yeni not ile yaz. Notlarını gruplara ayırmak için yukarıdaki + ile grup ekle (ör. Örgü, Alışveriş).'}</p>`}
+      : 'Henüz not yok. + Yeni not ile yaz. Notlarını gruplara ayırmak için yukarıdaki + ile grup ekle (ör. Örgü, Fikirler).'}</p>`}
     ${gr ? `<details><summary><span>Grubu düzenle</span></summary>
       <form class="inline" data-form="rename" data-g="${gr.id}"><input name="name" type="text" required maxlength="60" value="${esc(gr.name)}" aria-label="Grubun adı"><button type="submit">Kaydet</button></form>
       <button type="button" class="link" data-act="delg" data-g="${gr.id}">Grubu sil (notları Genel'e geçer)</button></details>` : ''}</div>`;
-  // Yeniden çizince sekme satırı başa dönmesin; açık sekme dışarıda kaldıysa (ör. yeni eklenen grup) yana kaydırıp göster.
-  const nav = $('.gtabs'), on = nav.querySelector('.on');
-  nav.scrollLeft = sl;
-  if (on) {
-    const r = on.getBoundingClientRect(), n = nav.getBoundingClientRect();
-    if (r.left < n.left + 32) nav.scrollLeft -= n.left + 32 - r.left;
-    else if (r.right > n.right - 32) nav.scrollLeft += r.right - n.right + 32;
-  }
-  edges(nav);
+  GT.fix(sl);
 }
-// Sekme satırının görünmeyen grup olan kenarı silikleşir; yana kaydırılabildiği anlaşılsın.
-const edges = n => { n.classList.toggle('ml', n.scrollLeft > 1); n.classList.toggle('mr', n.scrollLeft + n.clientWidth < n.scrollWidth - 1); };
-document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('gtabs')) edges(e.target); }, true);
-addEventListener('resize', () => { const n = $('.gtabs'); if (n) edges(n); });
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;

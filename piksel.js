@@ -34,6 +34,8 @@
     shelf: ['........', 'mmmmmmm.', 'mwwwwwm.', '.uuuuuuu', '.uwwwwwu', 'GGGGGGG.', 'GwwwwwG.', 'nnnnnnnn'],
     // Çizgili not kâğıdı ve kalem (Notlarım)
     note: ['.d.d.d..', 'wwwwww.o', 'wzzzzw.o', 'wwwwww.o', 'wzzzww.o', 'wwwwww.o', 'wzzwww.y', 'wwwwww.x'],
+    // İçi yeşillik ve domatesle dolu alışveriş arabası (Alışveriş)
+    cart: ['xx......', '.xxxxxxx', '..xGGrox', '..xGrrox', '..xoooox', '...xxxxx', '...x..x.', '........'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   function PX(name, size) {

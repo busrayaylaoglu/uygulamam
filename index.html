@@ -25,7 +25,8 @@
     <a class="px tile t-kasaba" href="kasaba.html"><span data-px="house"></span><h2>Kasabam</h2><small>Süs dükkânı burada</small></a>
     <a class="px tile t-proje" href="projeler.html"><span data-px="yarn"></span><h2>Projelerim</h2><small id="projeNote"></small></a>
     <a class="px tile wide t-kitap" href="kitaplar.html"><span data-px="shelf"></span><h2>Kitaplarım</h2><small id="kitapNote"></small></a>
-    <a class="px tile wide t-not" href="notlar.html"><span data-px="note"></span><h2>Notlarım</h2><small id="notNote"></small></a>
+    <a class="px tile t-not" href="notlar.html"><span data-px="note"></span><h2>Notlarım</h2><small id="notNote"></small></a>
+    <a class="px tile t-alis" href="alisveris.html"><span data-px="cart"></span><h2>Alışveriş</h2><small id="alisNote"></small></a>
     <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
   </nav>
 
@@ -44,6 +45,7 @@
 <script src="proje-mantik.js"></script>
 <script src="kitap-mantik.js"></script>
 <script src="notlar-mantik.js"></script>
+<script src="alisveris-mantik.js"></script>
 <script src="oyun-mantik.js"></script>
 <script src="kasaba.js"></script>
 <script src="piksel.js"></script>
@@ -71,7 +73,9 @@ function render() {
   const kb = KT.load().books.find(b => !b.done);
   $('#kitapNote').textContent = kb ? `${kb.title} · ${KT.left(kb)} sayfa kaldı` : 'Okuduğun kitaplar ve sayfalar';
   const NN = NT.load();
-  $('#notNote').textContent = NN.notes.length ? `${NN.notes.length} not` + (NN.groups.length ? ` · ${NN.groups.length} grup` : '') : 'Kendi notların, gruplarıyla';
+  $('#notNote').textContent = NN.notes.length ? `${NN.notes.length} not` + (NN.groups.length ? ` · ${NN.groups.length} grup` : '') : 'Kendi notların';
+  const al = AL.load().items.filter(it => !it.done).length;
+  $('#alisNote').textContent = al ? `${al} ürün alınacak` : 'Alışveriş listen';
   const sc = KS.scene(KS.ctxFor(S, OY.readModules(), now));
   $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * 170 / sc.H)}" height="170" `);
   const R = HG.load(), wk = HG.reviewWeek(today);

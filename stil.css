@@ -215,7 +215,7 @@ a.px:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--pxl)}
 .bugun-p .go{font-size:1.4rem;color:var(--muted)}
 .bugun-o{display:block;text-align:center;margin-top:12px;text-decoration:none}
 .bugun-h{display:block;margin:4px 0 8px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc);font-weight:600;text-decoration:none}
-.t-hafta{--tc:#c8b88f;--ti:#2e2814}.t-kitap{--tc:#c39aa8;--ti:#33202a}.t-not{--tc:#d9ab7f;--ti:#3a2814}
+.t-hafta{--tc:#c8b88f;--ti:#2e2814}.t-kitap{--tc:#c39aa8;--ti:#33202a}.t-not{--tc:#d9ab7f;--ti:#3a2814}.t-alis{--tc:#b8c47f;--ti:#2a3016}
 /* Her sayfa kendi kapak renginde: düğme, sekme, çubuk ve vurgular <body class="t-…"> ile o tona geçer */
 body.t-hedef{--acc:#9db5a0;--acc-ink:#1f2a20;--acc-t:#4e6e53;--soft:#e2ebe3}
 body.t-proje{--acc:#a99bbd;--acc-ink:#241d33;--acc-t:#6a5a85;--soft:#ebe6f1}
@@ -223,6 +223,7 @@ body.t-kasaba{--acc:#c9a597;--acc-ink:#3a2620;--acc-t:#8a5a48;--soft:#f1e5e0}
 body.t-kitap{--acc:#c39aa8;--acc-ink:#33202a;--acc-t:#85586a;--soft:#f0e3e8}
 body.t-hafta{--acc:#c8b88f;--acc-ink:#2e2814;--acc-t:#7a6a3e;--soft:#f0ebdd}
 body.t-not{--acc:#d9ab7f;--acc-ink:#3a2814;--acc-t:#8a5a2e;--soft:#f3e6d8}
+body.t-alis{--acc:#b8c47f;--acc-ink:#2a3016;--acc-t:#5c6b26;--soft:#edf0dc}
 @media (prefers-color-scheme:dark){
   body.t-hedef{--acc-t:#a9c4ac;--soft:#232d25}
   body.t-proje{--acc-t:#bdb0cf;--soft:#26212e}
@@ -230,6 +231,7 @@ body.t-not{--acc:#d9ab7f;--acc-ink:#3a2814;--acc-t:#8a5a2e;--soft:#f3e6d8}
   body.t-kitap{--acc-t:#d4afbc;--soft:#2c2126}
   body.t-hafta{--acc-t:#d6c9a4;--soft:#29261d}
   body.t-not{--acc-t:#e3bf9a;--soft:#2d241b}
+  body.t-alis{--acc-t:#c9d49a;--soft:#262b1a}
 }
 /* Haftalık gözden geçirme: piksel başlık, adım blokları */
 .hb{margin:6px 0 4px}
