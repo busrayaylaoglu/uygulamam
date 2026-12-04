@@ -70,7 +70,7 @@
   // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır.
   const KIND_RX = [['mutfak', /mutfak/], ['banyo', /banyo|tuvalet/], ['yatak', /yatak|uyku/], ['salon', /salon|oturma/],
     ['orgu', /örgü|amigurumi|tığ|şiş|yün/], ['dikis', /dikiş|kumaş|peluş|terzi/], ['oyun', /oyun|kart|zar|tasarım/],
-    ['hobi', /hobi/], ['is', /(^|\s)iş|ofis|çalışma/]];
+    ['hobi', /hobi/], ['kutup', /kitap|okuma/], ['is', /(^|\s)iş|ofis|çalışma/]];
   function roomKind(name) {
     const n = String(name).toLocaleLowerCase('tr');
     const k = KIND_RX.find(([, rx]) => rx.test(n));
@@ -239,7 +239,7 @@
     const name = p ? p.name + ' · ' + a.name : ctx.areas.some(x => x.parent === a.id) ? a.name + ' (genel)' : a.name;
     const hs = ctx.hist.filter(h => h.a === id);
     const last = hs.reduce((m, h) => (h.d > m ? h.d : m), '');
-    const recent = hs.slice().reverse().sort((x, y) => y.d.localeCompare(x.d)).slice(0, 5).map(h => { const t = tasks.find(x => x.id === h.t); return { d: h.d, title: t ? t.title : 'silinmiş iş' }; });
+    const recent = hs.slice().reverse().sort((x, y) => y.d.localeCompare(x.d)).slice(0, 5).map(h => ({ d: h.d, title: g.HM.histTitle(tasks, h) }));
     return pack(name, 'iş', hs.length, last, recent);
   }
 

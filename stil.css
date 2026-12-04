@@ -179,7 +179,7 @@ a.px:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--pxl)}
 .bugun-p .go{font-size:1.4rem;color:var(--muted)}
 .bugun-o{display:block;text-align:center;margin-top:12px;text-decoration:none}
 .bugun-h{display:block;margin:4px 0 8px;padding:10px 12px;border-radius:10px;background:var(--soft);color:var(--acc);font-weight:600;text-decoration:none}
-.t-hafta{--tc:#c8b88f;--ti:#2e2814}
+.t-hafta{--tc:#c8b88f;--ti:#2e2814}.t-kitap{--tc:#c39aa8;--ti:#33202a}
 /* Haftalık gözden geçirme: piksel başlık, adım blokları */
 .hb{margin:6px 0 4px}
 .hb h1{font-size:1.45rem;margin:6px 0 0}

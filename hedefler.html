@@ -28,6 +28,7 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="hedef-mantik.js"></script>
+<script src="kitap-mantik.js"></script>
 <script src="piksel.js"></script>
 <script src="oyun-mantik.js"></script>
 <script>
@@ -122,10 +123,18 @@ function branch(a) {
   const p = HM.areaProgress(S, a.id);
   return `<details data-open="${a.id}" ${openAreas.has(a.id) ? 'open' : ''}>
     <summary><span>${esc(a.name)}</span><small>${p.total ? p.done + '/' + p.total + ' · ' : ''}${ts.length} iş</small></summary>
-    ${ts.length ? ts.map(t => row(t, false)).join('') : '<p class="muted">Bu bölümde iş yok.</p>'}
+    ${a.key === 'kitap' ? readingBox() : ''}
+    ${ts.length ? ts.map(t => row(t, false)).join('') : a.key === 'kitap' ? '' : '<p class="muted">Bu bölümde iş yok.</p>'}
     ${addHere(a.id)}
     <button type="button" class="link" data-delarea="${a.id}">Bölümü sil</button>
   </details>`;
+}
+// Kitap okuma odası: okunan kitaplara buradan da sayfa girilir; kitabın kalan sayfası Kitaplarım'da da azalır.
+function readingBox() {
+  const now = KT.load().books.filter(b => !b.done);
+  return (now.length ? now.map(b => `<div class="task"><div class="tt"><div>${esc(b.title)}</div><small>${KT.left(b)} sayfa kaldı · ${b.read} / ${b.pages}</small></div></div>
+    <form class="inline" data-form="pages" data-b="${b.id}"><input name="n" type="number" inputmode="numeric" required min="1" max="${KT.left(b)}" step="1" placeholder="Kaç sayfa okudun?" aria-label="${esc(b.title)}: kaç sayfa okudun?"><button type="submit">Ekle</button></form>`).join('')
+    : '<p class="muted">Okuduğun kitap yok.</p>') + '<p><a href="kitaplar.html">Kitaplarım ›</a></p>';
 }
 function addHere(areaId) {
   return `<form class="inline" data-form="task"><input name="title" type="text" required maxlength="120" autocomplete="off" placeholder="Yeni iş" aria-label="Yeni iş">
@@ -157,7 +166,8 @@ function renderOdul() {
     <details class="card" data-open="jeton" ${openAreas.has('jeton') ? 'open' : ''}><summary><span>Jeton nasıl kazanılır?</span></summary>
       <p class="muted">Hedef: günlük ${HM.COINS.day}, haftalık ${HM.COINS.week}, aylık ${HM.COINS.month}, tek seferlik ${HM.COINS.once}.<br>
       Seri: ${HM.STREAK_BONUS.map(([d, c]) => `${d}. günde +${c}`).join(', ')}.<br>
-      Projelerim: her 10 sıra ya da tur 5, biten her adet 3, işaretlenen her adım 2 (projelerden günde en çok 40).</p></details>
+      Projelerim: her 10 sıra ya da tur 5, biten her adet 3, işaretlenen her adım 2 (projelerden günde en çok 40).<br>
+      Kitaplarım: okunan her 10 sayfa 5 (günde en çok ${KT.CAP}).</p></details>
     <div class="card"><p class="muted">Jetonlarını kendi belirlediğin gerçek ödüllere harca.</p>
       ${S.rewards.map(r => `<div class="task"><div class="tt"><div>${esc(r.name)}</div><small>${r.cost} jeton</small></div>
         <button type="button" class="primary sm" data-buy="${r.id}" ${S.coins < r.cost ? 'disabled' : ''}>Al</button>
@@ -179,7 +189,7 @@ function renderIlerleme() {
     : `<button type="button" class="hm-c h${OY.heatLevel(counts[d])}${d === selDay ? ' sel' : ''}${d === today ? ' today' : ''}" data-day="${d}" aria-label="${HM.dm(d)}: ${counts[d] || 0}"></button>`;
   let detail = '<p class="muted">Bir güne dokun, o gün ne yaptığını gör.</p>';
   if (selDay) {
-    const titles = S.hist.filter(h => h.d === selDay).map(h => (S.tasks.find(t => t.id === h.t) || { title: 'silinmiş iş' }).title);
+    const titles = S.hist.filter(h => h.d === selDay).map(h => HM.histTitle(S.tasks, h));
     const o = mods.odakByDay[selDay], m = mods.hafizaByDay[selDay];
     detail = `<h3>${new Date(selDay + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</h3>
       ${titles.length || o || m ? `<ul class="dl">${titles.map(t => `<li>${esc(t)}</li>`).join('')}${o ? `<li>Odak: ${o} oturum</li>` : ''}${m ? `<li>Hafıza: ${m} seans</li>` : ''}</ul>` : '<p class="muted">Bu gün kayıt yok.</p>'}`;
@@ -255,6 +265,14 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
+  if (kind === 'pages') {
+    const K = KT.load(), b = K.books.find(x => x.id === f.dataset.b), n = Number(v.n);
+    if (!b || !Number.isInteger(n) || n < 1) return toast('Sayfa sayısını yaz');
+    const day = HM.dayKey(), got = KT.addPages(b, n, day);
+    try { KT.save(K); } catch (_) { return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+    const g = KT.syncHist(S, K.books, day);
+    return commit((b.done ? `${b.title} bitti, eline sağlık! 🎉` : `${got} sayfa · ${KT.left(b)} kaldı`) + (g ? ` · +${g} jeton` : ''));
+  }
   const name = String(v.name || v.title || '').trim();
   if (!name) return;
   if (kind === 'task') {
