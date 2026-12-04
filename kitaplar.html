@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Kitaplarım</title>
+<link rel="stylesheet" href="stil.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top px pxhead t-kitap"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="shelf"></span>Kitaplarım</h1></header>
+  <section id="okuyorum"></section>
+  <form class="card add" data-form="book"><h3>Yeni kitap</h3>
+    <input name="title" type="text" required maxlength="120" autocomplete="off" placeholder="Kitabın adı" aria-label="Kitabın adı">
+    <input name="author" type="text" maxlength="80" autocomplete="off" placeholder="Yazarı" aria-label="Yazarı">
+    <input name="pages" type="number" inputmode="numeric" required min="1" max="10000" step="1" placeholder="Sayfa sayısı" aria-label="Sayfa sayısı">
+    <button class="primary" type="submit">Ekle</button></form>
+  <section id="kitaplik"></section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="kitap-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+let K = KT.load(), tt;
+const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
+const by = b => b.author ? ' · ' + esc(b.author) : '';
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+// Kitapları kaydeder; days verilirse o günlerin okuma jetonu Hedefler'de düzeltilir. Kazanılan jetonu mesaja ekler.
+function commit(m, days) {
+  try { KT.save(K); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+  let g = 0;
+  if (days && days.length) {
+    const S = HM.load();
+    for (const d of new Set(days)) g += KT.syncHist(S, K.books, d);
+    HM.syncFull(S);
+    try { HM.save(S); } catch (e) { /* jeton yazılamasa da sayfalar kayıtlı */ }
+  }
+  if (g) m = (m ? m + ' · ' : '') + (g > 0 ? '+' : '−') + Math.abs(g) + ' jeton';
+  if (m) toast(m);
+  render();
+}
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil?';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+
+function reading(b) {
+  const today = HM.dayKey(), td = b.log.filter(e => e.d === today).reduce((s, e) => s + e.n, 0);
+  return `<div class="card">
+    <h2>${esc(b.title)}</h2><p class="muted">${b.pages} sayfa${by(b)}</p>
+    <div class="meter"><div style="width:${b.read / b.pages * 100}%"></div></div>
+    <p class="big"><b>${KT.left(b)}</b> <small>sayfa kaldı · ${b.read} / ${b.pages}${td ? ` · bugün ${td}` : ''}</small></p>
+    <form class="inline" data-form="pages" data-b="${b.id}">
+      <input name="n" type="number" inputmode="numeric" required min="1" max="${KT.left(b)}" step="1" placeholder="Kaç sayfa okudun?" aria-label="${esc(b.title)}: kaç sayfa okudun?">
+      <button type="submit" class="primary">Ekle</button></form>
+    <div class="row" style="margin-top:8px">
+      ${b.log.length ? `<button type="button" class="sm" data-act="undo" data-b="${b.id}">↺ Son girişi geri al (${b.log[b.log.length - 1].n})</button>` : ''}
+    </div>
+    ${edit(b)}
+  </div>`;
+}
+function edit(b) {
+  return `<details><summary><span>Düzenle</span></summary>
+    <form class="add" data-form="edit" data-b="${b.id}">
+      <input name="title" type="text" required maxlength="120" value="${esc(b.title)}" aria-label="Kitabın adı">
+      <input name="author" type="text" maxlength="80" value="${esc(b.author)}" placeholder="Yazarı" aria-label="Yazarı">
+      <input name="pages" type="number" inputmode="numeric" required min="${Math.max(1, b.read)}" max="10000" step="1" value="${b.pages}" aria-label="Sayfa sayısı">
+      <button type="submit">Kaydet</button></form>
+    <button type="button" class="link" data-act="del" data-b="${b.id}">Kitabı sil</button></details>`;
+}
+
+function render() {
+  const now = K.books.filter(b => !b.done), done = K.books.filter(b => b.done).sort((a, b) => b.done.localeCompare(a.done));
+  $('#okuyorum').innerHTML = now.length ? now.map(reading).join('')
+    : '<div class="card"><p class="muted">Şu an okuduğun kitap yok. Aşağıdan ekle; okudukça sayfa sayısını gir, kalan sayfa azalsın.</p></div>';
+  $('#kitaplik').innerHTML = `<div class="card"><div class="ah"><h2>Kitaplığım</h2><span class="pill">${done.length} kitap</span></div>
+    ${done.length ? done.map(b => `<div class="task"><div class="tt"><div>${esc(b.title)}</div><small>${b.pages} sayfa${by(b)} · bitti ${HM.dm(b.done)}.${b.done.slice(0, 4)}</small></div>
+      <button type="button" class="sm" data-act="undo" data-b="${b.id}" aria-label="Yeniden okunuyor yap: ${esc(b.title)}">↺</button></div>`).join('')
+      : '<p class="muted">Bitirdiğin kitaplar burada toplanır.</p>'}</div>`;
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const b = K.books.find(x => x.id === btn.dataset.b); if (!b) return;
+  if (btn.dataset.act === 'undo') { const u = KT.undoLast(b); if (u) commit(`Geri alındı (${u.n} sayfa)`, [u.d]); }
+  // Silinen kitabın daha önce kazandırdığı jeton geri alınmaz.
+  else if (btn.dataset.act === 'del') confirmTap(btn, () => { K.books = K.books.filter(x => x !== b); commit('Silindi'); });
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
+  const title = String(v.title || '').trim(), author = String(v.author || '').trim();
+  if (kind === 'book' || kind === 'edit') {
+    const pages = int(v.pages, 1, 10000);
+    if (!title) return;
+    if (pages === null) return toast('Sayfa sayısı 1 ile 10000 arasında olmalı');
+    if (kind === 'book') {
+      K.books.push({ id: HM.uid(), title, author, pages, read: 0, log: [], added: Date.now(), done: null });
+      f.reset(); return commit('Kitap eklendi');
+    }
+    const b = K.books.find(x => x.id === f.dataset.b); if (!b) return;
+    if (pages < b.read) return toast(`${b.read} sayfa okumuşsun, sayfa sayısı bundan az olamaz`);
+    Object.assign(b, { title, author, pages });
+    b.done = b.read >= pages ? (b.done || HM.dayKey()) : null;
+    return commit('Kaydedildi');
+  }
+  if (kind === 'pages') {
+    const b = K.books.find(x => x.id === f.dataset.b); if (!b) return;
+    const n = int(v.n, 1, 10000); if (n === null) return toast('Sayfa sayısını yaz');
+    const day = HM.dayKey(), got = KT.addPages(b, n, day);
+    commit(b.done ? `Kitap bitti, eline sağlık! 🎉 Kitaplığına eklendi` : `${got} sayfa · ${KT.left(b)} kaldı`, [day]);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { K = KT.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

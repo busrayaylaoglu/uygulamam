@@ -30,6 +30,8 @@
     moon: ['..ooo...', '.ooy....', 'ooy.....', 'ooy...w.', 'ooy.....', '.ooy....', '..ooo...', '........'],
     wave: ['........', '..ww....', '.wssw..w', 'wsuuswws', 'suuuusss', 'uuuuuuuu', 'uuuuuuuu', 'uuuuuuuu'],
     gift: ['.oo..oo.', '..oooo..', 'mmmoommm', 'eeeooeee', 'eeeooeee', 'eeeooeee', 'eeeooeee', 'mmmoommm'],
+    // Üst üste üç kitap (Kitaplarım)
+    shelf: ['........', 'mmmmmmm.', 'mwwwwwm.', '.uuuuuuu', '.uwwwwwu', 'GGGGGGG.', 'GwwwwwG.', 'nnnnnnnn'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   function PX(name, size) {

@@ -99,10 +99,11 @@
 
   function seed() {
     const a = (name, parent) => ({ id: uid(), name, parent: parent || null });
-    const ev = a('Ev'), is = a('İş'), hobi = a('Hobi');
+    const ev = a('Ev'), is = a('İş'), hobi = a('Hobi'), kisisel = a('Kişisel');
     return {
-      v: 1, coins: 0, xp: 0, full: [], log: [], hist: [], deco: [],
-      areas: [ev, a('Mutfak', ev.id), a('Banyo', ev.id), a('Yatak odası', ev.id), a('Salon', ev.id), is, hobi],
+      v: 1, coins: 0, xp: 0, full: [], log: [], hist: [], deco: [], kitapAdded: true,
+      areas: [ev, a('Mutfak', ev.id), a('Banyo', ev.id), a('Yatak odası', ev.id), a('Salon', ev.id), is, hobi, kisisel,
+        Object.assign(a('Kitap okuma', kisisel.id), { key: 'kitap' })],
       tasks: [],
       rewards: [
         { id: uid(), name: 'Bir bölüm dizi', cost: 50 },
@@ -111,17 +112,35 @@
       ]
     };
   }
+  // Kişisel ev ve içinde Kitap okuma odası (key: 'kitap', okunan sayfalar bu odaya yazılır). Bir kez eklenir;
+  // kullanıcı silerse geri gelmez. "Kişisel" adlı bir ana alan zaten varsa oda onun içine açılır.
+  function addKitap(S) {
+    if (S.kitapAdded) return false;
+    S.kitapAdded = true;
+    if (S.areas.some(a => a.key === 'kitap')) return true;
+    let k = S.areas.find(a => !a.parent && a.name.toLocaleLowerCase('tr') === 'kişisel');
+    if (!k) S.areas.push(k = { id: uid(), name: 'Kişisel', parent: null });
+    S.areas.push({ id: uid(), name: 'Kitap okuma', parent: k.id, key: 'kitap' });
+    return true;
+  }
+  // Geçmiş satırının adı: hedefin adı, okuma günüyse sayfa sayısı.
+  const histTitle = (tasks, h) => h.p === 'kitap' ? `Kitap: ${h.n} sayfa okundu` : (tasks.find(t => t.id === h.t) || { title: 'silinmiş iş' }).title;
+
   function load() {
     try {
       const r = JSON.parse(localStorage.getItem(KEY));
-      if (r && r.v === 1 && Array.isArray(r.tasks) && Array.isArray(r.areas))
-        return Object.assign({ coins: 0, xp: 0, full: [], rewards: [], log: [], hist: [], deco: [] }, r);
+      if (r && r.v === 1 && Array.isArray(r.tasks) && Array.isArray(r.areas)) {
+        const S = Object.assign({ coins: 0, xp: 0, full: [], rewards: [], log: [], hist: [], deco: [] }, r);
+        // Yeni odanın id'si sayfalar arasında aynı kalsın diye hemen kaydedilir.
+        if (addKitap(S)) try { save(S); } catch (e) { /* yer yoksa bir sonraki kayıtta yazılır */ }
+        return S;
+      }
     } catch (e) { /* bozuk kayıt: aşağıda yeni başlar */ }
     return seed();
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, dm, dueLabel, areaPath, areaProgress, uid, esc, seed, load, save };
+  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
   g.HM = HM;
   if (typeof module !== 'undefined') module.exports = HM;
 })(typeof window !== 'undefined' ? window : globalThis);

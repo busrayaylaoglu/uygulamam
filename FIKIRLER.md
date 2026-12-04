@@ -22,3 +22,6 @@ Bir fikri yapınca buradan sil.
 - Sıra sayacında ilmek kapatma ayrı bir kural değil; kapatmadan sonraki bölüme "kaç ilmekle başlanır" yazılınca sayım oradan devam eder. Tur sayacı, tarifteki satırın sonundaki (18) gibi sayıyı okur; satır içindeki başka biçimleri anlamaz.
 - Projeden kazanılan jeton haftalık özetteki "jeton" sayısına girmez; özet sadece Hedefler geçmişini sayar.
 - Bir proje silinirse o gün ondan kazanılan jeton geri alınmaz ve günlük 40 sınırı diğer projelerle yeniden dolabilir.
+- Okunan her gün Hedefler geçmişinde tek satırdır (Kitap okuma odası, takvim, rozetler bundan beslenir). Bu yüzden "100 iş tamamla" gibi rozetlerde okuma günü de bir iş sayılır.
+- Bir kitap silinirse ondan kazanılan jeton geri alınmaz; kitabın sayfa sayısı sonradan düzeltilirse geçmiş günlerin jetonu değişmez.
+- Kişisel ev ve Kitap okuma odası bir kez eklenir; silinirse geri gelmez. Oda silinse de okuma kaydedilir ve jeton verir, sadece kasabada görünmez.
