@@ -163,4 +163,12 @@ const adim = { row: 4 };
 assert.deepEqual([PM.rowStep(adim), adim.step, PM.rowStep(adim), adim.step, PM.rowStep(adim), adim.step], [false, 1, false, 2, true, 0]);
 assert.equal(PM.rowStep({}), false, 'eski kayıtta step yok');
 
+
+// Sekme içinde taşıma: küçük harfler bir sekmede, büyükler ötekinde; büyükler yerinde kalır.
+const low = x => x === x.toLowerCase();
+const m = ['a', 'B', 'c', 'D', 'e'];
+assert.equal(PM.moveWithin(m, 'c', -1, low), true); assert.deepEqual(m, ['c', 'B', 'a', 'D', 'e']);
+assert.equal(PM.moveWithin(m, 'e', 'top', low), true); assert.deepEqual(m, ['e', 'B', 'c', 'D', 'a']);
+assert.equal(PM.moveWithin(m, 'a', 1, low), false, 'sekmenin en alttaki aşağı gitmez');
+assert.equal(PM.moveWithin(m, 'B', 1, low), false, 'başka sekmedeki öğe taşınmaz');
 console.log('Tüm testler geçti');

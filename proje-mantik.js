@@ -80,6 +80,14 @@
     arr.splice(j, 0, arr.splice(i, 1)[0]);
     return true;
   }
+  // Sadece same(x) olanlar (ör. aynı sekmedeki kutular) arasında taşır; ötekiler yerinde kalır.
+  function moveWithin(arr, item, dir, same) {
+    const vis = arr.filter(same);
+    if (!move(vis, vis.indexOf(item), dir)) return false;
+    let j = 0;
+    arr.forEach((x, i) => { if (same(x)) arr[i] = vis[j++]; });
+    return true;
+  }
 
   // İlerleme kaydı: gün ve tür başına sayı (sira, parca, adim). Geri alma sadece o günün kaydından düşer;
   // dünkü bir işi bugün geri almak geçmişi değiştirmez.
@@ -118,7 +126,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, adetSum, move, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

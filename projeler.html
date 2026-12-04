@@ -27,7 +27,7 @@ const TYPES = { adet: 'Adet listesi', tablo: 'Parça × aşama tablosu', sayac: 
 const PAT = { same: 'Hep aynı (ör. lastik, yuvarlak şiş)', duz: 'Sırayla düz / ters, ilk sıra düz', ters: 'Sırayla ters / düz, ilk sıra ters' };
 const PAT_SHORT = { same: 'hep aynı', duz: 'düz/ters', ters: 'ters/düz' };
 const AE = by => by > 0 ? 'artırma' : 'eksiltme', sgn = by => (by > 0 ? '+' : '−') + Math.abs(by);
-// Proje kartının hazır alanları; "Düzenle"den alan eklenip silinebilir.
+// Proje kartının hazır alanları; ✎ ile alan eklenip silinebilir.
 const KART = {
   orgu: ['İp (marka, renk, kalınlık)', 'Parti (lot) no', 'Şiş / tığ no', 'Örnek kare (10 cm: ilmek × sıra)', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)'],
   ami: ['İp (marka, renk)', 'Tığ no', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)', 'Göz (güvenli göz / nakış)', 'Solak notu'],
@@ -58,6 +58,21 @@ const TPL = {
   oyuncak: ['Dikiş (dolgulu oyuncak)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'İşaretlendi', 'Dikildi', 'Çevrildi', 'Dolduruldu', 'Kapatıldı']),
     B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.oyuncak), B.notlar()]]
 };
+// Yeni proje akışının 1. adımı: tür. Her türün 2. adımda gösterilecek şablonları.
+const GROUPS = {
+  orgu: ['🧶', 'Örgü (şiş)', ['kazak', 'battaniye', 'bos']],
+  tig: ['🧸', 'Tığ / Amigurumi', ['amigurumi', 'battaniye', 'bos']],
+  dikis: ['🧵', 'Dikiş', ['dikis', 'oyuncak', 'bos']],
+  diger: ['📋', 'Diğer', ['bos']]
+};
+const grpOf = p => GROUPS[p.group] ? p.group : 'diger';
+// Proje sayfasının sekmeleri: iş yapılan kutular "Çalış"ta, bilgi yazılanlar "Bilgiler"de.
+const TABS = { calis: 'Çalış', bilgi: 'Bilgiler', ayar: 'Ayarlar' };
+const tabOf = b => b.type === 'kart' || b.type === 'notlar' ? 'bilgi' : 'calis';
+let tab = 'calis';
+const editing = new Set(); // ✎ ile düzenleme modu açık kutular; kaydedilmez
+// Bir kutu açılınca aynı sekmedeki ötekiler kapanır: ekranda bir seferde tek kutu.
+const openOnly = (p, k) => p.blocks.forEach(x => { if (tabOf(x) === tabOf(k)) x.closed = x !== k; });
 
 let S = PM.load();
 const opened = new Set();
@@ -91,13 +106,35 @@ function renderList() {
   const by = st => S.projects.filter(p => p.status === st).sort((a, b) => b.updated - a.updated);
   const card = p => `<a class="card mod" href="#p=${p.id}"><div><h2>${esc(p.name)}</h2>
     <p class="muted">${esc((p.note || '').split('\n')[0].trim() || 'Henüz not yok')} · ${day(p.updated)}</p></div><span class="go" aria-hidden="true">›</span></a>`;
-  const done = by('bitti');
-  $('#app').innerHTML = (by('devam').map(card).join('') || '<div class="card"><p class="muted">Henüz proje yok. Aşağıdan ilkini ekle.</p></div>')
-    + `<form class="card add" data-form="new-p"><h3>Yeni proje</h3>
-      <input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Granny square battaniye" aria-label="Proje adı">
-      <label class="lbl">Şablon <select name="tpl">${Object.entries(TPL).map(([k, [l]]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
-      <button class="primary" type="submit">Ekle</button></form>`
+  const done = by('bitti'), now = by('devam');
+  $('#app').innerHTML = (Object.entries(GROUPS).map(([g, [ic, l]]) => {
+      const ps = now.filter(p => grpOf(p) === g);
+      return ps.length ? `<h3 class="grp">${ic} ${l}</h3>` + ps.map(card).join('') : '';
+    }).join('') || '<div class="card"><p class="muted">Henüz proje yok. Aşağıdan ilkini ekle.</p></div>')
+    + '<a class="btn primary wide" href="#yeni">+ Yeni proje</a>'
     + (done.length ? `<div class="card">${det('bitti', 'Biten projeler', done.map(card).join(''), done.length)}</div>` : '');
+}
+
+// ---------- Yeni proje: 3 adım (tür → şablon → ad). Adım adresinde durur ki telefonun geri hareketi bir önceki adıma dönsün. ----------
+function renderNew() {
+  const [g, t] = decodeURIComponent(location.hash.slice(6)).split('/'), G = GROUPS[g];
+  const step = !G ? 1 : TPL[t] && G[2].includes(t) ? 3 : 2;
+  if (step === 2 && G[2].length === 1) return location.replace('#yeni=' + g + '/' + G[2][0]); // tek şablon varsa sorma
+  $('#back').href = step === 1 ? '#' : step === 2 || G[2].length === 1 ? '#yeni' : '#yeni=' + g;
+  $('#back').textContent = '‹ Geri'; $('#ttl').textContent = 'Yeni proje'; document.title = 'Yeni proje';
+  const bar = `<ol class="steps">${['Tür', 'Ne yapıyorsun', 'Adı'].map((l, i) =>
+    `<li class="${i + 1 < step ? 'ok' : i + 1 === step ? 'cur' : ''}">${i + 1 < step ? '✓ ' : ''}${l}</li>`).join('')}</ol>`;
+  const opt = (href, ic, h, sub) => `<a class="card mod" href="${href}">${ic ? `<span class="ic" aria-hidden="true">${ic}</span>` : ''}<div><h2>${h}</h2>${sub ? `<p class="muted">${sub}</p>` : ''}</div><span class="go" aria-hidden="true">›</span></a>`;
+  let body;
+  if (step === 1) body = '<h3>Ne tür bir proje?</h3>' + Object.entries(GROUPS).map(([k, [ic, l]]) => opt('#yeni=' + k, ic, l)).join('');
+  else if (step === 2) body = `<h3>${G[0]} ${G[1]}: ne yapıyorsun?</h3>` + G[2].map(k =>
+    opt(`#yeni=${g}/${k}`, '', TPL[k][0], TPL[k][1]().map(b => esc(b.title)).join(' · ') || 'Boş başlar, kutuları sonra eklersin')).join('');
+  else body = `<form class="card add" data-form="new-p"><h3>${G[0]} ${TPL[t][0]}</h3>
+      <input type="hidden" name="grp" value="${g}"><input type="hidden" name="tpl" value="${t}">
+      <label class="lbl">Projenin adı<input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. Kış kazağı"></label>
+      <label class="lbl">Malzemeler (isteğe bağlı)<textarea name="mat" rows="2" maxlength="5000" placeholder="ör. 5 yumak Alize Lanagold, 4,5 numara şiş"></textarea></label>
+      <button class="primary" type="submit">Projeyi oluştur</button></form>`;
+  $('#app').innerHTML = bar + body;
 }
 
 // ---------- Bloklar ----------
@@ -111,7 +148,7 @@ const stepBar = (b, unit, back, fwd, n, can) => {
 };
 const BODY = {
   adet: b => {
-    if (!b.items.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. 15 cm kare, 12 adet).</p>';
+    if (!b.items.length) return '<p class="muted">Henüz parça yok. ✎ ile ekle (ör. 15 cm kare, 12 adet).</p>';
     const s = PM.adetSum(b);
     return `<div class="prog">${s.total - s.done} kaldı · ${s.done} / ${s.total} bitti<div class="meter"><div style="width:${s.done / s.total * 100}%"></div></div></div>`
       + b.items.map(i => {
@@ -122,7 +159,7 @@ const BODY = {
       }).join('');
   },
   tablo: b => {
-    if (!b.rows.length) return '<p class="muted">Henüz parça yok. "Düzenle"den ekle (ör. Ön beden, 1 kat).</p>';
+    if (!b.rows.length) return '<p class="muted">Henüz parça yok. ✎ ile ekle (ör. Ön beden, 1 kat).</p>';
     return `<div class="tw"><table><thead><tr><th></th>${b.cols.map(c => `<th scope="col">${esc(c.name)}</th>`).join('')}</tr></thead><tbody>`
       + b.rows.map(r => `<tr><th scope="row">${esc(r.name)}${r.note ? `<small>${esc(r.note)}</small>` : ''}</th>${b.cols.map(c => {
         const on = r.done.includes(c.id), na = (r.na || []).includes(c.id);
@@ -130,7 +167,7 @@ const BODY = {
       }).join('')}</tr>`).join('') + '</tbody></table></div><p class="muted hint">Dokun: ✓ yapıldı · bir daha: — gerekmez · bir daha: boş</p>';
   },
   sayac: b => {
-    if (!b.sections.length) return '<p class="muted">Önce "Düzenle"den bölüm ekle (ör. Lastik, 1–20. sıra).</p>';
+    if (!b.sections.length) return '<p class="muted">Önce ✎ ile bölüm ekle (ör. Lastik, 1–20. sıra).</p>';
     const I = PM.rowInfo(b, b.row), L = [];
     const head = I.sec ? `${esc(I.sec.name)} · bölümün ${I.n}. sırası (${I.sec.start}–${I.sec.end})` : b.row > I.last ? 'Parça bitti 🎉' : 'Bu sıra için bölüm tanımlı değil';
     if (I.note) L.push(`▸ <b>${esc(I.note)}</b>`);
@@ -144,7 +181,7 @@ const BODY = {
       ${stepBar(b, 'sıra', 'dec', 'inc', I.after, true)}`;
   },
   tur: b => {
-    if (!b.rounds.length) return '<p class="muted">Önce "Düzenle"den tarifi yapıştır: her satır bir tur.</p>';
+    if (!b.rounds.length) return '<p class="muted">Önce ✎ ile tarifi yapıştır: her satır bir tur.</p>';
     const R = b.rounds[b.row - 1], nx = b.rounds[b.row], L = [];
     if (R) {
       L.push(`▸ <b>${esc(R.text)}</b>`);
@@ -156,8 +193,13 @@ const BODY = {
       ${R ? `<div class="rules">${L.join('<br>')}</div>` : '<p class="muted">Parça bitti 🎉</p>'}
       ${stepBar(b, 'tur', 'tdec', 'tinc', R && R.n, !!R)}`;
   },
-  kart: b => b.fields.map(f => `<label class="lbl">${esc(f.name)}<input type="text" maxlength="300" value="${esc(f.v)}" data-f="kv" data-b="${b.id}" data-i="${f.id}"></label>`).join('')
-    || '<p class="muted">Henüz alan yok. "Düzenle"den ekle (ör. Şiş no).</p>',
+  // Dolu alanlar görünür, boşlar katlı durur ki kart kısa kalsın.
+  kart: b => {
+    if (!b.fields.length) return '<p class="muted">Henüz alan yok. ✎ ile ekle (ör. Şiş no).</p>';
+    const fld = f => `<label class="lbl">${esc(f.name)}<input type="text" maxlength="300" value="${esc(f.v)}" data-f="kv" data-b="${b.id}" data-i="${f.id}"></label>`;
+    const full = b.fields.filter(f => f.v.trim()), empty = b.fields.filter(f => !f.v.trim());
+    return full.map(fld).join('') + (empty.length ? det('k-' + b.id, full.length ? 'Bilgi ekle' : 'Bilgileri doldur', empty.map(fld).join(''), empty.length + ' boş') : '');
+  },
   notlar: b => `<form class="inline" data-form="not-add" data-b="${b.id}"><input name="name" type="text" required maxlength="300" autocomplete="off" placeholder="ör. Kolu 1,5 cm kısalt" aria-label="Yeni not"><button type="submit">Ekle</button></form>`
     + b.notes.slice().reverse().map(n => `<div class="task"><div class="tt"><div>${esc(n.text)}</div><small>${day(n.t)}</small></div>${delBtn('delx', b.id, n.id, n.text)}</div>`).join(''),
   liste: b => b.items.map(i => `<div class="task ${i.done ? 'done' : i === b.items.find(x => !x.done) ? 'cur' : ''}">
@@ -252,37 +294,48 @@ function pill(b) {
 }
 function blockCard(b, idx, all) {
   const pl = pill(b);
-  const head = `<h2 class="bh"><button type="button" data-act="fold" data-b="${b.id}" aria-expanded="${!b.closed}">
-    <span class="chev" aria-hidden="true">›</span><span class="bt">${esc(b.title)}</span>${pl ? `<span class="pill">${pl}</span>` : ''}</button></h2>`;
+  const ed = editing.has(b.id);
+  const head = `<h2 class="bh"><button type="button" class="fold" data-act="fold" data-b="${b.id}" aria-expanded="${!b.closed}">
+    <span class="chev" aria-hidden="true">›</span><span class="bt">${esc(b.title)}</span>${pl ? `<span class="pill">${pl}</span>` : ''}</button>
+    <button type="button" class="x ed ${ed && !b.closed ? 'on' : ''}" data-act="edit" data-b="${b.id}" aria-pressed="${ed && !b.closed}" aria-label="Düzenle: ${esc(b.title)}">✎</button></h2>`;
   if (b.closed) return `<div class="card folded">${head}</div>`;
   const mv = (dir, l, ok) => `<button type="button" class="sm" data-act="mvb" data-b="${b.id}" data-dir="${dir}" ${ok ? '' : 'disabled'}>${l}</button>`;
   return `<div class="card">${head}${BODY[b.type](b)}
-    ${det('e-' + b.id, 'Düzenle', `<div class="row"><span class="lbl">Bloğun yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>`
+    ${ed ? `<div class="edit"><div class="row"><span class="lbl">Kutunun yeri:</span>${mv('top', 'En üste', idx > 0)}${mv(-1, '↑', idx > 0)}${mv(1, '↓', idx < all.length - 1)}</div>`
       + EDIT[b.type](b) + `
-      <form class="inline" data-form="rename-b" data-b="${b.id}"><input name="name" type="text" required maxlength="60" value="${esc(b.title)}" aria-label="Blok adı"><button type="submit">Adını değiştir</button></form>
-      <div class="row"><button type="button" class="sm" data-act="copy" data-b="${b.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${b.id}">Bloğu sil</button></div>`)}
+      <form class="inline" data-form="rename-b" data-b="${b.id}"><input name="name" type="text" required maxlength="60" value="${esc(b.title)}" aria-label="Kutu adı"><button type="submit">Adını değiştir</button></form>
+      <div class="row"><button type="button" class="sm" data-act="copy" data-b="${b.id}">Kopyala</button><button type="button" class="link" data-act="delb" data-b="${b.id}">Kutuyu sil</button>
+      <button type="button" class="sm" data-act="edit" data-b="${b.id}">Bitti</button></div></div>` : ''}
   </div>`;
 }
 
 // ---------- Proje sayfası ----------
 function renderProj(p) {
   $('#back').href = '#'; $('#back').textContent = '‹ Projeler'; $('#ttl').textContent = p.name; document.title = p.name;
-  $('#app').innerHTML = `<div class="card">
-      ${'wakeLock' in navigator ? `<button type="button" class="sm awake ${S.awake ? 'on' : ''}" data-act="awake" aria-pressed="${!!S.awake}">${S.awake ? '☀ Ekran açık kalıyor' : 'Ekranı açık tut'}</button>` : ''}
-      <label class="lbl">Nerede kaldım / notlar<textarea data-f="note" rows="3" maxlength="5000">${esc(p.note)}</textarea></label>
-      <label class="lbl">Malzemeler<textarea data-f="mat" rows="2" maxlength="5000">${esc(p.mat)}</textarea></label></div>`
-    + p.blocks.map(blockCard).join('')
-    + `<form class="card add" data-form="add-b"><h3>Blok ekle</h3>
-      <select name="type" aria-label="Blok türü">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
-      <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Adı (ör. Sağ kol)" aria-label="Blok adı">
+  const first = (p.note || '').split('\n')[0].trim();
+  const vis = p.blocks.filter(b => tabOf(b) === tab);
+  let body;
+  if (tab === 'ayar') body = `<div class="card">
+      ${'wakeLock' in navigator ? `<button type="button" class="sm awake ${S.awake ? 'on' : ''}" data-act="awake" aria-pressed="${!!S.awake}">${S.awake ? '☀ Ekran açık kalıyor' : 'Ekranı açık tut'}</button>
+      <p class="muted">Örerken telefon kilitlenmesin diye. Sadece bu sayfa açıkken geçerli.</p>` : ''}</div>
+    <form class="card add" data-form="add-b"><h3>Kutu ekle</h3>
+      <select name="type" aria-label="Kutu türü">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
+      <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Adı (ör. Sağ kol)" aria-label="Kutu adı">
       <button class="primary" type="submit">Ekle</button></form>
-    <div class="card">${det('ayar', 'Proje ayarları', `
+    <div class="card"><h3>Proje</h3>
       <form class="inline" data-form="rename-p"><input name="name" type="text" required maxlength="60" value="${esc(p.name)}" aria-label="Proje adı"><button type="submit">Adını değiştir</button></form>
+      <label class="lbl">Türü <select data-num="grp">${Object.entries(GROUPS).map(([k, [ic, l]]) => `<option value="${k}" ${grpOf(p) === k ? 'selected' : ''}>${ic} ${l}</option>`).join('')}</select></label>
       <div class="row" style="margin-top:10px"><button type="button" class="sm" data-act="status">${p.status === 'bitti' ? 'Devam edene taşı' : 'Bitti olarak işaretle'}</button>
-      <button type="button" class="link" data-act="delp">Projeyi sil</button></div>`)}</div>`;
+      <button type="button" class="link" data-act="delp">Projeyi sil</button></div></div>`;
+  else body = (tab === 'bilgi' ? `<div class="card"><label class="lbl">Malzemeler<textarea data-f="mat" rows="2" maxlength="5000">${esc(p.mat || '')}</textarea></label></div>` : '')
+    + (vis.map(blockCard).join('') || `<div class="card"><p class="muted">Bu sekmede kutu yok. Ayarlar'dan ekleyebilirsin.</p></div>`);
+  $('#app').innerHTML = `<div class="card">${det('not', first ? '📍 ' + esc(first) : '📍 Nerede kaldım? Not yaz',
+      `<textarea data-f="note" rows="3" maxlength="5000" aria-label="Nerede kaldım / notlar">${esc(p.note || '')}</textarea>`)}</div>
+    <nav class="tabs" aria-label="Proje bölümleri">${Object.entries(TABS).map(([k, l]) => `<button type="button" data-act="tab" data-v="${k}" class="${tab === k ? 'on' : ''}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>`
+    + body;
 }
 
-function render() { const p = cur(); p ? renderProj(p) : renderList(); keepAwake(); }
+function render() { const p = cur(); location.hash.startsWith('#yeni') ? renderNew() : p ? renderProj(p) : renderList(); keepAwake(); }
 
 // Örerken / dikerken telefon kilitlenmesin. Sayfa gizlenince tarayıcı kilidi kendisi bırakır; geri gelince yeniden istenir.
 let lock = null, asking = false;
@@ -332,10 +385,12 @@ document.addEventListener('click', e => {
     case 'tinc': if (k.row <= k.rounds.length && PM.rowStep(k)) { k.row++; log('sira', 1); commit(k.row > k.rounds.length ? 'Parça bitti 🎉' : ''); } else commit(); break;
     case 'awake': S.awake = !S.awake; commit(S.awake ? 'Bu sayfa açıkken ekran kapanmayacak' : ''); break;
     case 'delx': confirmTap(btn, () => { list.splice(list.indexOf(it), 1); if (k.type === 'tur') k.row = Math.min(k.row, k.rounds.length + 1); commit('Silindi'); }); break;
-    case 'fold': k.closed = !k.closed; commit(); break;
+    case 'tab': if (TABS[d.v]) { tab = d.v; render(); } break;
+    case 'fold': if (k.closed) openOnly(p, k); else k.closed = true; commit(); break;
+    case 'edit': if (k.closed || !editing.has(k.id)) editing.add(k.id); else editing.delete(k.id); if (k.closed) { openOnly(p, k); commit(); } else render(); break;
     case 'mvb': case 'mvi': {
-      const arr = d.act === 'mvb' ? p.blocks : list, obj = d.act === 'mvb' ? k : it;
-      keepInPlace(btn, () => { if (PM.move(arr, arr.indexOf(obj), d.dir === 'top' ? 'top' : +d.dir)) commit(); });
+      const dir = d.dir === 'top' ? 'top' : +d.dir;
+      keepInPlace(btn, () => { if (d.act === 'mvb' ? PM.moveWithin(p.blocks, k, dir, x => tabOf(x) === tabOf(k)) : PM.move(list, list.indexOf(it), dir)) commit(); });
       break;
     }
     case 'deli': case 'dell': confirmTap(btn, () => { k.items = k.items.filter(x => x.id !== d.i); commit('Silindi'); }); break;
@@ -359,8 +414,8 @@ document.addEventListener('click', e => {
       (c.items || []).forEach(i => { i.done = c.type === 'liste' ? false : 0; });
       (c.rows || []).forEach(r => { r.done = []; });
       p.blocks.splice(p.blocks.indexOf(k) + 1, 0, c);
-      opened.add('e-' + c.id);
-      commit('Kopyalandı, adını "Düzenle"den değiştir');
+      editing.add(c.id);
+      commit('Kopyalandı, adını ✎ ile değiştir');
       break;
     }
     case 'delb': confirmTap(btn, () => { p.blocks = p.blocks.filter(x => x !== k); commit('Silindi'); }); break;
@@ -374,15 +429,22 @@ document.addEventListener('submit', e => {
   const f = e.target, v = Object.fromEntries(new FormData(f)), kind = f.dataset.form;
   const name = String(v.name || '').trim(), p = cur();
   if (kind === 'new-p') {
-    if (!name || !TPL[v.tpl]) return;
-    const np = { id: uid(), name, status: 'devam', note: '', mat: '', blocks: TPL[v.tpl][1](), created: Date.now(), updated: Date.now() };
+    if (!name || !GROUPS[v.grp] || !GROUPS[v.grp][2].includes(v.tpl)) return;
+    const np = { id: uid(), name, group: v.grp, status: 'devam', note: '', mat: String(v.mat || '').trim(), blocks: TPL[v.tpl][1](), created: Date.now(), updated: Date.now() };
+    // Her sekmede sadece ilk kutu açık başlar.
+    np.blocks.forEach(b => { b.closed = np.blocks.find(x => tabOf(x) === tabOf(b)) !== b; });
     S.projects.push(np);
-    location.hash = '#p=' + np.id;
+    tab = 'calis';
+    location.replace('#p=' + np.id); // geri hareketi formun boş hâline değil, adımlara döner
     return commit('Proje eklendi');
   }
   if (!p) return;
   const k = f.dataset.b && p.blocks.find(x => x.id === f.dataset.b);
-  if (kind === 'add-b') { if (!B[v.type]) return; p.blocks.push(B[v.type](name)); return commit('Blok eklendi'); }
+  if (kind === 'add-b') {
+    if (!B[v.type]) return;
+    const nb = B[v.type](name); p.blocks.push(nb); tab = tabOf(nb);
+    return commit('Kutu eklendi: ' + TABS[tab] + ' sekmesinde');
+  }
   if (kind === 'tur-add') {
     const rs = PM.parseRounds(v.text);
     if (!k || !rs.length) return;
@@ -442,6 +504,7 @@ document.addEventListener('submit', e => {
 // Sayı kutuları: hedef adet, şu anki sıra, başlangıç ilmeği.
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset; if (!d.num) return;
+  if (d.num === 'grp') { const p = cur(); if (p && GROUPS[el.value]) { p.group = el.value; commit('Kaydedildi'); } return; }
   const p = cur(), k = p && p.blocks.find(x => x.id === d.b); if (!k) return;
   if (d.num === 'tgt') { const n = int(el.value, 1, 10000), it = k.items.find(x => x.id === d.i); if (n === null || !it) return toast('Adet 1 ile 10000 arasında olmalı'); it.target = n; }
   else if (d.num === 'row') { const n = int(el.value, 1, 5000); if (n === null) return toast('Sıra 1 ile 5000 arasında olmalı'); k.row = n; }
@@ -460,12 +523,12 @@ document.addEventListener('input', e => {
   p.updated = Date.now();
   try { PM.save(S); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
 });
-// Açık bırakılan "Düzenle" bölümleri yeniden çizimde açık kalsın.
+// Açık bırakılan katlı bölümler yeniden çizimde açık kalsın.
 document.addEventListener('toggle', e => {
   const id = e.target.dataset && e.target.dataset.open; if (!id) return;
   e.target.open ? opened.add(id) : opened.delete(id);
 }, true);
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { if (!cur()) tab = 'calis'; render(); window.scrollTo(0, 0); });
 document.addEventListener('visibilitychange', () => {
   keepAwake();
   if (document.hidden || (document.activeElement && document.activeElement.dataset.f)) return;

@@ -114,13 +114,18 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .awake.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 .chkl{display:flex;align-items:center;gap:8px;align-self:end}
 .chkl input{width:22px;height:22px}
-.bh{margin:0 0 .4em}
-.bh button{display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.bh{display:flex;align-items:center;gap:6px;margin:0 0 .4em}
+.bh .fold{flex:1;min-width:0;display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
 .bh .bt{flex:1;min-width:0;overflow-wrap:anywhere}
 .bh .chev{display:inline-block;width:.8em;color:var(--muted);font-family:system-ui,sans-serif;transition:transform .2s}
 .bh button[aria-expanded=true] .chev{transform:rotate(90deg)}
 .card.folded{padding:12px 16px}
 .folded .bh{margin:0}
+.bh .ed{flex:none;font-size:1rem}
+.bh .ed.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.edit{border-top:1px dashed var(--line);margin-top:12px;padding-top:4px}
+.btn.wide{display:block;text-align:center;text-decoration:none;margin:16px 0}
+.grp{margin:18px 0 0;color:var(--muted)}
 .mv{padding:4px 10px}
 /* İlerleme: uçan jeton, takvim, rozetler */
 .fly{position:fixed;z-index:20;pointer-events:none;font-weight:700;color:var(--gold)}
