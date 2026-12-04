@@ -50,7 +50,8 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   // İki katlı piksel raf (SVG metni). Kitabın rengi, boyu ve dik/yatık durması id'sinden gelir, hep aynı kalır;
   // kalınlığı sayfa sayısından. Her kitap <g data-k="id"> içinde, dokununca hangisi olduğu bulunur.
-  function shelfSvg(books) {
+  // mark: yeni biten kitabın id'si; üstünde altın bir işaret çizilir.
+  function shelfSvg(books, mark) {
     const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
     const W = 130, RH = 28, H = 3 + 2 * (RH + 3);
     let s = r(0, 0, W, H, '#8f7259') + r(3, 3, W - 6, H - 6, '#5e4a3a');
@@ -63,10 +64,12 @@
       if (h % 6 === 0) { // yatık kitap: sırtı önde, ucunda sayfalar
         const t = 4 + Math.min(2, Math.floor(b.pages / 300));
         k = r(x, fy - t, 11, t, c) + r(x, fy - t, 11, 1, d) + r(x + 10, fy - t + 1, 1, t - 1, '#ece3d6');
+        if (b.id === mark) k += r(x + 4, fy - t - 4, 3, 3, '#f0b84a');
         x += 12;
       } else {
         const w = 5 + Math.min(3, Math.floor(b.pages / 200)), t = 18 + (h >> 3) % 6;
         k = r(x, fy - t, w, t, c) + r(x, fy - t + 2, w, 1, d) + r(x, fy - 5, w, 1, d) + r(x + w - 1, fy - t, 1, t, d);
+        if (b.id === mark) k += r(x + (w >> 1) - 1, fy - t - 4, 3, 3, '#f0b84a');
         x += w + 1;
       }
       s += `<g data-k="${esc(b.id)}" style="cursor:pointer"><title>${esc(b.title)}</title>${k}</g>`;

@@ -28,7 +28,7 @@
 <script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
-let K = KT.load(), tt;
+let K = KT.load(), tt, justDone = null; // justDone: az önce biten kitap; kutlama kartı ve raftaki işaret için
 const int = (v, lo, hi) => { const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : null; };
 const by = b => b.author ? ' · ' + esc(b.author) : '';
 
@@ -80,11 +80,13 @@ function edit(b) {
 
 function render() {
   const now = K.books.filter(b => !b.done), done = K.books.filter(b => b.done).sort((a, b) => b.done.localeCompare(a.done));
-  $('#okuyorum').innerHTML = now.length ? now.map(reading).join('')
-    : '<div class="card"><p class="muted">Şu an okuduğun kitap yok. Aşağıdan ekle; okudukça sayfa sayısını gir, kalan sayfa azalsın.</p></div>';
+  const jd = justDone && K.books.find(b => b.id === justDone && b.done);
+  $('#okuyorum').innerHTML = (jd ? `<div class="card"><h2>🎉 ${esc(jd.title)} bitti!</h2><p class="muted">Eline sağlık. Kitaplığına eklendi, rafta altın işaretli.</p>
+    <button type="button" class="primary" data-act="raf" data-b="${jd.id}">Rafa bak ↓</button></div>` : '') + (now.length ? now.map(reading).join('') : jd ? ''
+    : '<div class="card"><p class="muted">Şu an okuduğun kitap yok. Aşağıdan ekle; okudukça sayfa sayısını gir, kalan sayfa azalsın.</p></div>');
   const onShelf = Math.min(done.length, KT.SHELF_MAX);
   $('#kitaplik').innerHTML = `<div class="card"><div class="ah"><h2>Kitaplığım</h2><span class="pill">${done.length} kitap</span></div>
-    <div class="shelf">${KT.shelfSvg(K.books)}</div>
+    <div class="shelf">${KT.shelfSvg(K.books, jd && jd.id)}</div>
     <p class="hint muted">${!done.length ? 'Bitirdiğin her kitap rafa dizilir.'
       : `Rafta ${onShelf} / ${KT.SHELF_MAX} kitap${done.length > KT.SHELF_MAX ? '; en eskiler raftan indi, hepsi aşağıda' : ''}. Bir kitaba dokun, adını gör.`}</p>
     ${done.length ? done.map(b => `<div class="task"><div class="tt"><div>${esc(b.title)}</div><small>${b.pages} sayfa${by(b)} · bitti ${HM.dm(b.done)}.${b.done.slice(0, 4)}</small></div>
@@ -97,7 +99,8 @@ document.addEventListener('click', e => {
   if (k) { const b = K.books.find(x => x.id === k.dataset.k); if (b) toast(`${b.title}${b.author ? ' · ' + b.author : ''} · ${b.pages} sayfa`); return; }
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
   const b = K.books.find(x => x.id === btn.dataset.b); if (!b) return;
-  if (btn.dataset.act === 'undo') { const u = KT.undoLast(b); if (u) commit(`Geri alındı (${u.n} sayfa)`, [u.d]); }
+  if (btn.dataset.act === 'raf') $('#kitaplik').scrollIntoView({ behavior: 'smooth' });
+  else if (btn.dataset.act === 'undo') { const u = KT.undoLast(b); if (u) commit(`Geri alındı (${u.n} sayfa)`, [u.d]); }
   // Silinen kitabın daha önce kazandırdığı jeton geri alınmaz.
   else if (btn.dataset.act === 'del') confirmTap(btn, () => { K.books = K.books.filter(x => x !== b); commit('Silindi'); });
 });
@@ -124,6 +127,7 @@ document.addEventListener('submit', e => {
     const b = K.books.find(x => x.id === f.dataset.b); if (!b) return;
     const n = int(v.n, 1, 10000); if (n === null) return toast('Sayfa sayısını yaz');
     const day = HM.dayKey(), got = KT.addPages(b, n, day);
+    if (b.done) justDone = b.id;
     commit(b.done ? `Kitap bitti, eline sağlık! 🎉 Kitaplığına eklendi` : `${got} sayfa · ${KT.left(b)} kaldı`, [day]);
   }
 });

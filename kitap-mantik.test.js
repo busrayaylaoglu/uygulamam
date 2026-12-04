@@ -60,5 +60,7 @@ assert.equal((svg.match(/data-k=/g) || []).length, 20);
 assert.ok(!svg.includes('NaN') && !svg.includes('undefined'));
 for (const m of svg.matchAll(/<rect x="(\d+)" y="\d+" width="(\d+)"/g)) assert.ok(+m[1] + +m[2] <= 127 || +m[1] === 0, 'kitap rafın dışına taşmaz');
 assert.equal(KT.shelfSvg([]).includes('data-k'), false, 'boş raf');
+assert.equal((KT.shelfSvg(many, 'b22').match(/#f0b84a/g) || []).length, 1, 'yeni biten kitabın üstünde tek işaret');
+assert.ok(!svg.includes('#f0b84a'), 'işaret istenmezse yok');
 
 console.log('Tüm kitap testleri geçti');
