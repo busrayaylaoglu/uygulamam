@@ -23,7 +23,8 @@ html[data-tema] h3{font-size:1.35rem}
 /* Kartlar, düğmeler, kutular: piksel çerçeve ve sert gölge yerine yumuşak kenar */
 html[data-tema] :is(.card,.px,header.pxhead,.town,.shelf){border:var(--bw) solid var(--bc);border-radius:var(--rad);box-shadow:var(--sh)}
 /* Kasaba ekrandan geniş: yana kaysın (yuvarlak köşeleri yine kırpar) */
-html[data-tema] :is(.town,.town-mini){overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+/* overscroll-behavior: telefonda kenarda esneyip arkadaki zemini göstermesin */
+html[data-tema] :is(.town,.town-mini){overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:none}
 html[data-tema] :is(.town,.town-mini)::-webkit-scrollbar{display:none}
 @media (pointer:fine){html[data-tema] :is(.town,.town-mini){cursor:grab;user-select:none;-webkit-user-select:none}}
 html[data-tema] .shelf{overflow:hidden}
