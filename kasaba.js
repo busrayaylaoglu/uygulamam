@@ -1,4 +1,4 @@
-// Kasaba: alanlardan binalar, alt alanlardan odalar; piksel tarzı SVG.
+// Kasaba: alanlardan binalar, alt alanlardan odalar; rahat oyun tarzı SVG (yuvarlak hatlar, kahverengi çerçeve).
 // Odanın eşyaları tamamlanan iş sayısıyla gelir (OY.STAGES), 7 gün iş yoksa oda solar ama eşya gitmez.
 // Tarayıcıda window.KS, Node'da test için module.exports.
 (function (g) {
@@ -8,9 +8,13 @@
   const C = {
     wood: '#b8977a', woodD: '#8f7259', cream: '#ece3d6', rose: '#d4a5a5', roseD: '#b97f84', mint: '#a9c7b2', mintD: '#7fa58d',
     sky: '#a9bfd4', skyD: '#7f9bb8', lav: '#b9abd1', lavD: '#9585b8', butter: '#e3cf96', butterD: '#c9ad66', peach: '#e0b9a0',
-    peachD: '#c49378', gray: '#b5afa6', grayD: '#857f77', leaf: '#8fb08a', leafD: '#6b9169', ink: '#4f4842', wall: '#ece2d4', floor: '#bca58c'
+    peachD: '#c49378', gray: '#b5afa6', grayD: '#857f77', leaf: '#8fb08a', leafD: '#6b9169', ink: '#4a3220', wall: '#fff6e3', floor: '#e0c9a6'
   };
-  const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`;
+  // Rahat oyun görünümü: kareler hafif yuvarlak köşeli; binalar ve odalar kahverengi çerçeveli
+  const r = (x, y, w, h, c) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h, 5) * 0.3}" fill="${c}"/>`;
+  const LINE = '#8a6a45';
+  const box = (x, y, w, h, c, rx, sw) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}" stroke="${LINE}" stroke-width="${sw}"/>`;
+  const dot = (cx, cy, rr, c) => `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${c}"/>`;
   const ring = (x, y, s, c) => r(x, y, s, 1, c) + r(x, y + s - 1, s, 1, c) + r(x, y, 1, s, c) + r(x + s - 1, y, 1, s, c);
 
   // Oda eşyaları: (x, fy) -> rect'ler. x yuvanın solu (10 birim), fy zemin çizgisi.
@@ -87,7 +91,7 @@
   ].map(([id, name, price, place]) => ({ id, name, price, place: place || 'ground' }));
 
   // Kaldırım süsleri: (x, gy) -> rect'ler, gy kaldırım çizgisi; genişlik ~12
-  const tree = (x, gy, a, b) => r(x + 4, gy - 8, 3, 8, C.woodD) + r(x, gy - 20, 11, 12, a) + r(x + 2, gy - 23, 7, 3, a) + r(x + 6, gy - 18, 4, 8, b);
+  const tree = (x, gy, a, b) => r(x + 4, gy - 9, 3, 9, C.woodD) + dot(x + 2.5, gy - 12, 4, a) + dot(x + 8.5, gy - 12, 4, b) + dot(x + 5.5, gy - 17, 6, a);
   const D = {
     saksi: (x, gy) => r(x + 3, gy - 4, 5, 4, C.peachD) + r(x + 2, gy - 7, 7, 3, C.leaf) + r(x + 3, gy - 8, 2, 1, C.rose) + r(x + 6, gy - 9, 2, 2, C.butterD),
     tarh: (x, gy) => r(x, gy - 2, 12, 2, C.leafD) + r(x + 1, gy - 3, 1, 1, C.rose) + r(x + 4, gy - 3, 1, 1, C.butterD) + r(x + 7, gy - 3, 1, 1, C.lavD) + r(x + 10, gy - 3, 1, 1, C.rose),
@@ -121,11 +125,11 @@
   const RW = 64, RH = 34;
   function room(x, y, name, kind, st, id, sel) {
     const stage = st ? st.stage : 0, fy = y + RH - 3;
-    let s = r(x, y, RW, RH, C.wall) + r(x, fy, RW, 3, C.floor);
-    if (!stage) s += r(x + 26, y + 10, 12, 10, C.sky) + r(x + 31, y + 10, 1, 10, C.cream) + r(x + 26, y + 15, 12, 1, C.cream); // boş odada sadece pencere
+    let s = box(x, y, RW, RH, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor);
+    if (!stage) s += box(x + 26, y + 10, 12, 10, C.sky, 2, 0.6) + r(x + 31.6, y + 10, 0.8, 10, C.cream) + r(x + 26, y + 14.6, 12, 0.8, C.cream); // boş odada sadece pencere
     KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
-    s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
-    if (sel) s += r(x, y, RW, 1, C.ink) + r(x, y + RH - 1, RW, 1, C.ink) + r(x, y, 1, RH, C.ink) + r(x + RW - 1, y, 1, RH, C.ink); // seçili oda çerçevesi
+    s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
+    if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
     return `<g data-room="${esc(id)}" style="cursor:pointer"${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
   }
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -163,16 +167,22 @@
       x += w;
       const b = blds[gi]; if (!b) return;
       b.x = x; const top = GY - b.h;
-      out += r(x, top, b.w, b.h, b.pal[0]);
+      out += box(x, top, b.w, b.h + 1, b.pal[0], 3, 0.8);
       b.rooms.forEach((rm, k) => {
         const c = k % b.cols, row = Math.floor(k / b.cols);
         out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st, rm.id, rm.id === ctx.sel);
       });
-      // Basamaklı piksel çatı
-      out += r(x - 3, top - 4, b.w + 6, 4, b.pal[1]) + r(x + 6, top - 8, b.w - 12, 4, b.pal[1]) + r(x + 14, top - 12, b.w - 28, 4, b.pal[1]);
-      if (b.tower) out += r(x + 26, top + 6, 12, 16, C.sky) + r(x + 31, top + 6, 2, 16, b.pal[0]) + r(x + 22, top - 18, b.w - 44, 6, b.pal[1]) + r(x + b.w / 2, top - 24, 1, 6, C.grayD) + r(x + b.w / 2 + 1, top - 24, 4, 3, C.rose);
-      if (ctx.deco.includes('isiklar')) for (let bx = x; bx < x + b.w; bx += 6) out += r(bx, top - 1 + ((bx - x) / 6 % 2), 2, 2, BULBS[(bx / 6) % BULBS.length | 0]);
-      out += `<text x="${x + b.w / 2}" y="${GY + 5}" font-size="4.5" text-anchor="middle" fill="${C.ink}">${esc(b.name)}</text>`;
+      // Yuvarlak köşeli üçgen çatı; kulede pencere ve bayrak
+      const mid = x + b.w / 2, peak = top - (b.tower ? 18 : 13);
+      out += `<path d="M${x - 4} ${top + 1} L${mid} ${peak} L${x + b.w + 4} ${top + 1} Z" fill="${b.pal[1]}" stroke="${LINE}" stroke-width="0.8" stroke-linejoin="round"/>`;
+      if (b.tower) out += `<circle cx="${mid}" cy="${top + 14}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 7} V${top + 21} M${mid - 7} ${top + 14} H${mid + 7} M${mid} ${peak} V${peak - 7}" stroke="${LINE}" stroke-width="0.7"/>` +
+        `<path d="M${mid} ${peak - 7} L${mid + 6} ${peak - 5} L${mid} ${peak - 3} Z" fill="${C.rose}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
+      if (ctx.deco.includes('isiklar')) {
+        // Çatı kenarı boyunca, odaların üstüne taşmadan
+        out += `<path d="M${x - 3} ${top - 0.5} H${x + b.w + 3}" fill="none" stroke="${C.grayD}" stroke-width="0.4"/>`;
+        for (let bx = x + 1; bx < x + b.w; bx += 6) out += dot(bx, top - 0.5 + ((bx - x) / 6 % 2 ? 0.6 : 0), 1.1, BULBS[((bx - x) / 6 | 0) % BULBS.length]);
+      }
+      out += `<text x="${mid}" y="${GY + 5}" font-size="4.5" font-weight="700" text-anchor="middle" fill="${C.ink}">${esc(b.name)}</text>`;
       x += b.w;
     });
     const W = x;
@@ -180,34 +190,37 @@
     // Gökyüzü: saate göre renk, seriye göre güneş ışınları ve gökkuşağı
     const h = ctx.hour, night = h < 6 || h >= 21;
     const skyC = night ? '#3e4660' : h < 9 ? '#d8bfb3' : h < 18 ? '#b8cad9' : '#c4a6b4';
-    let sky = r(0, 0, W, GY, skyC);
+    let sky = `<rect width="${W}" height="${GY}" fill="${skyC}"/>`;
+    const cloud = (cx, cy, c) => `<g fill="${c}"><ellipse cx="${cx}" cy="${cy}" rx="11" ry="4"/><ellipse cx="${cx + 4}" cy="${cy - 3}" rx="6" ry="4"/></g>`;
     if (night) {
-      for (let i = 0; i < W; i += 23) sky += r(i + (i * 7) % 11, 4 + (i * 13) % (SKY - 8), 1, 1, C.cream);
-      sky += r(W - 30, 8, 7, 7, C.cream) + r(W - 28, 8, 5, 5, skyC);
+      for (let i = 0; i < W; i += 23) sky += dot(i + (i * 7) % 11, 4 + (i * 13) % (SKY - 8), 0.6, C.cream);
+      sky += dot(W - 26, 12, 5, C.cream) + dot(W - 23.5, 10.5, 4.2, skyC);
     } else {
       if (ctx.streak >= 7) [C.rose, C.butterD, C.mintD, C.skyD].forEach((c, i) =>
         { sky += `<path d="M${W * 0.3} ${SKY + 6} A${60 - i * 3} 46 0 0 1 ${W * 0.3 + 120 - i * 6} ${SKY + 6}" stroke="${c}" stroke-width="3" fill="none"/>`; });
-      sky += r(W - 30, 8, 9, 9, C.butterD);
-      if (ctx.streak >= 3) sky += r(W - 26, 3, 1, 3, C.butterD) + r(W - 26, 19, 1, 3, C.butterD) + r(W - 35, 12, 3, 1, C.butterD) + r(W - 19, 12, 3, 1, C.butterD);
+      if (ctx.streak >= 3) sky += `<path d="M${W - 26} 2 V6 M${W - 26} 19 V23 M${W - 36.5} 12.5 H${W - 32.5} M${W - 19.5} 12.5 H${W - 15.5}" stroke="${C.butterD}" stroke-width="1.2" stroke-linecap="round"/>`;
+      sky += `<circle cx="${W - 26}" cy="12.5" r="5.5" fill="${C.butter}" stroke="${C.butterD}" stroke-width="0.8"/>`;
       const clouds = ctx.streak ? 2 : 4; // seri yoksa daha bulutlu
-      for (let i = 0; i < clouds; i++) { const cx = 20 + i * (W / clouds); sky += r(cx, 10 + (i % 2) * 8, 18, 4, C.cream) + r(cx + 4, 7 + (i % 2) * 8, 9, 3, C.cream); }
+      for (let i = 0; i < clouds; i++) sky += cloud(30 + i * (W / clouds), 14 + (i % 2) * 8, '#fbf8f2');
     }
+    // Arkada yumuşak tepeler
+    sky += `<path d="M0 ${GY - 22} Q${W * 0.15} ${GY - 40} ${W * 0.32} ${GY - 24} T${W * 0.66} ${GY - 26} T${W} ${GY - 30} V${GY} H0Z" fill="${night ? '#4f5a6e' : '#b9d9a0'}"/>`;
     if (ctx.deco.includes('balon')) {
       const bx = W * 0.55 | 0;
-      sky += r(bx, 6, 10, 4, C.rose) + r(bx - 1, 10, 12, 5, C.butter) + r(bx, 15, 10, 3, C.rose) + r(bx + 2, 18, 6, 2, C.butter) +
-        r(bx + 2, 20, 1, 3, C.ink) + r(bx + 7, 20, 1, 3, C.ink) + r(bx + 2, 23, 6, 3, C.woodD);
+      sky += `<path d="M${bx + 2} 20 L${bx + 3} 23 M${bx + 8} 20 L${bx + 7} 23" stroke="${C.ink}" stroke-width="0.5"/><ellipse cx="${bx + 5}" cy="12" rx="7" ry="8" fill="${C.butter}" stroke="${LINE}" stroke-width="0.6"/>` +
+        `<path d="M${bx + 5} 4 Q${bx + 1} 12 ${bx + 5} 20 Q${bx + 9} 12 ${bx + 5} 4" fill="${C.rose}"/>` + box(bx + 2.5, 23, 5, 3.5, C.wood, 0.8, 0.5);
     }
-    const street = r(0, GY, W, 7, '#c9c1b5') + r(0, GY + 7, W, 11, '#a9a197') +
-      Array.from({ length: Math.ceil(W / 20) }, (_, i) => r(i * 20 + 4, GY + 12, 8, 1, C.cream)).join('');
-    return { W, H, svg: `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" shape-rendering="crispEdges" role="img" aria-label="Kasaban">${sky}${street}${out}</svg>` };
+    const street = `<rect y="${GY}" width="${W}" height="18" fill="#e3d2b0"/><path d="M0 ${GY + 0.4} H${W}" stroke="${LINE}" stroke-width="0.8"/>` +
+      `<path d="M4 ${GY + 10} H${W}" stroke="#fbf8f2" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="8 12"/>`;
+    return { W, H, svg: `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Kasaban">${sky}${street}${out}</svg>` };
   }
 
   // Tek eşyanın küçük önizlemesi (dükkân için)
   function preview(id) {
     const s = SHOP.find(x => x.id === id);
-    if (s.place === 'sky') return `<svg viewBox="-4 2 20 26" shape-rendering="crispEdges">${r(0, 6, 10, 4, C.rose) + r(-1, 10, 12, 5, C.butter) + r(0, 15, 10, 3, C.rose) + r(2, 18, 6, 2, C.butter) + r(2, 20, 1, 3, C.ink) + r(7, 20, 1, 3, C.ink) + r(2, 23, 6, 3, C.woodD)}</svg>`;
-    if (s.place === 'roof') return `<svg viewBox="-2 -4 26 10" shape-rendering="crispEdges">${r(0, 0, 22, 1, C.grayD)}${[0, 6, 12, 18].map((x, i) => r(x, 1 + i % 2, 2, 2, BULBS[i])).join('')}</svg>`;
-    return `<svg viewBox="-3 -27 20 29" shape-rendering="crispEdges">${D[id](0, 0)}</svg>`;
+    if (s.place === 'sky') return `<svg viewBox="-4 2 20 26"><path d="M2 20 L3 23 M8 20 L7 23" stroke="${C.ink}" stroke-width="0.5"/><ellipse cx="5" cy="12" rx="7" ry="8" fill="${C.butter}" stroke="${LINE}" stroke-width="0.6"/><path d="M5 4 Q1 12 5 20 Q9 12 5 4" fill="${C.rose}"/>${box(2.5, 23, 5, 3.5, C.wood, 0.8, 0.5)}</svg>`;
+    if (s.place === 'roof') return `<svg viewBox="-2 -4 26 10"><path d="M0 0 Q11 4 22 0" fill="none" stroke="${C.grayD}" stroke-width="0.4"/>${[1, 7, 13, 19].map((x, i) => dot(x, 0.6 + 2.6 * (x / 22) * (1 - x / 22) * 2, 1.2, BULBS[i])).join('')}</svg>`;
+    return `<svg viewBox="-3 -27 20 29">${D[id](0, 0)}</svg>`;
   }
 
   // Satın al: yeterli jeton ve daha önce alınmamış olmalı.
