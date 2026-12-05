@@ -127,7 +127,7 @@ textarea{resize:vertical;margin-top:4px;line-height:1.4}
 .chkl{display:flex;align-items:center;gap:8px;align-self:end}
 .chkl input{width:22px;height:22px}
 .bh{display:flex;align-items:center;gap:6px;margin:0 0 .4em}
-.bh .fold{flex:1;min-width:0;display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+.bh .fold{flex:1;min-width:0;display:flex;align-items:center;gap:8px;width:100%;padding:2px 0;border:0;border-radius:0;box-shadow:none;background:none;color:inherit;font:inherit;text-align:left}
 .bh .bt{flex:1;min-width:0;overflow-wrap:anywhere}
 .bh .chev{display:inline-block;width:.8em;color:var(--muted);font-family:system-ui,sans-serif;transition:transform .2s}
 .bh button[aria-expanded=true] .chev{transform:rotate(90deg)}
