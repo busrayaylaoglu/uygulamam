@@ -35,7 +35,7 @@ const KART = {
   orgu: ['İp (marka, renk, kalınlık)', 'Parti (lot) no', 'Şiş / tığ no', 'Örnek kare (10 cm: ilmek × sıra)', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)'],
   ami: ['İp (marka, renk)', 'Tığ no', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)', 'Göz (güvenli göz / nakış)', 'Solak notu'],
   dikis: ['Kalıp kaynağı ve beden', 'Dikiş payı (kalıba dahil mi, kaç cm)', 'Kumaş (tür, en, miktar)', 'Yıkayınca çekme / tüy yönü', 'Kullanılan ölçüler (tarih)', 'Makine (iğne, dikiş boyu, ayak)'],
-  oyuncak: ['Kalıp kaynağı', 'Dikiş payı', 'Kumaş (tür, tüy yönü)', 'Dolgu (gram)', 'Göz (güvenli göz / nakış)', 'Hangi yaş için'],
+  oyuncak: ['Kalıp kaynağı', 'Dikiş payı', 'Kumaş (tür, tüy yönü)', 'Dolgu (gram)', 'Ağırlık kesesi', 'Göz (güvenli göz / nakış)', 'Hangi yaş için'],
   aksesuar: ['Kalıp kaynağı', 'Dikiş payı', 'Dış kumaş', 'Astar kumaşı', 'Tela', 'Fermuar / çıtçıt / lastik']
 };
 for (const k in KART) KART[k].push(...ORTAK);
@@ -54,7 +54,7 @@ const TPL = {
   bos: ['Boş', () => []],
   battaniye: ['Battaniye', () => [B.adet('Kareler'), B.liste('Birleştirme ve kenar'), B.kart('Proje kartı', KART.orgu), B.notlar()]],
   kazak: ['Kazak', () => [B.tablo('Parçalar', ['Örüldü', 'Bloklandı'], ['Ön', 'Arka', 'Sol kol', 'Sağ kol', 'Yaka bandı']),
-    B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör']), B.kart('Proje kartı', KART.orgu), B.notlar()]],
+    B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör']), B.kart('Proje kartı', ['Kimin için / beden', ...KART.orgu]), B.notlar()]],
   // Göz dolgudan önce: güvenli göz parça kapanmadan takılır.
   amigurumi: ['Amigurumi', () => [B.tablo('Parçalar', ['Örüldü', 'Göz', 'Dolduruldu', 'Kapandı', 'Dikildi'], ['Kafa', 'Gövde', 'Kol ×2', 'Bacak ×2']),
     B.kart('Proje kartı', KART.ami), B.notlar()]],
