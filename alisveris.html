@@ -12,6 +12,8 @@
 <link rel="stylesheet" href="stil.css">
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
 </head>
 <body class="t-alis">
 <div class="wrap">
@@ -61,7 +63,7 @@ function render() {
       <input name="name" type="text" required maxlength="40" autocomplete="off" placeholder="ör. Fırın, Kasap, Eczane" aria-label="Bölümün adı">${fb('gcancel')}</form>` : '')
     + `<div class="card">${all ? allList(T) : `<form class="inline" data-form="item"><input name="name" type="text" required maxlength="80" autocomplete="off" placeholder="ör. 1 kg domates" aria-label="${esc(gr ? gr.name : 'Diğer')}: ne alınacak?"><button type="submit" class="primary">Ekle</button></form>
       ${L.length ? L.map(item).join('') : `<p class="muted">${esc(gr ? gr.name : 'Bu bölüm')} listesi boş.</p>`}`}
-      ${done ? `<button type="button" class="wide clr" data-act="clear">Alınanları temizle (${done})</button>` : ''}
+      ${L.length ? `<button type="button" class="wide clr" data-act="clear" data-n="${done}">Alınanları temizle${done ? ` (${done})` : ''}</button>` : ''}
       ${gr ? `<details><summary><span>Bölümü düzenle</span></summary>
         <form class="inline" data-form="rename" data-g="${gr.id}"><input name="name" type="text" required maxlength="40" value="${esc(gr.name)}" aria-label="Bölümün adı"><button type="submit">Kaydet</button></form>
         <button type="button" class="link" data-act="delg" data-g="${gr.id}">Bölümü sil (ürünleri Diğer'e geçer)</button></details>` : ''}</div>`;
@@ -76,6 +78,8 @@ document.addEventListener('click', e => {
   else if (a === 'gcancel') { grpOpen = false; render(); }
   else if (a === 'chk' && it) { it.done = !it.done; commit(); }
   else if (a === 'idel' && it) confirmTap(b, () => { A.items = A.items.filter(x => x !== it); commit('Silindi'); });
+  // Temizle düğmesi liste boş değilken hep görünür; hiçbir şey işaretlenmemişse ne yapılacağını söyler.
+  else if (a === 'clear' && b.dataset.n === '0') toast('Önce aldığın ürünlerin kutusuna dokun, sonra temizle');
   else if (a === 'clear') confirmTap(b, () => { const n = AL.clearDone(A, AL.curTab(A)); commit(A.items.length ? `${n} ürün listeden kalktı` : 'Alışveriş tamam, liste temizlendi 🎉'); });
   else if (a === 'delg') confirmTap(b, () => { const had = A.items.some(x => x.g === b.dataset.g); AL.delGroup(A, b.dataset.g); commit(had ? "Bölüm silindi, ürünleri Diğer'de" : 'Bölüm silindi'); });
 });
