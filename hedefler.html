@@ -209,7 +209,7 @@ function renderIlerleme() {
   const B = OY.badges({ hist: S.hist, full: S.full, areas: S.areas, rewardsBought: S.log.filter(l => l.type === 'odul').length,
     decoCount: (S.deco || []).length, odakSessions: mods.odakSessions, odakMaxMin: mods.odakMaxMin, hafizaSessions: mods.hafizaSessions });
   $('#v-ilerleme').innerHTML = `
-    <div class="card"><h2>Takvim</h2><p class="muted">Son 20 hafta. Koyu kare, o gün çok iş bitirdiğin anlamına gelir.</p>
+    <div class="card"><h2>Takvim</h2><p class="muted">Son 20 hafta. Rengi canlı kare, o gün çok iş bitirdiğin anlamına gelir.</p>
       <div class="hm">${cols.map(c => c.map(cell).join('')).join('')}</div>
       <div class="hm-leg"><span>Az</span>${[0, 1, 2, 3, 4].map(i => `<span class="hm-c h${i}"></span>`).join('')}<span>Çok</span></div>
       ${detail}</div>

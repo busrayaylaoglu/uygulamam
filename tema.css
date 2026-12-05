@@ -12,6 +12,7 @@ html:root[data-tema]{
     --pxl:#A9B8AD; --bc:#45524A; --sh:0 2px 6px rgba(0,0,0,.45); --bsh:inset 0 -2px 0 rgba(0,0,0,.25);
     --dots:#323B35; color-scheme:dark;
   }
+  html[data-tema] .h0{background:#435049}html[data-tema] .h1{background:#4F7D60}html[data-tema] .h2{background:#6BA37E}html[data-tema] .h3{background:#92C9A3}html[data-tema] .h4{background:#C3EBCD}
 }
 html[data-tema] body{font-family:var(--bf);background-color:var(--bg);background-image:radial-gradient(var(--dots) 1.1px,transparent 1.3px);background-size:18px 18px}
 html[data-tema] :is(h1,h2,h3,.stat b,.big,.timer){font-family:var(--hf)}
