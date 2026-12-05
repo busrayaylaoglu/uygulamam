@@ -32,6 +32,7 @@ let M = MO.load(), tt, sort = 'az', tab = M.sheet ? 'puan' : 'oyunlar';
 const blank = () => ({ g: '', name: '', coop: false, d: HM.dayKey(), n: 2, names: ['Ben', ''], s: [], win: [], won: null, fromSheet: false });
 let F = blank(), P = blank();
 let sheetEdit = false; // puan tablosunun oyunu/oyuncuları değiştiriliyor
+const CHIPS = 8; let chipsAll = false; // oyuncu seçme düğmeleri: kaç kişi görünür, hepsi açık mı
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
@@ -73,10 +74,14 @@ function setup(st, k) {
     ${full ? `<input type="number" inputmode="numeric" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
     ${full && !coop ? `<label class="win" title="Kazandı"><input type="checkbox" data-k="${k}" data-f="pw" data-i="${i}"${st.win[i] ? ' checked' : ''}> 🏆</label>` : ''}</div>`;
   // Bilinen oyuncular tek dokunuşla seçilsin (yazmadan).
-  h += `<p class="lbl">Oyuncu seç</p><div class="chips">` + [...new Set(['Ben', ...MO.names(M), ...(M.sheet ? M.sheet.names : [])])].map(name => {
-    const on = st.names.slice(0, st.n).some(x => MO.key(x || '') === MO.key(name));
-    return `<button type="button" data-act="pick" data-k="${k}" data-n="${esc(name)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(name)}</button>`;
-  }).join('') + `</div>`;
+  // Liste büyüyünce en sık oynanan 8 kişi ve seçili olanlar görünür, gerisi "+ N kişi daha" ile açılır.
+  const isOn = name => st.names.slice(0, st.n).some(x => MO.key(x || '') === MO.key(name));
+  const known = [...new Set(['Ben', ...MO.names(M), ...(M.sheet ? M.sheet.names : [])])];
+  const shown = chipsAll ? known : known.filter((name, i) => i < CHIPS || isOn(name)), more = known.length - shown.length;
+  h += `<p class="lbl">Oyuncu seç</p><div class="chips">` + shown.map(name =>
+    `<button type="button" data-act="pick" data-k="${k}" data-n="${esc(name)}" class="${isOn(name) ? 'on' : ''}" aria-pressed="${isOn(name)}">${esc(name)}</button>`).join('')
+    + (more ? `<button type="button" class="link more" data-act="chipsall">+ ${more} kişi daha</button>`
+      : chipsAll && known.length > CHIPS ? `<button type="button" class="link more" data-act="chipsall">Daha az göster</button>` : '') + `</div>`;
   if (full && coop) h += `<p class="lbl">Sonuç</p><div class="seg">${[[true, 'Kazandık 🎉'], [false, 'Kaybettik']].map(([v, t]) =>
     `<button type="button" data-act="won" data-v="${v}" class="${st.won === v ? 'on' : ''}" aria-pressed="${st.won === v}">${t}</button>`).join('')}</div>`;
   else if (full) h += `<p class="hint muted">Kazananın yanındaki 🏆 kutusunu işaretle; berabereyse birden fazla.</p>`;
@@ -227,6 +232,7 @@ document.addEventListener('click', e => {
   else if (a === 'sort') { sort = b.dataset.v; render(); }
   else if (a === 'cnt') { (b.dataset.k === 'F' ? F : P).n = +b.dataset.n; render(); }
   else if (a === 'won') { F.won = b.dataset.v === 'true'; render(); }
+  else if (a === 'chipsall') { chipsAll = !chipsAll; render(); }
   else if (a === 'pick') {
     const st = b.dataset.k === 'F' ? F : P;
     const name = b.dataset.n;
