@@ -1,0 +1,72 @@
+/* Görünüm seçenekleri (tema.js <html data-tema="…"> koyar). Seçilmezse piksel görünüm aynen kalır.
+   html:root ile başlıyor: sayfaların karanlık mod kurallarından (:root:not(...)) güçlü olsun, tema hep açık renkli kalsın. */
+html:root[data-tema=rahat]{
+  --bg:#EADBC0; --card:#FFF6E3; --surface:#FFF6E3; --ink:#4A3220; --muted:#6E5640; --line:#D9C39C; --soft:#F1E4C8;
+  --pxl:#8A6A45; --bc:#8A6A45; --bw:3px; --rad:18px; --brad:999px; --sh:inset 0 -4px 0 rgba(138,106,69,.2); --bsh:inset 0 -3px 0 rgba(138,106,69,.18);
+  --hf:Fredoka,"Segoe UI",system-ui,sans-serif; --bf:Nunito,"Segoe UI",system-ui,sans-serif; --dots:none;
+}
+html:root[data-tema=defter]{
+  --bg:#FBF8F1; --card:#FFFEFA; --surface:#FFFEFA; --ink:#2E3142; --muted:#5E6070; --line:#E3DCCB; --soft:#F1EDE3;
+  --pxl:#2E3142; --bc:#D9D1BF; --bw:1px; --rad:3px; --brad:8px; --sh:0 1px 3px rgba(46,49,66,.14); --bsh:none;
+  --hf:Caveat,"Segoe Print",cursive; --bf:"Patrick Hand","Segoe Print",cursive; --dots:radial-gradient(#D6CFBF 1.1px,transparent 1.3px);
+}
+html:root[data-tema=karisim]{
+  --bg:#F3E9D6; --card:#FFFBF2; --surface:#FFFBF2; --ink:#4A3220; --muted:#6E5640; --line:#DCC8A6; --soft:#F1E4C8;
+  --pxl:#8A6A45; --bc:#C9AE86; --bw:2px; --rad:14px; --brad:999px; --sh:0 2px 4px rgba(74,50,32,.12); --bsh:inset 0 -2px 0 rgba(138,106,69,.15);
+  --hf:Caveat,"Segoe Print",cursive; --bf:Nunito,"Segoe UI",system-ui,sans-serif; --dots:radial-gradient(#D9C8A8 1.1px,transparent 1.3px);
+}
+html[data-tema]{color-scheme:light; --display:var(--hf); --body:var(--bf)}
+html[data-tema] body{font-family:var(--bf);background-color:var(--bg);background-image:var(--dots);background-size:18px 18px}
+html[data-tema=defter] body{font-size:17px}
+html[data-tema] :is(h1,h2,h3,.stat b,.big,.timer){font-family:var(--hf)}
+html[data-tema] :is(h1,h2,h3){font-weight:600}
+html[data-tema=defter] :is(h1,h2,h3),html[data-tema=karisim] :is(h1,h2,h3){font-weight:700;line-height:1.05}
+html[data-tema=defter] h1,html[data-tema=karisim] h1{font-size:2.5rem}
+html[data-tema=defter] h2,html[data-tema=karisim] h2{font-size:1.6rem}
+html[data-tema=defter] h3,html[data-tema=karisim] h3{font-size:1.35rem}
+
+/* Kartlar, düğmeler, kutular: piksel çerçeve ve sert gölge yerine temanın biçimi */
+html[data-tema] :is(.card,.px,header.pxhead,.town,.shelf){border:var(--bw) solid var(--bc);border-radius:var(--rad);box-shadow:var(--sh)}
+html[data-tema] :is(.town,.town-mini,.shelf){overflow:hidden}
+html[data-tema] :is(a.px,a.card):active{transform:translateY(2px);box-shadow:var(--sh)}
+html[data-tema] :is(button,.btn,.opt,.dur button,.grade button):not(.chk,.cell,.x,.hm-c,.link,.rb){border:2px solid var(--bc);border-radius:var(--brad);box-shadow:var(--bsh)}
+html[data-tema] :is(button,.btn,.opt,.dur button,.grade button):not(.chk,.cell,.x,.hm-c,.link,.rb):active:not(:disabled){transform:translateY(1px);box-shadow:none}
+html[data-tema] :is(.chk,.cell){border-radius:50%}
+html[data-tema] .cell{border-radius:8px}
+html[data-tema] :is(input[type=text],input[type=number],input[type=date],input[type=tel],select,textarea){border:2px solid var(--line);border-radius:10px}
+html[data-tema] :is(.pill,.seg button,.tabs button,.bugun-h){border-radius:var(--brad)}
+html[data-tema] #toast{border-radius:var(--brad)}
+html[data-tema] :is(.stat,.badge,.shop .item){border-radius:12px}
+html[data-tema] .meter{height:12px;border:2px solid var(--bc);border-radius:999px}
+html[data-tema] .meter div{border-radius:999px}
+html[data-tema] .ed-page .task{border:var(--bw) solid var(--bc);border-left:6px solid var(--lila);border-radius:var(--rad);box-shadow:var(--sh)}
+
+/* Ana sayfa kutucukları: krem kart, renk ikon rozetinde (rahat, karışım) ya da bantta (defter, karışım) */
+html[data-tema] .tile{background:var(--card);color:var(--ink)}
+html[data-tema] .tile h2{margin-top:8px}
+html[data-tema=defter] .tile h2,html[data-tema=karisim] .tile h2{font-size:1.55rem}
+html[data-tema] .tile>[data-px]{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--tc);color:var(--ink)}
+html[data-tema=rahat] .tile>[data-px],html[data-tema=karisim] .tile>[data-px]{border:2px solid var(--pxl)}
+html[data-tema=defter] .tile>[data-px]{background:none;width:auto;height:auto}
+html[data-tema] .segs i{height:12px;background:var(--card);border:2px solid var(--pxl);border-radius:4px}
+html[data-tema] .segs i.on{background:var(--tc)}
+html[data-tema] .lni{display:inline-block;vertical-align:middle;flex:none}
+
+/* Defter ve karışım: kartlar bantla yapışık, kutucuklar hafif eğik */
+html[data-tema=defter] :is(.wrap>.card,.tile,header.pxhead),html[data-tema=karisim] :is(.wrap>.card,.tile,header.pxhead){position:relative}
+html[data-tema=defter] :is(.wrap>.card,.tile,header.pxhead)::before,html[data-tema=karisim] :is(.wrap>.card,.tile,header.pxhead)::before{content:"";position:absolute;top:-8px;left:50%;width:56px;height:16px;margin-left:-28px;background:var(--tc,#BFD8C9);opacity:.85;transform:rotate(-3deg);pointer-events:none}
+html[data-tema=defter] .wrap>.card:nth-child(even)::before,html[data-tema=karisim] .wrap>.card:nth-child(even)::before{background:#F4C7A1;transform:rotate(2deg);left:30%}
+html[data-tema=defter] .mods .tile:nth-child(odd),html[data-tema=karisim] .mods .tile:nth-child(odd){transform:rotate(-.7deg)}
+html[data-tema=defter] .mods .tile:nth-child(even),html[data-tema=karisim] .mods .tile:nth-child(even){transform:rotate(.7deg)}
+html[data-tema=defter] header.pxhead{background:var(--card);color:var(--ink)}
+html[data-tema=defter] .pxhead .back{color:var(--ink)}
+
+/* Karanlık modda sayfaların kendi renkleri koyulaşmasın (tema açık renkli) */
+html[data-tema] body.t-hedef{--acc-t:#4e6e53;--soft:#e2ebe3}
+html[data-tema] body.t-proje{--acc-t:#6a5a85;--soft:#ebe6f1}
+html[data-tema] body.t-kasaba{--acc-t:#8a5a48;--soft:#f1e5e0}
+html[data-tema] body.t-kitap{--acc-t:#85586a;--soft:#f0e3e8}
+html[data-tema] body.t-hafta{--acc-t:#7a6a3e;--soft:#f0ebdd}
+html[data-tema] body.t-not{--acc-t:#8a5a2e;--soft:#f3e6d8}
+html[data-tema] body.t-alis{--acc-t:#5c6b26;--soft:#edf0dc}
+html[data-tema] .h0{background:#ece7de}html[data-tema] .h1{background:#d5ead9}html[data-tema] .h2{background:#b5dcc0}html[data-tema] .h3{background:#8fc9a3}html[data-tema] .h4{background:#6bb38a}

@@ -10,6 +10,8 @@
 <link rel="apple-touch-icon" href="ikon-180.png">
 <title>Uygulamam</title>
 <link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
 </head>
 <body>
 <div class="wrap">
@@ -29,6 +31,13 @@
     <a class="px tile wide t-kitap" href="kitaplar.html"><span data-px="shelf"></span><h2>Kitaplarım</h2><small id="kitapNote"></small></a>
     <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
   </nav>
+
+  <div class="card">
+    <h3>Görünüm</h3>
+    <div class="seg" id="tema" role="group" aria-label="Görünüm">
+      <button type="button" data-t="">Piksel</button><button type="button" data-t="rahat">Rahat</button><button type="button" data-t="defter">Defter</button><button type="button" data-t="karisim">Karışım</button>
+    </div>
+  </div>
 
   <div class="card">
     <h3>Yedek</h3>
@@ -86,6 +95,17 @@ render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 const msg = t => { $('#bmsg').textContent = t; };
+
+// Görünüm seçimi: kaydedip sayfayı yeniler (ikonlar ve yazı tipleri baştan yüklensin)
+const tema = document.documentElement.dataset.tema || '';
+document.querySelectorAll('#tema button').forEach(b => {
+  const on = b.dataset.t === tema;
+  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
+  b.onclick = () => {
+    if (b.dataset.t) localStorage.setItem('tema-v1', b.dataset.t); else localStorage.removeItem('tema-v1');
+    location.reload();
+  };
+});
 
 $('#exp').onclick = async () => {
   const data = {};

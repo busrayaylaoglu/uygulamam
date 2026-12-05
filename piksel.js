@@ -38,7 +38,23 @@
     cart: ['xx......', '.xxxxxxx', '..xGGrox', '..xGrrox', '..xoooox', '...xxxxx', '...x..x.', '........'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
+  // Piksel olmayan görünümlerde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
+  const LINE = {
+    coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',
+    flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 1.5 3-3z"/>',
+    star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+    candle: '<path d="M9 21h6M10 21V10h4v11"/><path d="M12 7c-1.5-1.5-1-3 0-4 1 1 1.5 2.5 0 4z"/>',
+    book: '<path d="M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14"/>',
+    yarn: '<circle cx="12" cy="12" r="8"/><path d="M6 8c4 0 8 3 10 9M5 13c4 0 7 2 8 6M9 4.5c3 2 6 6 7 9"/>',
+    house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+    shelf: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
+    note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
+    cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'
+  };
   function PX(name, size) {
+    if (LINE[name] && g.document && g.document.documentElement.dataset.tema)
+      return `<svg class="lni" viewBox="0 0 24 24" width="${size || 24}" height="${size || 24}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINE[name]}</svg>`;
     const rows = ICONS[name]; if (!rows) return '';
     let s = '';
     rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') s += `<rect x="${x}" y="${y}" width="1" height="1" fill="${COL[c]}"/>`; }));
