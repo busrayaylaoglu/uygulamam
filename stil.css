@@ -275,12 +275,13 @@ header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margi
 /* Notlarım: grup sekmeleri tek satır; azken satırı doldurur, sığmayınca yana kayar. + satırın dışında, hep sağda.
    Notlar sade satırlar, metnin satır sonları korunur. */
 .gbar{display:flex;gap:6px;align-items:flex-start;margin:12px 0}
-.gbar .tabs{flex:1;min-width:0;margin:0}
+.gwrap{position:relative;flex:1;min-width:0}
+.gbar .tabs{margin:0}
 .gtabs button{flex:1 0 auto}
-.gtabs{--l:#000;--r:#000}
-.gtabs.ml{--l:transparent}
-.gtabs.mr{--r:transparent}
-.gtabs.ml,.gtabs.mr{-webkit-mask-image:linear-gradient(to right,var(--l),#000 28px,#000 calc(100% - 28px),var(--r));mask-image:linear-gradient(to right,var(--l),#000 28px,#000 calc(100% - 28px),var(--r))}
+.gwrap::before,.gwrap::after{content:"";position:absolute;top:0;bottom:0;width:28px;z-index:1;pointer-events:none;opacity:0;transition:opacity .15s}
+.gwrap::before{left:0;background:linear-gradient(to right,var(--bg),transparent)}
+.gwrap::after{right:0;background:linear-gradient(to left,var(--bg),transparent)}
+.gwrap.ml::before,.gwrap.mr::after{opacity:1}
 .gbar .plus{flex:none;min-width:48px;padding:10px 14px;font-size:.9rem;font-weight:800}
 button.wide{display:block;width:100%;margin:0 0 12px}
 button.clr{margin:12px 0 0}
