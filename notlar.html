@@ -111,7 +111,8 @@ document.addEventListener('submit', e => {
     return commit(`"${name}" grubu eklendi`);
   }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { N = NT.load(); render(); } });
+// Yazılan metin silinmesin: kutu odaktayken ya da not düzenlenirken yeniden çizilmez (iPhone uygulama değişince odağı alabilir).
+document.addEventListener('visibilitychange', () => { if (!document.hidden && edId === null && !document.activeElement.matches('input,textarea,select')) { N = NT.load(); render(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>

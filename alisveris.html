@@ -99,7 +99,7 @@ document.addEventListener('submit', e => {
   if (kind === 'rename') { const gr = A.groups.find(x => x.id === f.dataset.g); if (gr) gr.name = name; return commit('Kaydedildi'); }
   if (kind === 'group') { const id = HM.uid(); A.groups.push({ id, name }); A.cur = id; grpOpen = false; commit(`"${name}" bölümü eklendi`); }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { A = AL.load(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { A = AL.load(); render(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>

@@ -337,8 +337,8 @@ document.addEventListener('toggle', e => {
   const id = e.target.dataset && e.target.dataset.open; if (!id) return;
   e.target.open ? openAreas.add(id) : openAreas.delete(id);
 }, true);
-// Uygulamaya ertesi gün dönüldüğünde günlük işler sıfırlanmış görünsün.
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { S = HM.load(); render(); } });
+// Uygulamaya ertesi gün dönüldüğünde günlük işler sıfırlanmış görünsün. Bir kutuya yazılırken yeniden çizilmez, yazı silinmesin.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { S = HM.load(); render(); } });
 
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');

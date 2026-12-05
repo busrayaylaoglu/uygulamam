@@ -136,7 +136,7 @@ document.addEventListener('submit', e => {
     commit(b.done ? `Kitap bitti, eline sağlık! 🎉 Kitaplığına eklendi` : `${got} sayfa · ${KT.left(b)} kaldı`, [day]);
   }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { K = KT.load(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { K = KT.load(); render(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>
