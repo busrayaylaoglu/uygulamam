@@ -33,13 +33,6 @@
   </nav>
 
   <div class="card">
-    <h3>Görünüm</h3>
-    <div class="seg" id="tema" role="group" aria-label="Görünüm">
-      <button type="button" data-t="">Piksel</button><button type="button" data-t="rahat">Rahat</button><button type="button" data-t="defter">Defter</button><button type="button" data-t="karisim">Karışım</button>
-    </div>
-  </div>
-
-  <div class="card">
     <h3>Yedek</h3>
     <p class="muted">Bütün verilerin sadece bu cihazda duruyor. Ara sıra yedek al ve dosyayı iCloud Drive'a kaydet.</p>
     <div class="row">
@@ -95,18 +88,6 @@ render();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 const msg = t => { $('#bmsg').textContent = t; };
-
-// Görünüm seçimi: kaydedip sayfayı yeniler (ikonlar ve yazı tipleri baştan yüklensin)
-const tema = document.documentElement.dataset.tema || '';
-document.querySelectorAll('#tema button').forEach(b => {
-  const on = b.dataset.t === tema;
-  b.classList.toggle('on', on); b.setAttribute('aria-pressed', on);
-  b.onclick = () => {
-    if (b.dataset.t) localStorage.setItem('tema-v1', b.dataset.t); else localStorage.removeItem('tema-v1');
-    location.reload();
-  };
-});
-
 $('#exp').onclick = async () => {
   const data = {};
   for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); data[k] = localStorage.getItem(k); }

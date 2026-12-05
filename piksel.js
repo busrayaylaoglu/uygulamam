@@ -38,7 +38,7 @@
     cart: ['xx......', '.xxxxxxx', '..xGGrox', '..xGrrox', '..xoooox', '...xxxxx', '...x..x.', '........'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
-  // Piksel olmayan görünümlerde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
+  // Karışım görünümünde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
   const LINE = {
     coin: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/>',
     flame: '<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-3 2-4 2-7 1.5 1 3 1.5 3-3z"/>',

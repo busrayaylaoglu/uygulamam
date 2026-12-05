@@ -1,15 +1,8 @@
-// Görünüm: '' piksel (varsayılan), 'rahat', 'defter', 'karisim'. <head>'de, sayfa çizilmeden önce çalışır; seçim tema.css'te.
+// Karışım görünümü (rahat oyun + defter). <head>'de, sayfa çizilmeden önce çalışır; kurallar tema.css'te.
 (function () {
-  const t = localStorage.getItem('tema-v1') || '';
-  const fonts = {
-    rahat: 'Fredoka:wght@500;600&family=Nunito:wght@600;700',
-    defter: 'Caveat:wght@700&family=Patrick+Hand',
-    karisim: 'Caveat:wght@700&family=Nunito:wght@600;700'
-  }[t];
-  if (!fonts) return;
-  document.documentElement.dataset.tema = t;
+  document.documentElement.dataset.tema = 'karisim';
   // İnternet yoksa yazı tipi gelmez, yedek yazı tipiyle açılır
   const l = document.createElement('link');
-  l.rel = 'stylesheet'; l.href = `https://fonts.googleapis.com/css2?family=${fonts}&display=swap`;
+  l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Nunito:wght@600;700&display=swap';
   document.head.appendChild(l);
 })();
