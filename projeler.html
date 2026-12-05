@@ -29,13 +29,16 @@ const TYPES = { adet: 'Adet listesi', tablo: 'Parça × aşama tablosu', sayac: 
 const PAT = { same: 'Hep aynı (ör. lastik, yuvarlak şiş)', duz: 'Sırayla düz / ters, ilk sıra düz', ters: 'Sırayla ters / düz, ilk sıra ters' };
 const PAT_SHORT = { same: 'hep aynı', duz: 'düz/ters', ters: 'ters/düz' };
 const AE = by => by > 0 ? 'artırma' : 'eksiltme', sgn = by => (by > 0 ? '+' : '−') + Math.abs(by);
-// Proje kartının hazır alanları; ✎ ile alan eklenip silinebilir.
+// Proje kartının hazır alanları; ✎ ile alan eklenip silinebilir. ORTAK her kartın sonuna eklenir (bilgisayardaki yapilis.md ile bağ).
+const ORTAK = ['Kütüphane kaydı', 'Kullanım hakkı', 'Zorluk · süre', 'Bitmiş ölçü'];
 const KART = {
   orgu: ['İp (marka, renk, kalınlık)', 'Parti (lot) no', 'Şiş / tığ no', 'Örnek kare (10 cm: ilmek × sıra)', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)'],
   ami: ['İp (marka, renk)', 'Tığ no', 'Tarif kaynağı', 'Terimler (ABD / İngiltere)', 'Göz (güvenli göz / nakış)', 'Solak notu'],
   dikis: ['Kalıp kaynağı ve beden', 'Dikiş payı (kalıba dahil mi, kaç cm)', 'Kumaş (tür, en, miktar)', 'Yıkayınca çekme / tüy yönü', 'Kullanılan ölçüler (tarih)', 'Makine (iğne, dikiş boyu, ayak)'],
-  oyuncak: ['Kalıp kaynağı', 'Dikiş payı', 'Kumaş (tür, tüy yönü)', 'Dolgu (gram)', 'Göz (güvenli göz / nakış)', 'Hangi yaş için']
+  oyuncak: ['Kalıp kaynağı', 'Dikiş payı', 'Kumaş (tür, tüy yönü)', 'Dolgu (gram)', 'Göz (güvenli göz / nakış)', 'Hangi yaş için'],
+  aksesuar: ['Kalıp kaynağı', 'Dikiş payı', 'Dış kumaş', 'Astar kumaşı', 'Tela', 'Fermuar / çıtçıt / lastik']
 };
+for (const k in KART) KART[k].push(...ORTAK);
 const B = {
   adet: t => ({ id: uid(), type: 'adet', title: t || TYPES.adet, items: [] }),
   tablo: (t, cols, rows) => ({ id: uid(), type: 'tablo', title: t || 'Parçalar',
@@ -50,7 +53,7 @@ const B = {
 const TPL = {
   bos: ['Boş', () => []],
   battaniye: ['Battaniye', () => [B.adet('Kareler'), B.liste('Birleştirme ve kenar'), B.kart('Proje kartı', KART.orgu), B.notlar()]],
-  kazak: ['Kazak', () => [B.tablo('Parçalar', ['Örüldü', 'Bloklandı'], ['Ön', 'Arka', 'Sol kol', 'Sağ kol']),
+  kazak: ['Kazak', () => [B.tablo('Parçalar', ['Örüldü', 'Bloklandı'], ['Ön', 'Arka', 'Sol kol', 'Sağ kol', 'Yaka bandı']),
     B.liste('Birleştirme', ['Omuzları birleştir', 'Kolları tak', 'Yan ve kol dikişlerini kapat', 'Yakayı ör']), B.kart('Proje kartı', KART.orgu), B.notlar()]],
   // Göz dolgudan önce: güvenli göz parça kapanmadan takılır.
   amigurumi: ['Amigurumi', () => [B.tablo('Parçalar', ['Örüldü', 'Göz', 'Dolduruldu', 'Kapandı', 'Dikildi'], ['Kafa', 'Gövde', 'Kol ×2', 'Bacak ×2']),
@@ -58,13 +61,15 @@ const TPL = {
   dikis: ['Dikiş (giysi)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'İşaretlendi', 'Tela', 'Overlok', 'Dikildi', 'Ütülendi']),
     B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.dikis), B.notlar('Prova ve bir dahakine notları')]],
   oyuncak: ['Dikiş (dolgulu oyuncak)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'İşaretlendi', 'Dikildi', 'Çevrildi', 'Dolduruldu', 'Kapatıldı']),
-    B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.oyuncak), B.notlar()]]
+    B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.oyuncak), B.notlar('Prova ve bir dahakine notları')]],
+  aksesuar: ['Dikiş (aksesuar / çanta)', () => [B.tablo('Kesim ve dikiş', ['Kesildi', 'Tela', 'Dikildi', 'Çevrildi', 'Ütülendi', 'Çıma']),
+    B.liste('Dikiş sırası'), B.kart('Proje kartı', KART.aksesuar), B.notlar('Prova ve bir dahakine notları')]]
 };
 // Yeni proje akışının 1. adımı: tür. Her türün 2. adımda gösterilecek şablonları.
 const GROUPS = {
   orgu: ['🧶', 'Örgü (şiş)', ['kazak', 'battaniye', 'bos']],
   tig: ['🧸', 'Tığ / Amigurumi', ['amigurumi', 'battaniye', 'bos']],
-  dikis: ['🧵', 'Dikiş', ['dikis', 'oyuncak', 'bos']],
+  dikis: ['🧵', 'Dikiş', ['dikis', 'oyuncak', 'aksesuar', 'bos']],
   diger: ['📋', 'Diğer', ['bos']]
 };
 const grpOf = p => GROUPS[p.group] ? p.group : 'diger';
