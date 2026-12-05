@@ -315,6 +315,13 @@ body.t-oyun{--acc:#86b6cf;--acc-ink:#14283a;--acc-t:#3e6f89;--soft:#e1eef4}
 .sc tr>th:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:88px;max-width:110px;font-size:.85rem;line-height:1.2;overflow-wrap:break-word}
 .sc thead th{white-space:nowrap}
 body.t-oyun #tabs button{padding:8px 4px;font-size:.85rem}
+/* Film ve Dizilerim: sezon düğmeleri, satır içi düzenleme */
+.t-film{--tc:#cf8e8e;--ti:#3a1c1c}
+body.t-film{--acc:#cf8e8e;--acc-ink:#3a1c1c;--acc-t:#9a4f4f;--soft:#f5e3e2}
+@media (prefers-color-scheme:dark){body.t-film{--acc-t:#e0aaaa;--soft:#2e2020}}
+body.t-film #tabs button{padding:8px 4px;font-size:.85rem}
+.sez button{min-width:40px;padding:6px 10px}
+.ed{margin:4px 0}
 .sc tfoot td,.sc tfoot th{font-weight:700;font-size:1.05rem}
 .sc tfoot th{text-align:left}
 .sc td.lead{background:var(--soft);color:var(--acc-t);border-radius:8px}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Film ve Dizilerim</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+</head>
+<body class="t-film">
+<div class="wrap">
+  <header class="top px pxhead t-film"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="tv"></span>Film ve Dizilerim</h1></header>
+  <nav class="tabs" aria-label="Bölümler" id="tabs"></nav>
+  <main id="app"></main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="izle-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+const TABS = [['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler']];
+let Z = IZ.load(), tt, editId = null;
+let tab = Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+function commit(m) {
+  try { IZ.save(Z); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
+  if (m) toast(m);
+  render();
+}
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+const int = (v, lo, hi) => { if (v === '' || v === undefined) return null; const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN; };
+const day = d => HM.dm(d) + (d.slice(0, 4) === HM.dayKey().slice(0, 4) ? '' : '.' + d.slice(0, 4));
+const yr = it => it.year ? ` <small>· ${it.year}</small>` : '';
+const MAXY = new Date().getFullYear() + 5;
+
+// Ad, yıl ve (dizide) sezon kutuları; ekleme ve düzenleme formları ortak kullanır.
+function fields(kind, it) {
+  return `<input name="name" type="text" required maxlength="120" autocomplete="off" placeholder="${kind === 'film' ? 'Filmin' : kind === 'dizi' ? 'Dizinin' : 'Film ya da dizinin'} adı" aria-label="Adı" value="${esc(it ? it.name : '')}">
+    <input name="year" type="number" inputmode="numeric" min="1888" max="${MAXY}" step="1" placeholder="Yılı (isteğe bağlı)" aria-label="Yılı" value="${it && it.year || ''}">
+    ${kind !== 'film' ? `<input name="seasons" type="number" inputmode="numeric" min="1" max="99" step="1" placeholder="Sezon sayısı" aria-label="Sezon sayısı" value="${it && it.seasons || ''}"${kind === 'dizi' ? ' required' : ' hidden'}>` : ''}`;
+}
+function addForm() {
+  if (tab === 'film') return `<form class="card add" data-form="add" data-kind="film"><h3>İzlediğim film</h3>${fields('film')}<button class="primary" type="submit">Ekle</button></form>`;
+  if (tab === 'dizi') return `<form class="card add" data-form="add" data-kind="dizi"><h3>İzlediğim dizi</h3>${fields('dizi')}
+    <input name="seen" type="number" inputmode="numeric" min="0" max="99" step="1" placeholder="Kaç sezonunu izledin? (boşsa 0)" aria-label="Kaç sezonunu izledin?">
+    <button class="primary" type="submit">Ekle</button></form>`;
+  // İzlenecekler: tür seçilir; sezon kutusu sadece dizide görünür (yeniden çizmeden, yazılanlar kalsın).
+  return `<form class="card add" data-form="add" data-kind="liste"><h3>İzlemek istiyorum</h3>
+    <select name="kind" aria-label="Türü"><option value="film">Film</option><option value="dizi">Dizi</option></select>
+    ${fields('liste')}<button class="primary" type="submit">Listeye ekle</button></form>`;
+}
+function editForm(it) {
+  return `<form class="add ed" data-form="edit" data-id="${it.id}">${fields(it.kind, it)}
+    <div class="fb"><button class="primary" type="submit">Kaydet</button><button type="button" data-act="edit-no">Vazgeç</button>
+    <button type="button" class="link" data-act="del" data-id="${it.id}">Sil</button></div></form>`;
+}
+const editBtn = it => `<button type="button" class="sm" data-act="edit" data-id="${it.id}" aria-label="Düzenle: ${esc(it.name)}">✎</button>`;
+function row(it, meta, extra = '') {
+  if (editId === it.id) return `<div class="task"><div class="tt">${editForm(it)}</div></div>`;
+  return `<div class="task"><div class="tt"><div>${esc(it.name)}${yr(it)}</div><small>${meta}</small></div>${extra}${editBtn(it)}</div>`;
+}
+// İzlenen dizi kartı: sezon düğmeleri. Bir sezona dokununca oraya kadar izlendi sayılır; son izlenene dokununca geri alınır.
+function seriesCard(it) {
+  if (editId === it.id) return `<div class="card">${editForm(it)}</div>`;
+  const chips = Array.from({ length: it.seasons }, (_, i) => i + 1).map(k =>
+    `<button type="button" data-act="sez" data-id="${it.id}" data-k="${k}" class="${k <= it.seen ? 'on' : ''}" aria-pressed="${k <= it.seen}" aria-label="${k}. sezon">${k}</button>`).join('');
+  return `<div class="card"><div class="ah"><h3>${esc(it.name)}${yr(it)}</h3>${editBtn(it)}</div>
+    <p class="muted">${it.seen ? `${it.seen} / ${it.seasons} sezon izlendi` : `${it.seasons} sezon · henüz başlamadın`}</p>
+    <div class="meter"><div style="width:${it.seen / it.seasons * 100}%"></div></div>
+    <p class="lbl">İzlediğin sezonlar</p><div class="chips sez">${chips}
+    <button type="button" class="more" data-act="addsez" data-id="${it.id}">+ yeni sezon</button></div></div>`;
+}
+
+function viewDizi(L) {
+  const now = L.series.filter(x => x.st === 'izliyor'), done = L.series.filter(x => x.st === 'bitti');
+  return (now.length ? now.map(seriesCard).join('') : '<div class="card"><p class="muted">Şu an izlediğin dizi yok. Aşağıdan ekle; her sezonu bitirince numarasına dokun.</p></div>')
+    + addForm()
+    + (done.length ? `<div class="card"><div class="ah"><h2>Bitirdiklerim</h2><span class="pill">${done.length} dizi</span></div>
+      ${done.map(it => row(it, `${it.seasons} sezon · bitti ${day(it.done)}`,
+        `<button type="button" class="sm" data-act="addsez" data-id="${it.id}" aria-label="Yeni sezon çıktı: ${esc(it.name)}">+ sezon</button>`)).join('')}</div>` : '');
+}
+function viewFilm(L) {
+  const y = HM.dayKey().slice(0, 4), thisYear = L.films.filter(x => x.done.startsWith(y)).length;
+  return addForm() + `<div class="card"><div class="ah"><h2>İzlediğim filmler</h2><span class="pill">${L.films.length} film</span></div>
+    ${L.films.length ? `<p class="muted">Bu yıl ${thisYear} film.</p>` + L.films.map(it => row(it, `izledim ${day(it.done)}`)).join('')
+      : '<p class="muted">İzlediğin filmler burada toplanır.</p>'}</div>`;
+}
+function viewListe(L) {
+  const grp = (kind, title) => {
+    const xs = L.want.filter(x => x.kind === kind); if (!xs.length) return '';
+    return `<div class="card"><div class="ah"><h2>${title}</h2><span class="pill">${xs.length}</span></div>${xs.map(it =>
+      row(it, kind === 'dizi' ? `${it.seasons} sezon` : 'film',
+        `<button type="button" class="sm primary" data-act="start" data-id="${it.id}">${kind === 'film' ? 'İzledim' : 'Başladım'}</button>`)).join('')}</div>`;
+  };
+  return addForm() + (L.want.length ? grp('film', 'Filmler') + grp('dizi', 'Diziler')
+    : '<div class="card"><p class="muted">İzlemek istediğin filmleri ve dizileri buraya yaz. İzleyince “İzledim”e dokun, Filmler’e geçsin; diziye başlayınca “Başladım”, Diziler’e geçsin.</p></div>');
+}
+
+function render() {
+  $('#tabs').innerHTML = TABS.map(([v, t]) => `<button type="button" data-act="tab" data-v="${v}" class="${tab === v ? 'on' : ''}" aria-pressed="${tab === v}">${t}</button>`).join('');
+  const L = IZ.lists(Z);
+  $('#app').innerHTML = tab === 'dizi' ? viewDizi(L) : tab === 'film' ? viewFilm(L) : viewListe(L);
+}
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const a = b.dataset.act, it = Z.items.find(x => x.id === b.dataset.id), today = HM.dayKey();
+  if (a === 'tab') { tab = b.dataset.v; editId = null; render(); scrollTo(0, 0); }
+  else if (a === 'edit') { editId = b.dataset.id; render(); }
+  else if (a === 'edit-no') { editId = null; render(); }
+  else if (!it) return;
+  else if (a === 'sez') { IZ.tapSeason(it, Number(b.dataset.k), today); commit(it.st === 'bitti' ? `${it.name} bitti 🎉` : ''); }
+  else if (a === 'addsez') { IZ.addSeason(it); commit(`${it.name}: ${it.seasons}. sezon eklendi`); }
+  else if (a === 'start') { IZ.start(it, today); commit(it.kind === 'film' ? `${it.name} izlenenlere eklendi` : `${it.name} Diziler’e geçti`); }
+  else if (a === 'del') confirmTap(b, () => { Z.items = Z.items.filter(x => x !== it); editId = null; commit('Silindi'); });
+});
+// İzlenecekler formunda tür değişince sezon kutusu açılır/kapanır.
+document.addEventListener('change', e => {
+  if (e.target.name !== 'kind') return;
+  const s = e.target.form.querySelector('[name=seasons]'), dizi = e.target.value === 'dizi';
+  s.hidden = !dizi; s.required = dizi;
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, v = Object.fromEntries(new FormData(f)), today = HM.dayKey();
+  const name = String(v.name || '').trim().replace(/\s+/g, ' '), year = int(v.year, 1888, MAXY);
+  if (!name) return;
+  if (Number.isNaN(year)) return toast(`Yıl 1888 ile ${MAXY} arasında olmalı`);
+  if (f.dataset.form === 'edit') {
+    const it = Z.items.find(x => x.id === f.dataset.id); if (!it) return;
+    const d = IZ.dup(Z, it.kind, name, year, it.id); if (d) return toast('Bu adla ve yılla başka bir kayıt var');
+    if (it.kind === 'dizi') {
+      const n = int(v.seasons, 1, 99);
+      if (n === null || Number.isNaN(n)) return toast('Sezon sayısı 1 ile 99 arasında olmalı');
+      it.seasons = n;
+      if (it.st !== 'liste') IZ.setSeen(it, Math.min(it.seen, n), today); // sezon azalınca/çoğalınca bitti durumu düzelir
+    }
+    Object.assign(it, { name, year }); editId = null;
+    return commit('Kaydedildi');
+  }
+  const kind = f.dataset.kind === 'liste' ? v.kind : f.dataset.kind;
+  const seasons = kind === 'dizi' ? int(v.seasons, 1, 99) : null;
+  if (kind === 'dizi' && (seasons === null || Number.isNaN(seasons))) return toast('Sezon sayısı 1 ile 99 arasında olmalı');
+  const d = IZ.dup(Z, kind, name, year);
+  if (d) return toast(d.st === 'liste' ? 'Bu zaten İzlenecekler’de' : 'Bu zaten listende');
+  const it = { id: HM.uid(), kind, name, year, seasons, seen: 0, st: f.dataset.kind === 'liste' ? 'liste' : kind === 'film' ? 'bitti' : 'izliyor', added: Date.now(), done: null };
+  if (it.st === 'bitti') it.done = today;
+  if (f.dataset.kind === 'dizi') {
+    const seen = int(v.seen, 0, 99); if (Number.isNaN(seen)) return toast('İzlediğin sezon sayısını yaz');
+    IZ.setSeen(it, Math.min(seen || 0, seasons), today);
+  }
+  Z.items.push(it);
+  commit(it.st === 'liste' ? 'İzlenecekler’e eklendi' : it.st === 'bitti' && kind === 'dizi' ? 'Bitirdiklerim’e eklendi' : 'Eklendi');
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { Z = IZ.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

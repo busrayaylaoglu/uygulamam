@@ -30,6 +30,7 @@
     <a class="px tile t-not" href="notlar.html"><span data-px="note"></span><h2>Notlarım</h2><small id="notNote"></small></a>
     <a class="px tile wide t-kitap" href="kitaplar.html"><span data-px="shelf"></span><h2>Kitaplarım</h2><small id="kitapNote"></small></a>
     <a class="px tile wide t-oyun" href="masa.html"><span data-px="dice"></span><h2>Masa Oyunlarım</h2><small id="oyunNote"></small></a>
+    <a class="px tile wide t-film" href="izle.html"><span data-px="tv"></span><h2>Film ve Dizilerim</h2><small id="izleNote"></small></a>
     <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
   </nav>
 
@@ -50,6 +51,7 @@
 <script src="notlar-mantik.js"></script>
 <script src="alisveris-mantik.js"></script>
 <script src="masa-mantik.js"></script>
+<script src="izle-mantik.js"></script>
 <script src="oyun-mantik.js"></script>
 <script src="kasaba.js"></script>
 <script src="piksel.js"></script>
@@ -81,6 +83,8 @@ function render() {
   const MG = MO.load(), lp = MG.plays.reduce((a, p) => !a || p.d > a.d || (p.d === a.d && p.ts > a.ts) ? p : a, null), lg = lp && MG.games.find(x => x.id === lp.g);
   $('#oyunNote').textContent = MG.sheet ? 'Açık puan tablosu var' : MG.games.some(x => x.owned)
     ? `${MG.games.filter(x => x.owned).length} oyun` + (lg ? ` · son: ${lg.name}` : '') : 'Oyunların, skorlar ve puan hesabı';
+  const IL = IZ.lists(IZ.load()), iz = IL.series.filter(x => x.st === 'izliyor');
+  $('#izleNote').textContent = iz.length ? `${iz.length} dizi izleniyor · ${iz[0].name}` : IL.films.length ? `${IL.films.length} film · son: ${IL.films[0].name}` : 'İzlediğin filmler, diziler ve sezonlar';
   const al = AL.load().items.filter(it => !it.done).length;
   $('#alisNote').textContent = al ? `${al} ürün alınacak` : 'Alışveriş listen';
   const sc = KS.scene(KS.ctxFor(S, OY.readModules(), now));
