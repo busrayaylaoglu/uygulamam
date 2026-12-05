@@ -12,7 +12,9 @@
 
   function setSeen(it, k, day) {
     const max = it.seasons == null ? 0 : it.seasons;
+    const old = it.seen;
     k = Math.max(0, Math.min(max, k));
+    if (k !== old) it.ep = 0; // sezon değişince bölüm sayacı sıfırlanır
     it.seen = k;
     if (k >= max && max > 0) { // dizi bitti
       it.st = 'bitti';
@@ -32,6 +34,34 @@
   function addSeason(it) {
     it.seasons = Math.min(99, (it.seasons == null ? 0 : it.seasons) + 1);
     if (it.st === 'bitti') { it.st = 'izliyor'; it.done = null; } // bitmiş dizide yeni sezon açılınca tekrar izleniyor
+    return it;
+  }
+
+  function curSeason(it) {
+    const s = it.seen + 1;
+    return s <= it.seasons ? s : null;
+  }
+
+  function epCount(it, s) {
+    return (it.eps && it.eps[s - 1]) || 0;
+  }
+
+  function setEps(it, s, n) {
+    it.eps = it.eps || [];
+    while (it.eps.length < s) it.eps.push(0); // eksik önceki slotları 0 ile doldur
+    it.eps[s - 1] = n;
+    if (s === curSeason(it) && (it.ep || 0) > n) it.ep = n;
+    return it;
+  }
+
+  function tapEp(it, k, day) {
+    const s = curSeason(it);
+    if (s == null) return it;
+    const e = it.ep || 0;
+    it.ep = e === k ? k - 1 : k; // aynı bölüme basınca bir geri al
+    if (it.st === 'liste' && it.ep > 0) it.st = 'izliyor';
+    const maxEp = epCount(it, s);
+    if (maxEp > 0 && it.ep >= maxEp) return setSeen(it, it.seen + 1, day); // sezon tamamlandı
     return it;
   }
 
@@ -65,7 +95,7 @@
   }
   function save(Z) { localStorage.setItem(KEY, JSON.stringify(Z)); }
 
-  const IZ = { KEY, key, dup, setSeen, tapSeason, addSeason, start, lists, load, save };
+  const IZ = { KEY, key, dup, setSeen, tapSeason, addSeason, curSeason, epCount, setEps, tapEp, start, lists, load, save };
   g.IZ = IZ;
   if (typeof module !== 'undefined') module.exports = IZ;
 })(typeof window !== 'undefined' ? window : globalThis);

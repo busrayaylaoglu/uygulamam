@@ -110,4 +110,70 @@ store[IZ.KEY] = JSON.stringify({ v: 1, items: {} });
 assert.deepEqual(IZ.load(), { v: 1, items: [] }, 'items dizi değilse varsayılan');
 
 assert.equal(IZ.key('Inception'), IZ.key('inception'), 'yabancı adda I ile i aynı');
+
+// --- bölüm takibi ---
+
+// ep resets when a season chip changes seen
+it = mk({ seasons: 3, seen: 1, st: 'izliyor', ep: 4 });
+IZ.setSeen(it, 2, '2026-12-05');
+assert.deepEqual([it.seen, it.ep], [2, 0], 'sezon değişince ep sıfırlanır');
+it = mk({ seasons: 3, seen: 1, st: 'izliyor', ep: 4 });
+IZ.setSeen(it, 1, '2026-12-05');
+assert.equal(it.ep, 4, 'aynı sezona setSeen ep\'yi sıfırlamaz');
+
+// tapEp marks up to k
+it = mk({ seasons: 2, seen: 0, st: 'izliyor', eps: [10, 8] });
+IZ.tapEp(it, 3, '2026-12-05');
+assert.deepEqual([it.seen, it.ep, it.st], [0, 3, 'izliyor'], '3. bölüme kadar izlendi');
+
+// tapping the same k un-watches one
+IZ.tapEp(it, 3, '2026-12-05');
+assert.equal(it.ep, 2, 'aynı bölüme tekrar basınca bir geri alır');
+
+// with eps unknown tapEp never finishes the season
+it = mk({ seasons: 2, seen: 0, st: 'izliyor' });
+IZ.tapEp(it, 50, '2026-12-05');
+assert.deepEqual([it.seen, it.ep, it.st], [0, 50, 'izliyor'], 'eps bilinmiyorsa sezon bitmez');
+it = mk({ seasons: 2, seen: 0, st: 'izliyor', eps: [0, 8] });
+IZ.tapEp(it, 20, '2026-12-05');
+assert.deepEqual([it.seen, it.ep], [0, 20], 'eps 0 bilinmiyor sayılır');
+
+// finishing the last episode advances seen and resets ep
+it = mk({ seasons: 3, seen: 0, st: 'izliyor', eps: [3, 5, 2] });
+IZ.tapEp(it, 3, '2026-12-05');
+assert.deepEqual([it.seen, it.ep, it.st, it.done], [1, 0, 'izliyor', null], 'sezon bitince ilerler ve ep sıfırlanır');
+
+// finishing the last episode of the last season makes st 'bitti'
+it = mk({ seasons: 2, seen: 1, st: 'izliyor', eps: [3, 2] });
+IZ.tapEp(it, 2, '2026-12-09');
+assert.deepEqual([it.seen, it.ep, it.st, it.done], [2, 0, 'bitti', '2026-12-09'], 'son sezon bitince bitti');
+
+// setEps fills earlier slots with 0 and clamps ep
+it = mk({ seasons: 3, seen: 2, st: 'izliyor', ep: 8 }); // curSeason 3
+IZ.setEps(it, 3, 5);
+assert.deepEqual(it.eps, [0, 0, 5], 'önceki slotlar 0 ile dolar');
+assert.equal(it.ep, 5, 'mevcut ep yeni üst sınıra kısılır');
+it = mk({ seasons: 3, seen: 0, st: 'izliyor', ep: 2 }); // curSeason 1, farklı sezona setEps
+IZ.setEps(it, 2, 4);
+assert.deepEqual(it.eps, [0, 4]);
+assert.equal(it.ep, 2, 'farklı sezonun eps\'i mevcut ep\'yi kısmaz');
+
+// curSeason null when all seasons seen
+it = mk({ seasons: 2, seen: 2, st: 'bitti' });
+assert.equal(IZ.curSeason(it), null, 'tüm sezonlar bitince curSeason null');
+assert.equal(IZ.curSeason(mk({ seasons: 2, seen: 1 })), 2, 'curSeason seen+1');
+assert.equal(IZ.epCount(mk({ eps: [10, 8] }), 2), 8);
+assert.equal(IZ.epCount(mk({}), 1), 0, 'eps yoksa 0');
+
+// tapEp on a 'liste' item makes it 'izliyor'
+it = mk({ seasons: 2, seen: 0, st: 'liste', eps: [10, 8] });
+IZ.tapEp(it, 1, '2026-12-05');
+assert.deepEqual([it.st, it.ep], ['izliyor', 1], 'liste öğede bölüm seçmek izliyor yapar');
+
+// tapEp on finished series (curSeason null) no-op
+it = mk({ seasons: 2, seen: 2, st: 'bitti', ep: 0, done: '2026-01-01' });
+const before = JSON.stringify(it);
+IZ.tapEp(it, 1, '2026-12-05');
+assert.equal(JSON.stringify(it), before, 'bitmiş dizide tapEp değişiklik yapmaz');
+
 console.log('izle-mantik: tamam');

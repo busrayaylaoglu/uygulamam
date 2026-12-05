@@ -26,7 +26,7 @@
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
 const TABS = [['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler']];
-let Z = IZ.load(), tt, editId = null;
+let Z = IZ.load(), tt, editId = null, epsEdit = null; // epsEdit: bölüm sayısı değiştirilen dizi
 let tab = Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
@@ -78,9 +78,23 @@ function seriesCard(it) {
     `<button type="button" data-act="sez" data-id="${it.id}" data-k="${k}" class="${k <= it.seen ? 'on' : ''}" aria-pressed="${k <= it.seen}" aria-label="${k}. sezon">${k}</button>`).join('');
   return `<div class="card"><div class="ah"><h3>${esc(it.name)}${yr(it)}</h3>${editBtn(it)}</div>
     <p class="muted">${it.seen ? `${it.seen} / ${it.seasons} sezon izlendi` : `${it.seasons} sezon · henüz başlamadın`}</p>
-    <div class="meter"><div style="width:${it.seen / it.seasons * 100}%"></div></div>
+    <div class="meter"><div style="width:${(it.seen + epPart(it)) / it.seasons * 100}%"></div></div>
     <p class="lbl">İzlediğin sezonlar</p><div class="chips sez">${chips}
-    <button type="button" class="more" data-act="addsez" data-id="${it.id}">+ yeni sezon</button></div></div>`;
+    <button type="button" class="more" data-act="addsez" data-id="${it.id}">+ yeni sezon</button></div>${epBlock(it)}</div>`;
+}
+// Şu anki sezonun izlenen bölüm oranı (çubuk için).
+const epPart = it => { const s = IZ.curSeason(it), n = s ? IZ.epCount(it, s) : 0; return n ? (it.ep || 0) / n : 0; };
+// Şu anki sezonun bölümleri: 10'a dokununca 1–10 izlendi sayılır. Bölüm sayısı bilinmiyorsa önce o sorulur.
+function epBlock(it) {
+  const s = IZ.curSeason(it); if (!s) return '';
+  const n = IZ.epCount(it, s), e = it.ep || 0;
+  if (!n || epsEdit === it.id) return `<p class="lbl">${s}. sezon kaç bölüm?</p><form class="inline" data-form="eps" data-id="${it.id}">
+    <input name="n" type="number" inputmode="numeric" required min="1" max="999" step="1" placeholder="Bölüm sayısı" aria-label="${s}. sezonun bölüm sayısı" value="${n || ''}">
+    <button type="submit" class="primary">Kaydet</button></form>`;
+  const chips = Array.from({ length: n }, (_, i) => i + 1).map(k =>
+    `<button type="button" data-act="ep" data-id="${it.id}" data-k="${k}" class="${k <= e ? 'on' : ''}" aria-pressed="${k <= e}" aria-label="${k}. bölüm">${k}</button>`).join('');
+  return `<div class="ah"><p class="lbl">${s}. sezon · ${e} / ${n} bölüm</p><button type="button" class="sm" data-act="epsedit" data-id="${it.id}">Bölüm sayısı</button></div>
+    <div class="chips sez">${chips}</div>`;
 }
 
 function viewDizi(L) {
@@ -122,6 +136,9 @@ document.addEventListener('click', e => {
   else if (a === 'edit-no') { editId = null; render(); }
   else if (!it) return;
   else if (a === 'sez') { IZ.tapSeason(it, Number(b.dataset.k), today); commit(it.st === 'bitti' ? `${it.name} bitti 🎉` : ''); }
+  else if (a === 'ep') { const s0 = it.seen; IZ.tapEp(it, Number(b.dataset.k), today);
+    commit(it.st === 'bitti' ? `${it.name} bitti 🎉` : it.seen > s0 ? `${s0 + 1}. sezon bitti` : ''); }
+  else if (a === 'epsedit') { epsEdit = it.id; render(); }
   else if (a === 'addsez') { IZ.addSeason(it); commit(`${it.name}: ${it.seasons}. sezon eklendi`); }
   else if (a === 'start') { IZ.start(it, today); commit(it.kind === 'film' ? `${it.name} izlenenlere eklendi` : `${it.name} Diziler’e geçti`); }
   else if (a === 'del') confirmTap(b, () => { Z.items = Z.items.filter(x => x !== it); editId = null; commit('Silindi'); });
@@ -136,6 +153,13 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), today = HM.dayKey();
+  if (f.dataset.form === 'eps') {
+    const it = Z.items.find(x => x.id === f.dataset.id), n = int(v.n, 1, 999), s = it && IZ.curSeason(it); if (!s) return;
+    if (n === null || Number.isNaN(n)) return toast('Bölüm sayısı 1 ile 999 arasında olmalı');
+    IZ.setEps(it, s, n); epsEdit = null;
+    if ((it.ep || 0) >= n) IZ.setSeen(it, it.seen + 1, today); // bölüm sayısı azalınca sezon bitmiş olabilir
+    return commit(`${s}. sezon: ${n} bölüm`);
+  }
   const name = String(v.name || '').trim().replace(/\s+/g, ' '), year = int(v.year, 1888, MAXY);
   if (!name) return;
   if (Number.isNaN(year)) return toast(`Yıl 1888 ile ${MAXY} arasında olmalı`);
