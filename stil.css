@@ -305,7 +305,11 @@ body.t-oyun{--acc:#86b6cf;--acc-ink:#14283a;--acc-t:#3e6f89;--soft:#e1eef4}
 .gd summary small{margin:0;font-weight:400;font-size:.8rem}
 .gd .sm{margin-top:8px}
 .res{font-size:.9rem;font-weight:600;color:var(--acc-t)}
-.sc input{width:64px;padding:8px 6px;text-align:center}
-.sc th{white-space:nowrap}
+/* Kalabalık oyunda tablo yana kayar; kategori adları solda sabit kalır, uzun ad iki satıra iner */
+.sc input{width:52px;padding:8px 4px;text-align:center}
+.sc tr>th:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:88px;max-width:110px;font-size:.85rem;line-height:1.2;overflow-wrap:break-word}
+.sc thead th{white-space:nowrap}
+body.t-oyun #tabs button{padding:8px 4px;font-size:.85rem}
 .sc tfoot td,.sc tfoot th{font-weight:700;font-size:1.05rem}
+.sc tfoot th{text-align:left}
 .sc td.lead{background:var(--soft);color:var(--acc-t);border-radius:8px}
