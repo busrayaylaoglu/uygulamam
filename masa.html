@@ -31,6 +31,7 @@ let M = MO.load(), tt, sort = 'az', tab = M.sheet ? 'puan' : 'oyunlar';
 // Formların yazılan hâli (kaydedilmez): F oyun kaydı, P puan tablosu açma. Oyun ya da oyuncu sayısı değişince sayfa yeniden çizilir, yazılanlar kaybolmaz.
 const blank = () => ({ g: '', name: '', coop: false, d: HM.dayKey(), n: 2, names: ['Ben', ''], s: [], win: [], won: null, fromSheet: false });
 let F = blank(), P = blank();
+let sheetEdit = false; // puan tablosunun oyunu/oyuncuları değiştiriliyor
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
@@ -72,7 +73,7 @@ function setup(st, k) {
     ${full ? `<input type="number" inputmode="numeric" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
     ${full && !coop ? `<label class="win" title="Kazandı"><input type="checkbox" data-k="${k}" data-f="pw" data-i="${i}"${st.win[i] ? ' checked' : ''}> 🏆</label>` : ''}</div>`;
   // Bilinen oyuncular tek dokunuşla seçilsin (yazmadan).
-  h += `<p class="lbl">Oyuncu seç</p><div class="chips">` + [...new Set(['Ben', ...MO.names(M)])].map(name => {
+  h += `<p class="lbl">Oyuncu seç</p><div class="chips">` + [...new Set(['Ben', ...MO.names(M), ...(M.sheet ? M.sheet.names : [])])].map(name => {
     const on = st.names.slice(0, st.n).some(x => MO.key(x || '') === MO.key(name));
     return `<button type="button" data-act="pick" data-k="${k}" data-n="${esc(name)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(name)}</button>`;
   }).join('') + `</div>`;
@@ -150,11 +151,14 @@ function viewPlays() {
 
 function viewSheet() {
   const sh = M.sheet;
-  if (!sh) return `<form class="card add" data-form="sheet"><h3>Puan tablosu aç</h3>
-      <p class="muted">Oyun sırasında her oyuncunun puanını kategori kategori gir, toplam kendiliğinden çıksın. Kategorileri oyunu seçip tabloyu açınca da girebilirsin.</p>
-      ${setup(P, 'P')}<button class="primary" type="submit">Başla</button></form>`;
+  if (!sh || sheetEdit) return `<form class="card add" data-form="sheet"><h3>${sheetEdit ? 'Oyunu ya da oyuncuları değiştir' : 'Puan tablosu aç'}</h3>
+      ${sheetEdit ? '' : '<p class="muted">Oyun sırasında her oyuncunun puanını kategori kategori gir, toplam kendiliğinden çıksın. Kategorileri oyunu seçip tabloyu açınca da girebilirsin.</p>'}
+      ${setup(P, 'P')}${sheetEdit
+        ? '<div class="fb"><button class="primary" type="submit">Tabloyu güncelle</button><button type="button" data-act="sedit-no">Vazgeç</button></div>'
+        : '<button class="primary" type="submit">Başla</button>'}</form>`;
   const gm = gameOf(sh.g), cats = MO.catsOf(gm), T = MO.totals(sh, cats), W = MO.leaders(T);
   return `<div class="card"><div class="ah"><h2>${esc(gm.name)}</h2><span class="pill">${gm.coop ? 'Coop' : 'Rekabetçi'}</span></div>
+    <button type="button" class="sm" data-act="sedit">Oyunu ya da oyuncuları değiştir</button>
     <div class="tw"><table class="sc"><thead><tr><th></th>${sh.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
       <tbody>${cats.map((c, ci) => `<tr><th${MO.isMinus(c) ? ' class="late"' : ''}>${esc(c)}</th>${sh.names.map((n, pi) =>
         `<td><input type="number" inputmode="numeric" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][c] ?? '')}" aria-label="${esc(n)}: ${esc(c)}"></td>`).join('')}</tr>`).join('')}</tbody>
@@ -243,7 +247,9 @@ document.addEventListener('click', e => {
   else if (a === 'aldim' && gm) { gm.owned = true; commit(`${gm.name} koleksiyonunda`); }
   else if (a === 'gdel' && gm) confirmTap(b, () => { MO.delGame(M, gm.id); if (F.g === gm.id) F.g = ''; if (P.g === gm.id) P.g = ''; commit('Oyun silindi'); });
   else if (a === 'pdel') confirmTap(b, () => { M.plays = M.plays.filter(p => p.id !== b.dataset.p); commit('Kayıt silindi'); });
-  else if (a === 'sdel') confirmTap(b, () => { M.sheet = null; if (F.fromSheet) F = blank(); commit('Tablo silindi'); });
+  else if (a === 'sedit') { P = { ...blank(), g: M.sheet.g, n: M.sheet.names.length, names: [...M.sheet.names] }; sheetEdit = true; render(); }
+  else if (a === 'sedit-no') { sheetEdit = false; P = blank(); render(); }
+  else if (a === 'sdel') confirmTap(b, () => { M.sheet = null; sheetEdit = false; if (F.fromSheet) F = blank(); commit('Tablo silindi'); });
   else if (a === 'finish') {
     // Tablo kayıt formuna geçer; oyun kaydedilince kapanır. O zamana kadar geri dönüp puanı düzeltmek mümkün.
     const sh = M.sheet, T = MO.totals(sh, MO.catsOf(gameOf(sh.g))), W = MO.leaders(T);
@@ -274,6 +280,12 @@ document.addEventListener('submit', e => {
   if (kind === 'cats') { const gm = gameOf(M.sheet && M.sheet.g); if (gm) { gm.cats = cleanCats(v.cats); commit('Kategoriler kaydedildi'); } return; }
   if (kind === 'sheet') {
     const r = readSetup(P); if (typeof r === 'string') return toast(r);
+    if (sheetEdit && M.sheet) {
+      // Puanları oyuncuya ada göre taşı: aynı isim varsa skoru koru, yeniyse boş.
+      const old = M.sheet;
+      M.sheet = { g: r.game.id, names: r.names, v: r.names.map(n => { const i = old.names.findIndex(o => MO.key(o) === MO.key(n)); return i >= 0 ? old.v[i] : {}; }) };
+      sheetEdit = false; P = blank(); return commit('Tablo güncellendi');
+    }
     M.sheet = { g: r.game.id, names: r.names, v: r.names.map(() => ({})) };
     P = blank(); return commit();
   }
