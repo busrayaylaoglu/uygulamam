@@ -36,6 +36,8 @@
     note: ['.d.d.d..', 'wwwwww.o', 'wzzzzw.o', 'wwwwww.o', 'wzzzww.o', 'wwwwww.o', 'wzzwww.y', 'wwwwww.x'],
     // İçi yeşillik ve domatesle dolu alışveriş arabası (Alışveriş)
     cart: ['xx......', '.xxxxxxx', '..xGGrox', '..xGrrox', '..xoooox', '...xxxxx', '...x..x.', '........'],
+    // Dört noktalı zar (Masa Oyunlarım)
+    dice: ['.uuuuuu.', 'uwwwwwwu', 'uwxwwxwu', 'uwwwwwwu', 'uwwwwwwu', 'uwxwwxwu', 'uwwwwwwu', '.uuuuuu.'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   // Karışım görünümünde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
@@ -50,7 +52,8 @@
     house: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
     shelf: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>',
     note: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
-    cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>'
+    cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/></g>'
   };
   function PX(name, size) {
     if (LINE[name] && g.document && g.document.documentElement.dataset.tema)

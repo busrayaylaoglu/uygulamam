@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Masa Oyunlarım</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+</head>
+<body class="t-oyun">
+<div class="wrap">
+  <header class="top px pxhead t-oyun"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="dice"></span>Masa Oyunlarım</h1></header>
+  <nav class="tabs" aria-label="Bölümler" id="tabs"></nav>
+  <main id="app"></main>
+  <datalist id="kisiler"></datalist>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="masa-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+const TABS = [['oyunlar', 'Oyunlarım'], ['kayit', 'Oynadıklarım'], ['puan', 'Puan'], ['ist', 'İstatistik']];
+let M = MO.load(), tt, sort = 'az', tab = M.sheet ? 'puan' : 'oyunlar';
+// Formların yazılan hâli (kaydedilmez): F oyun kaydı, P puan tablosu açma. Oyun ya da oyuncu sayısı değişince sayfa yeniden çizilir, yazılanlar kaybolmaz.
+const blank = () => ({ g: '', name: '', coop: false, d: HM.dayKey(), n: 2, names: ['Ben', ''], s: [], win: [], won: null, fromSheet: false });
+let F = blank(), P = blank();
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+function commit(m) {
+  try { MO.save(M); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return false; }
+  if (m) toast(m);
+  render();
+  return true;
+}
+function confirmTap(b, fn) {
+  if (b.classList.contains('armed')) return fn();
+  const old = b.textContent; b.classList.add('armed'); b.textContent = 'Sil';
+  setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = old; } }, 3000);
+}
+const gameOf = id => M.games.find(x => x.id === id);
+const byName = (a, b) => a.name.localeCompare(b.name, 'tr');
+const day = d => HM.dm(d) + (d.slice(0, 4) === HM.dayKey().slice(0, 4) ? '' : '.' + d.slice(0, 4));
+const range = x => x.min && x.max ? (x.min === x.max ? `${x.min} oyuncu` : `${x.min}–${x.max} oyuncu`) : x.max ? `en çok ${x.max} oyuncu` : '';
+const cleanCats = t => { const seen = new Set(); return String(t || '').split('\n').map(s => s.trim()).filter(s => s && !seen.has(MO.key(s)) && seen.add(MO.key(s))).slice(0, 30); };
+const int = (v, lo, hi) => { if (v === '' || v === undefined) return null; const n = Number(v); return Number.isInteger(n) && n >= lo && n <= hi ? n : NaN; };
+
+// Oyun seçimi + oyuncular. k: 'F' (kayıt, puan ve kazanan kutularıyla) ya da 'P' (puan tablosu açma).
+function setup(st, k) {
+  const own = M.games.filter(x => x.owned).sort(byName), other = M.games.filter(x => !x.owned).sort(byName);
+  const opt = x => `<option value="${x.id}"${st.g === x.id ? ' selected' : ''}>${esc(x.name)}</option>`;
+  const gm = gameOf(st.g), isNew = st.g === 'yeni', coop = isNew ? st.coop : gm ? gm.coop : false;
+  const lo = gm && gm.min || 1, hi = Math.max(lo, gm && gm.max || 8);
+  st.n = Math.min(hi, Math.max(lo, st.n));
+  while (st.names.length < st.n) st.names.push('');
+  const full = k === 'F';
+  let h = `<select data-k="${k}" data-f="g" aria-label="Oyun"><option value="">Oyun seç</option>${own.map(opt).join('')}
+    ${other.length ? `<optgroup label="Başkasında oynadıklarım">${other.map(opt).join('')}</optgroup>` : ''}
+    <option value="yeni"${isNew ? ' selected' : ''}>＋ Bende olmayan bir oyun</option></select>`;
+  if (isNew) h += `<input type="text" data-k="${k}" data-f="name" required maxlength="80" autocomplete="off" placeholder="Oyunun adı" aria-label="Oyunun adı" value="${esc(st.name)}">
+    <select data-k="${k}" data-f="coop" aria-label="Oyunun türü"><option value="0">Rekabetçi</option><option value="1"${st.coop ? ' selected' : ''}>Coop (birlikte)</option></select>`;
+  h += `<p class="lbl">Kaç kişi oynadınız?</p><div class="seg">${Array.from({ length: hi - lo + 1 }, (_, i) => lo + i).map(n =>
+    `<button type="button" data-act="cnt" data-k="${k}" data-n="${n}" class="${n === st.n ? 'on' : ''}" aria-pressed="${n === st.n}">${n}</button>`).join('')}</div>`;
+  for (let i = 0; i < st.n; i++) h += `<div class="prow">
+    <input type="text" data-k="${k}" data-f="pn" data-i="${i}" list="kisiler" maxlength="40" autocomplete="off" placeholder="${i + 1}. oyuncu" aria-label="${i + 1}. oyuncunun adı" value="${esc(st.names[i] || '')}">
+    ${full ? `<input type="number" inputmode="numeric" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
+    ${full && !coop ? `<label class="win" title="Kazandı"><input type="checkbox" data-k="${k}" data-f="pw" data-i="${i}"${st.win[i] ? ' checked' : ''}> 🏆</label>` : ''}</div>`;
+  if (full && coop) h += `<p class="lbl">Sonuç</p><div class="seg">${[[true, 'Kazandık 🎉'], [false, 'Kaybettik']].map(([v, t]) =>
+    `<button type="button" data-act="won" data-v="${v}" class="${st.won === v ? 'on' : ''}" aria-pressed="${st.won === v}">${t}</button>`).join('')}</div>`;
+  else if (full) h += `<p class="hint muted">Kazananın yanındaki 🏆 kutusunu işaretle; berabereyse birden fazla.</p>`;
+  return h;
+}
+// Formdaki oyunu ve oyuncuları denetler; hata varsa mesajını, yoksa { game, names } döndürür. Yeni oyun burada eklenir (bende yok olarak).
+function readSetup(st) {
+  const names = st.names.slice(0, st.n).map(s => String(s || '').trim());
+  if (!st.g) return 'Oyunu seç';
+  if (st.g === 'yeni' && !st.name.trim()) return 'Oyunun adını yaz';
+  if (names.some(s => !s)) return 'Bütün oyuncuların adını yaz';
+  if (new Set(names.map(MO.key)).size < names.length) return 'Aynı ad iki kez yazılmış';
+  let game = gameOf(st.g);
+  if (st.g === 'yeni') {
+    game = MO.findGame(M, st.name);
+    if (!game) M.games.push(game = { id: HM.uid(), name: st.name.trim(), coop: st.coop, min: null, max: null, owned: false, cats: [] });
+    st.g = game.id;
+  }
+  return game ? { game, names } : 'Oyunu seç';
+}
+
+function gameItem(x, gs) {
+  const s = gs[x.id], meta = [x.coop ? 'Coop' : 'Rekabetçi', range(x), s ? `${s.n} kez oynandı, son ${day(s.last)}` : 'Hiç oynanmadı'].filter(Boolean).join(' · ');
+  return `<details class="gd"><summary><span>${esc(x.name)}<small>${meta}</small></span></summary>
+    <form class="add" data-form="gedit" data-g="${x.id}">
+      <input name="name" type="text" required maxlength="80" value="${esc(x.name)}" aria-label="Oyunun adı">
+      <select name="coop" aria-label="Oyunun türü"><option value="0">Rekabetçi</option><option value="1"${x.coop ? ' selected' : ''}>Coop (birlikte)</option></select>
+      <div class="two"><input name="min" type="number" inputmode="numeric" min="1" max="20" value="${x.min || ''}" placeholder="En az oyuncu" aria-label="En az oyuncu">
+        <input name="max" type="number" inputmode="numeric" min="1" max="20" value="${x.max || ''}" placeholder="En çok oyuncu" aria-label="En çok oyuncu"></div>
+      <label class="lbl">Puan kategorileri, her satıra bir tane. Düşülen puanı - ile başlat (ör. - Kalan kartlar).
+        <textarea name="cats" rows="4" placeholder="Kuşlar&#10;Yumurtalar&#10;- Kalan kartlar">${esc((x.cats || []).join('\n'))}</textarea></label>
+      <button type="submit">Kaydet</button></form>
+    ${x.owned ? '' : `<button type="button" class="sm" data-act="aldim" data-g="${x.id}">Aldım, koleksiyonuma ekle</button>`}
+    <button type="button" class="link" data-act="gdel" data-g="${x.id}">Oyunu sil${s ? ` (${s.n} kayıt da silinir)` : ''}</button></details>`;
+}
+function viewGames() {
+  const gs = MO.gameStats(M), own = M.games.filter(x => x.owned), other = M.games.filter(x => !x.owned).sort(byName);
+  // Uzun süredir oynanmayan: hiç oynanmamışlar en üstte, sonra en eski oynanan.
+  own.sort(sort === 'eski' ? (a, b) => (gs[a.id] ? gs[a.id].last : '').localeCompare(gs[b.id] ? gs[b.id].last : '') || byName(a, b) : byName);
+  return `<form class="card add" data-form="game"><h3>Yeni oyun</h3>
+      <input name="name" type="text" required maxlength="80" autocomplete="off" placeholder="Oyunun adı" aria-label="Oyunun adı">
+      <select name="coop" aria-label="Oyunun türü"><option value="0">Rekabetçi</option><option value="1">Coop (birlikte)</option></select>
+      <div class="two"><input name="min" type="number" inputmode="numeric" min="1" max="20" placeholder="En az oyuncu" aria-label="En az oyuncu">
+        <input name="max" type="number" inputmode="numeric" min="1" max="20" placeholder="En çok oyuncu" aria-label="En çok oyuncu"></div>
+      <button class="primary" type="submit">Ekle</button></form>
+    <div class="card"><div class="ah"><h2>Oyunlarım</h2><span class="pill">${own.length} oyun</span></div>
+      ${own.length > 1 ? `<div class="seg">${[['az', 'A–Z'], ['eski', 'Uzun süredir oynanmayan']].map(([v, t]) =>
+        `<button type="button" data-act="sort" data-v="${v}" class="${sort === v ? 'on' : ''}" aria-pressed="${sort === v}">${t}</button>`).join('')}</div>` : ''}
+      ${own.length ? own.map(x => gameItem(x, gs)).join('') : '<p class="muted">Sahip olduğun oyunları yukarıdan ekle. Bir oyuna dokununca düzenler, puan kategorilerini girersin.</p>'}</div>
+    ${other.length ? `<div class="card"><div class="ah"><h2>Başkasında oynadıklarım</h2><span class="pill">${other.length}</span></div>
+      <p class="muted">Kaydederken "Bende olmayan bir oyun" diye eklediklerin. Alırsan oyunu açıp "Aldım" de.</p>${other.map(x => gameItem(x, gs)).join('')}</div>` : ''}`;
+}
+
+function playItem(p) {
+  const gm = gameOf(p.g), coop = typeof p.w === 'boolean';
+  const who = p.p.map(x => esc(x.n) + (x.s !== null && x.s !== undefined ? ` ${x.s}` : '')).join(', ');
+  const res = coop ? (p.w ? 'Kazandık 🎉' : 'Kaybettik') : '🏆 ' + p.w.map(esc).join(', ');
+  return `<div class="task"><div class="tt"><div>${esc(gm ? gm.name : 'Silinmiş oyun')} <small>· ${day(p.d)}</small></div>
+    <small>${who}</small><div class="res">${res}</div></div>
+    <button type="button" class="x" data-act="pdel" data-p="${p.id}" aria-label="Kaydı sil">×</button></div>`;
+}
+function viewPlays() {
+  const L = [...M.plays].sort((a, b) => b.d.localeCompare(a.d) || b.ts - a.ts);
+  return `<form class="card add" data-form="play"><h3>Oyun kaydet</h3>
+      ${F.fromSheet ? '<p class="muted">Puan tablosundan geldi. En yüksek puan kazanan işaretlendi; gerekirse düzelt.</p>' : ''}
+      ${setup(F, 'F')}
+      <label class="lbl">Tarih<input type="date" data-k="F" data-f="d" value="${F.d}" max="${HM.dayKey()}"></label>
+      <button class="primary" type="submit">Kaydet</button></form>
+    <div class="card"><div class="ah"><h2>Oynadıklarım</h2><span class="pill">${L.length} oyun</span></div>
+      ${L.length ? L.map(playItem).join('') : '<p class="muted">Oynadığın oyunlar burada listelenir.</p>'}</div>`;
+}
+
+function viewSheet() {
+  const sh = M.sheet;
+  if (!sh) return `<form class="card add" data-form="sheet"><h3>Puan tablosu aç</h3>
+      <p class="muted">Oyun sırasında her oyuncunun puanını kategori kategori gir, toplam kendiliğinden çıksın. Kategorileri oyunu seçip tabloyu açınca da girebilirsin.</p>
+      ${setup(P, 'P')}<button class="primary" type="submit">Başla</button></form>`;
+  const gm = gameOf(sh.g), cats = MO.catsOf(gm), T = MO.totals(sh, cats), W = MO.leaders(T);
+  return `<div class="card"><div class="ah"><h2>${esc(gm.name)}</h2><span class="pill">${gm.coop ? 'Coop' : 'Rekabetçi'}</span></div>
+    <div class="tw"><table class="sc"><thead><tr><th></th>${sh.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
+      <tbody>${cats.map((c, ci) => `<tr><th${MO.isMinus(c) ? ' class="late"' : ''}>${esc(c)}</th>${sh.names.map((n, pi) =>
+        `<td><input type="number" inputmode="numeric" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][c] ?? '')}" aria-label="${esc(n)}: ${esc(c)}"></td>`).join('')}</tr>`).join('')}</tbody>
+      <tfoot><tr><th>Toplam</th>${T.map((t, i) => `<td id="t${i}" class="${W.includes(i) ? 'lead' : ''}">${t}</td>`).join('')}</tr></tfoot></table></div>
+    ${cats.some(MO.isMinus) ? '<p class="hint muted">Kırmızı kategoriler toplamdan düşülür.</p>' : ''}
+    <button type="button" class="primary wide clr" data-act="finish">Bitir ve kaydet</button>
+    <details${gm.cats && gm.cats.length ? '' : ' open'}><summary><span>Puan kategorileri</span></summary>
+      <form class="add" data-form="cats"><label class="lbl">Her satıra bir tane. Düşülen puanı - ile başlat (ör. - Kalan kartlar). ${esc(gm.name)} için saklanır, sonraki oyunlarda hazır gelir.
+        <textarea name="cats" rows="5" placeholder="Kuşlar&#10;Yumurtalar&#10;- Kalan kartlar">${esc((gm.cats || []).join('\n'))}</textarea></label>
+        <button type="submit">Kaydet</button></form></details>
+    <button type="button" class="link" data-act="sdel">Tabloyu sil</button></div>`;
+}
+// Puan yazıldıkça toplam satırı güncellenir; sayfa yeniden çizilmez ki klavye kapanmasın.
+function sheetTotals() {
+  const gm = gameOf(M.sheet.g), T = MO.totals(M.sheet, MO.catsOf(gm)), W = MO.leaders(T);
+  T.forEach((t, i) => { const c = $('#t' + i); c.textContent = t; c.classList.toggle('lead', W.includes(i)); });
+}
+
+function viewStats() {
+  if (!M.plays.length) return '<div class="card"><p class="muted">Oyun kaydettikçe kimlerle ne oynadığın, kimin kaç kez kazandığı burada görünür.</p></div>';
+  const S = MO.stats(M), pct = (a, b) => b ? ` <small>%${Math.round(a / b * 100)}</small>` : '';
+  const bestL = S.top.filter(t => S.best[t.game.id]);
+  return `<div class="card stats"><div class="stat"><b>${M.plays.length}</b><span>oyun oynandı</span></div>
+      <div class="stat"><b>${S.top.length}</b><span>farklı oyun</span></div>
+      <div class="stat"><b>${S.coop.n ? `${S.coop.won}/${S.coop.n}` : '–'}</b><span>coop kazanılan</span></div></div>
+    <div class="card"><h2>En çok oynananlar</h2>${S.top.slice(0, 10).map(t => `<div class="logl"><span>${esc(t.game.name)}</span><b>${t.n} kez</b></div>`).join('')}</div>
+    <div class="card"><h2>Kimlerle</h2><div class="tw"><table><thead><tr><th></th><th>Oyun</th><th>Kazandı<small>rekabetçi</small></th><th>Coop<small>kazanılan</small></th></tr></thead>
+      <tbody>${S.people.map(x => `<tr><th>${esc(x.n)}</th><td>${x.games}</td><td>${x.comp ? `${x.wins}/${x.comp}${pct(x.wins, x.comp)}` : '–'}</td><td>${x.coop ? `${x.coopWon}/${x.coop}` : '–'}</td></tr>`).join('')}</tbody></table></div></div>
+    ${bestL.length ? `<div class="card"><h2>En yüksek puanlar</h2>${bestL.map(t => { const b = S.best[t.game.id];
+      return `<div class="logl"><span>${esc(t.game.name)} <small class="muted">${esc(b.n)} · ${day(b.d)}</small></span><b>${b.s}</b></div>`; }).join('')}</div>` : ''}`;
+}
+
+function render() {
+  $('#tabs').innerHTML = TABS.map(([v, t]) => `<button type="button" data-act="tab" data-v="${v}" class="${tab === v ? 'on' : ''}" aria-pressed="${tab === v}">${t}${v === 'puan' && M.sheet ? ' •' : ''}</button>`).join('');
+  $('#kisiler').innerHTML = [...new Set(['Ben', ...MO.names(M)])].map(n => `<option value="${esc(n)}">`).join('');
+  $('#app').innerHTML = tab === 'oyunlar' ? viewGames() : tab === 'kayit' ? viewPlays() : tab === 'puan' ? viewSheet() : viewStats();
+}
+
+// Form alanları yazıldıkça F / P'ye işlenir. Oyun ya da tür değişince kutular değiştiği için yeniden çizilir.
+function track(e) {
+  const el = e.target;
+  if (el.dataset.sc !== undefined && M.sheet) {
+    const c = MO.catsOf(gameOf(M.sheet.g))[+el.dataset.c], row = M.sheet.v[+el.dataset.sc];
+    if (el.value === '') delete row[c]; else row[c] = Number(el.value);
+    try { MO.save(M); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+    return sheetTotals();
+  }
+  const st = el.dataset.k === 'F' ? F : el.dataset.k === 'P' ? P : null; if (!st) return;
+  const f = el.dataset.f, i = +el.dataset.i;
+  if (f === 'g') st.g = el.value;
+  else if (f === 'name') st.name = el.value;
+  else if (f === 'coop') st.coop = el.value === '1';
+  else if (f === 'd') st.d = el.value;
+  else if (f === 'pn') st.names[i] = el.value;
+  else if (f === 'ps') st.s[i] = el.value;
+  else if (f === 'pw') st.win[i] = el.checked;
+  if (e.type === 'change' && (f === 'g' || f === 'coop')) render();
+}
+document.addEventListener('input', track);
+document.addEventListener('change', track);
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const a = b.dataset.act, gm = gameOf(b.dataset.g);
+  if (a === 'tab') { tab = b.dataset.v; render(); scrollTo(0, 0); }
+  else if (a === 'sort') { sort = b.dataset.v; render(); }
+  else if (a === 'cnt') { (b.dataset.k === 'F' ? F : P).n = +b.dataset.n; render(); }
+  else if (a === 'won') { F.won = b.dataset.v === 'true'; render(); }
+  else if (a === 'aldim' && gm) { gm.owned = true; commit(`${gm.name} koleksiyonunda`); }
+  else if (a === 'gdel' && gm) confirmTap(b, () => { MO.delGame(M, gm.id); if (F.g === gm.id) F.g = ''; if (P.g === gm.id) P.g = ''; commit('Oyun silindi'); });
+  else if (a === 'pdel') confirmTap(b, () => { M.plays = M.plays.filter(p => p.id !== b.dataset.p); commit('Kayıt silindi'); });
+  else if (a === 'sdel') confirmTap(b, () => { M.sheet = null; if (F.fromSheet) F = blank(); commit('Tablo silindi'); });
+  else if (a === 'finish') {
+    // Tablo kayıt formuna geçer; oyun kaydedilince kapanır. O zamana kadar geri dönüp puanı düzeltmek mümkün.
+    const sh = M.sheet, T = MO.totals(sh, MO.catsOf(gameOf(sh.g))), W = MO.leaders(T);
+    F = { ...blank(), g: sh.g, n: sh.names.length, names: [...sh.names], s: T.map(String), win: sh.names.map((_, i) => W.includes(i)), fromSheet: true };
+    tab = 'kayit'; render(); scrollTo(0, 0);
+  }
+});
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target, kind = f.dataset.form, v = Object.fromEntries(new FormData(f));
+  if (kind === 'game' || kind === 'gedit') {
+    const name = String(v.name || '').trim(), min = int(v.min, 1, 20), max = int(v.max, 1, 20);
+    if (!name) return;
+    if (Number.isNaN(min) || Number.isNaN(max)) return toast('Oyuncu sayısı 1 ile 20 arasında olmalı');
+    if (min && max && min > max) return toast('En az oyuncu, en çoktan büyük olamaz');
+    const same = MO.findGame(M, name);
+    if (kind === 'game') {
+      if (same) return toast(same.owned ? 'Bu oyun zaten listende' : 'Bu oyun "Başkasında oynadıklarım"da; açıp "Aldım" de');
+      M.games.push({ id: HM.uid(), name, coop: v.coop === '1', min, max, owned: true, cats: [] });
+      f.reset(); return commit('Oyun eklendi');
+    }
+    const gm = gameOf(f.dataset.g); if (!gm) return;
+    if (same && same !== gm) return toast('Bu adda başka bir oyun var');
+    Object.assign(gm, { name, coop: v.coop === '1', min, max, cats: cleanCats(v.cats) });
+    return commit('Kaydedildi');
+  }
+  if (kind === 'cats') { const gm = gameOf(M.sheet && M.sheet.g); if (gm) { gm.cats = cleanCats(v.cats); commit('Kategoriler kaydedildi'); } return; }
+  if (kind === 'sheet') {
+    const r = readSetup(P); if (typeof r === 'string') return toast(r);
+    M.sheet = { g: r.game.id, names: r.names, v: r.names.map(() => ({})) };
+    P = blank(); return commit();
+  }
+  if (kind === 'play') {
+    // Bende olmayan oyun aynı adla daha önce eklendiyse onun türü geçerli.
+    const gm0 = F.g === 'yeni' ? MO.findGame(M, F.name) : gameOf(F.g), coop = gm0 ? gm0.coop : F.coop;
+    const S = F.s.slice(0, F.n).map(x => x === '' || x === undefined ? null : Number(x));
+    if (S.some(x => x !== null && !Number.isFinite(x))) return toast('Puanı sayı olarak yaz');
+    if (F.d > HM.dayKey() || !F.d) return toast('Tarihi seç');
+    if (coop && F.won === null) return toast('Kazandınız mı, kaybettiniz mi?');
+    if (!coop && !F.win.slice(0, F.n).some(Boolean)) return toast('Kazananın yanındaki 🏆 kutusunu işaretle');
+    const r = readSetup(F); if (typeof r === 'string') return toast(r);
+    M.plays.push({ id: HM.uid(), ts: Date.now(), g: r.game.id, d: F.d, p: r.names.map((n, i) => ({ n, s: S[i] })),
+      w: r.game.coop ? F.won : r.names.filter((_, i) => F.win[i]) });
+    if (F.fromSheet) M.sheet = null;
+    const keep = { n: F.n, names: [...F.names], d: F.d }; // aynı grupla art arda oynanınca oyuncular yeniden yazılmasın
+    F = { ...blank(), ...keep };
+    commit(`${r.game.name} kaydedildi`);
+  }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { M = MO.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
