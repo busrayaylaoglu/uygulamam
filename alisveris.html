@@ -26,6 +26,7 @@
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
 let A = AL.load(), tt, grpOpen = false; // grpOpen: + ile açılan yeni bölüm kutusu; kaydedilmez
+A.cur = AL.ALL; // sayfa her açılışta bütün listeyle (Tümü) açılır
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
@@ -44,14 +45,23 @@ const item = it => `<div class="task${it.done ? ' done' : ''}">
     <button type="button" class="chk" data-act="chk" data-i="${it.id}" aria-pressed="${it.done}" aria-label="${it.done ? 'Geri al' : 'Alındı'}: ${esc(it.name)}">${it.done ? '✓' : ''}</button>
     <div class="tt"><div>${esc(it.name)}</div></div>
     <button type="button" class="x" data-act="idel" data-i="${it.id}" aria-label="Sil: ${esc(it.name)}">×</button></div>`;
+// Tümü: bütün bölümlerin ürünleri bölüm bölüm. Burada ekleme yok, ekleme bölüm sekmelerinden yapılır.
+function allList(T) {
+  const secs = T.filter(t => t.id !== AL.ALL).map(t => [t.name, AL.itemsOf(A, t.id)]).filter(([, L]) => L.length);
+  return secs.length ? secs.map(([name, L]) => `<h3>${esc(name)}</h3>${L.map(item).join('')}`).join('')
+    : '<p class="muted">Liste boş. Eklemek için yukarıdan bir bölüm seç.</p>';
+}
 function render() {
-  const sl = GT.pos(), cur = AL.curTab(A), gr = A.groups.find(x => x.id === cur), L = AL.itemsOf(A, cur), done = L.filter(it => it.done).length;
-  $('#app').innerHTML = GT.bar(AL.tabs(A).map(t => ({ ...t, n: AL.left(A, t.id) })), cur, grpOpen, 'Bölümler', 'Yeni bölüm')
+  const sl = GT.pos(), cur = AL.curTab(A), all = cur === AL.ALL, gr = A.groups.find(x => x.id === cur), T = AL.tabs(A);
+  const L = all ? A.items : AL.itemsOf(A, cur), done = L.filter(it => it.done).length;
+  // Bölüm sekmesinde kalan ürün sayısı yazar; Tümü'nde sayı yok.
+  const bar = T.map(t => ({ ...t, n: t.id === AL.ALL ? 0 : AL.left(A, t.id) }));
+  $('#app').innerHTML = GT.bar(bar, cur, grpOpen, 'Bölümler', 'Yeni bölüm')
     + (grpOpen ? `<form class="card add" data-form="group"><h3>Yeni bölüm</h3>
       <input name="name" type="text" required maxlength="40" autocomplete="off" placeholder="ör. Fırın, Kasap, Eczane" aria-label="Bölümün adı">${fb('gcancel')}</form>` : '')
-    + `<div class="card"><form class="inline" data-form="item"><input name="name" type="text" required maxlength="80" autocomplete="off" placeholder="ör. 1 kg domates" aria-label="${esc(gr ? gr.name : 'Diğer')}: ne alınacak?"><button type="submit" class="primary">Ekle</button></form>
-      ${L.length ? L.map(item).join('') : `<p class="muted">${esc(gr ? gr.name : 'Bu bölüm')} listesi boş.</p>`}
-      ${done ? `<button type="button" class="link" data-act="clear">Alınanları listeden kaldır (${done})</button>` : ''}
+    + `<div class="card">${all ? allList(T) : `<form class="inline" data-form="item"><input name="name" type="text" required maxlength="80" autocomplete="off" placeholder="ör. 1 kg domates" aria-label="${esc(gr ? gr.name : 'Diğer')}: ne alınacak?"><button type="submit" class="primary">Ekle</button></form>
+      ${L.length ? L.map(item).join('') : `<p class="muted">${esc(gr ? gr.name : 'Bu bölüm')} listesi boş.</p>`}`}
+      ${done ? `<button type="button" class="wide clr" data-act="clear">Alınanları temizle (${done})</button>` : ''}
       ${gr ? `<details><summary><span>Bölümü düzenle</span></summary>
         <form class="inline" data-form="rename" data-g="${gr.id}"><input name="name" type="text" required maxlength="40" value="${esc(gr.name)}" aria-label="Bölümün adı"><button type="submit">Kaydet</button></form>
         <button type="button" class="link" data-act="delg" data-g="${gr.id}">Bölümü sil (ürünleri Diğer'e geçer)</button></details>` : ''}</div>`;
@@ -66,7 +76,7 @@ document.addEventListener('click', e => {
   else if (a === 'gcancel') { grpOpen = false; render(); }
   else if (a === 'chk' && it) { it.done = !it.done; commit(); }
   else if (a === 'idel' && it) confirmTap(b, () => { A.items = A.items.filter(x => x !== it); commit('Silindi'); });
-  else if (a === 'clear') confirmTap(b, () => { const n = AL.clearDone(A, AL.curTab(A)); commit(`${n} ürün listeden kalktı`); });
+  else if (a === 'clear') confirmTap(b, () => { const n = AL.clearDone(A, AL.curTab(A)); commit(A.items.length ? `${n} ürün listeden kalktı` : 'Alışveriş tamam, liste temizlendi 🎉'); });
   else if (a === 'delg') confirmTap(b, () => { const had = A.items.some(x => x.g === b.dataset.g); AL.delGroup(A, b.dataset.g); commit(had ? "Bölüm silindi, ürünleri Diğer'de" : 'Bölüm silindi'); });
 });
 document.addEventListener('submit', e => {

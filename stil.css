@@ -283,6 +283,7 @@ header.pxhead{display:flex;flex-direction:column;gap:2px;padding:12px 14px;margi
 .gtabs.ml,.gtabs.mr{-webkit-mask-image:linear-gradient(to right,var(--l),#000 28px,#000 calc(100% - 28px),var(--r));mask-image:linear-gradient(to right,var(--l),#000 28px,#000 calc(100% - 28px),var(--r))}
 .gbar .plus{flex:none;min-width:48px;padding:10px 14px;font-size:.9rem;font-weight:800}
 button.wide{display:block;width:100%;margin:0 0 12px}
+button.clr{margin:12px 0 0}
 .fb{display:flex;gap:8px;margin-top:8px}
 .fb .primary{flex:1;width:auto;margin:0}
 .note{display:flex;gap:8px;align-items:flex-start;padding:10px 0}
