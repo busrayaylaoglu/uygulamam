@@ -15,6 +15,11 @@
   const LINE = '#8a6a45';
   const box = (x, y, w, h, c, rx, sw) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${c}" stroke="${LINE}" stroke-width="${sw}"/>`;
   const dot = (cx, cy, rr, c) => `<circle cx="${cx}" cy="${cy}" r="${rr}" fill="${c}"/>`;
+  // Köşeleri yuvarlak çokgen: her köşede iki kenardan ds[i] kadar geri çekilip köşeden geçen eğriyle döner
+  const roundPath = (pts, ds) => pts.map((p, i) => {
+    const toward = q => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy), k = Math.min(ds[i], l / 2) / l; return `${+(p[0] + dx * k).toFixed(2)} ${+(p[1] + dy * k).toFixed(2)}`; };
+    return `${i ? 'L' : 'M'}${toward(pts[(i + pts.length - 1) % pts.length])} Q${p[0]} ${p[1]} ${toward(pts[(i + 1) % pts.length])}`;
+  }).join(' ') + ' Z';
   const ring = (x, y, s, c) => r(x, y, s, 1, c) + r(x, y + s - 1, s, 1, c) + r(x, y, 1, s, c) + r(x + s - 1, y, 1, s, c);
 
   // Oda eşyaları: (x, fy) -> rect'ler. x yuvanın solu (10 birim), fy zemin çizgisi.
@@ -174,8 +179,9 @@
       });
       // Yuvarlak köşeli üçgen çatı; kulede pencere ve bayrak
       const mid = x + b.w / 2, peak = top - (b.tower ? 18 : 13);
-      out += `<path d="M${x - 4} ${top + 1} L${mid} ${peak} L${x + b.w + 4} ${top + 1} Z" fill="${b.pal[1]}" stroke="${LINE}" stroke-width="0.8" stroke-linejoin="round"/>`;
-      if (b.tower) out += `<circle cx="${mid}" cy="${top + 14}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 7} V${top + 21} M${mid - 7} ${top + 14} H${mid + 7} M${mid} ${peak} V${peak - 7}" stroke="${LINE}" stroke-width="0.7"/>` +
+      out += `<path d="${roundPath([[x - 4, top + 1], [mid, peak], [x + b.w + 4, top + 1]], [2.5, 7, 2.5])}" fill="${b.pal[1]}" stroke="${LINE}" stroke-width="0.8" stroke-linejoin="round"/>`;
+      // Bayrak direği yuvarlak tepenin içinden başlar, havada kalmasın
+      if (b.tower) out += `<circle cx="${mid}" cy="${top + 14}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 7} V${top + 21} M${mid - 7} ${top + 14} H${mid + 7} M${mid} ${peak + 4} V${peak - 7}" stroke="${LINE}" stroke-width="0.7"/>` +
         `<path d="M${mid} ${peak - 7} L${mid + 6} ${peak - 5} L${mid} ${peak - 3} Z" fill="${C.rose}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
       if (ctx.deco.includes('isiklar')) {
         // Çatı kenarı boyunca, odaların üstüne taşmadan
