@@ -79,8 +79,8 @@ function seriesCard(it) {
   return `<div class="card"><div class="ah"><h3>${esc(it.name)}${yr(it)}</h3>${editBtn(it)}</div>
     <p class="muted">${it.seen ? `${it.seen} / ${it.seasons} sezon izlendi` : `${it.seasons} sezon · henüz başlamadın`}</p>
     <div class="meter"><div style="width:${(it.seen + epPart(it)) / it.seasons * 100}%"></div></div>
-    <p class="lbl">İzlediğin sezonlar</p><div class="chips sez">${chips}
-    <button type="button" class="more" data-act="addsez" data-id="${it.id}">+ yeni sezon</button></div>${epBlock(it)}</div>`;
+    ${epBlock(it)}<p class="lbl">İzlediğin sezonlar</p><div class="chips sez">${chips}
+    <button type="button" class="more" data-act="addsez" data-id="${it.id}">+ yeni sezon</button></div></div>`;
 }
 // Şu anki sezonun izlenen bölüm oranı (çubuk için).
 const epPart = it => { const s = IZ.curSeason(it), n = s ? IZ.epCount(it, s) : 0; return n ? (it.ep || 0) / n : 0; };
