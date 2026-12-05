@@ -317,3 +317,5 @@ body.t-oyun #tabs button{padding:8px 4px;font-size:.85rem}
 .sc tfoot td,.sc tfoot th{font-weight:700;font-size:1.05rem}
 .sc tfoot th{text-align:left}
 .sc td.lead{background:var(--soft);color:var(--acc-t);border-radius:8px}
+.kb summary h3{margin:0}
+.kb[open] summary{margin-bottom:4px}

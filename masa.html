@@ -33,6 +33,9 @@ const blank = () => ({ g: '', name: '', coop: false, d: HM.dayKey(), n: 2, names
 let F = blank(), P = blank();
 let sheetEdit = false; // puan tablosunun oyunu/oyuncuları değiştiriliyor
 const CHIPS = 8; let chipsAll = false; // oyuncu seçme düğmeleri: kaç kişi görünür, hepsi açık mı
+let playOpen = null; // Oyun kaydet formu açık mı (null: henüz karar verilmedi)
+// toggle olayı kabarcıklanmaz; yakalama aşamasında dinlenir.
+document.addEventListener('toggle', e => { if (e.target.id === 'kayitBox') playOpen = e.target.open; }, true);
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m) {
@@ -145,11 +148,13 @@ function playItem(p) {
 }
 function viewPlays() {
   const L = [...M.plays].sort((a, b) => b.d.localeCompare(a.d) || b.ts - a.ts);
-  return `<form class="card add" data-form="play"><h3>Oyun kaydet</h3>
+  // Form açılıp kapanır; ilk açılışta liste boşsa ya da puan tablosundan gelindiyse açık. Seçim sayfa yeniden çizilince korunur.
+  if (playOpen === null || F.fromSheet) playOpen = !L.length || F.fromSheet;
+  return `<details class="card kb" id="kayitBox"${playOpen ? ' open' : ''}><summary><h3>Oyun kaydet</h3></summary><form class="add" data-form="play">
       ${F.fromSheet ? '<p class="muted">Puan tablosundan geldi. En yüksek puan kazanan işaretlendi; gerekirse düzelt.</p>' : ''}
       ${setup(F, 'F')}
       <label class="lbl">Tarih<input type="date" data-k="F" data-f="d" value="${F.d}" max="${HM.dayKey()}"></label>
-      <button class="primary" type="submit">Kaydet</button></form>
+      <button class="primary" type="submit">Kaydet</button></form></details>
     <div class="card"><div class="ah"><h2>Oynadıklarım</h2><span class="pill">${L.length} oyun</span></div>
       ${L.length ? L.map(playItem).join('') : '<p class="muted">Oynadığın oyunlar burada listelenir.</p>'}</div>`;
 }
