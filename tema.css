@@ -25,6 +25,7 @@ html[data-tema] :is(.card,.px,header.pxhead,.town,.shelf){border:var(--bw) solid
 /* Kasaba ekrandan geniş: yana kaysın (yuvarlak köşeleri yine kırpar) */
 html[data-tema] :is(.town,.town-mini){overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
 html[data-tema] :is(.town,.town-mini)::-webkit-scrollbar{display:none}
+@media (pointer:fine){html[data-tema] :is(.town,.town-mini){cursor:grab;user-select:none;-webkit-user-select:none}}
 html[data-tema] .shelf{overflow:hidden}
 html[data-tema] :is(a.px,a.card):active{transform:translateY(2px);box-shadow:var(--sh)}
 html[data-tema] :is(button,.btn,.opt,.dur button,.grade button):not(.chk,.cell,.x,.hm-c,.link,.rb){border:2px solid var(--bc);border-radius:var(--brad);box-shadow:var(--bsh)}
