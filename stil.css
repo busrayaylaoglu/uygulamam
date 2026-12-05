@@ -305,6 +305,9 @@ body.t-oyun{--acc:#86b6cf;--acc-ink:#14283a;--acc-t:#3e6f89;--soft:#e1eef4}
 .gd summary small{margin:0;font-weight:400;font-size:.8rem}
 .gd .sm{margin-top:8px}
 .res{font-size:.9rem;font-weight:600;color:var(--acc-t)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.chips button{padding:6px 12px;font-size:.88rem}
+.chips button.on{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
 /* Kalabalık oyunda tablo yana kayar; kategori adları solda sabit kalır, uzun ad iki satıra iner */
 .sc input{width:52px;padding:8px 4px;text-align:center}
 .sc tr>th:first-child{position:sticky;left:0;z-index:1;background:var(--card);min-width:88px;max-width:110px;font-size:.85rem;line-height:1.2;overflow-wrap:break-word}

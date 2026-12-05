@@ -71,6 +71,11 @@ function setup(st, k) {
     <input type="text" data-k="${k}" data-f="pn" data-i="${i}" list="kisiler" maxlength="40" autocomplete="off" placeholder="${i + 1}. oyuncu" aria-label="${i + 1}. oyuncunun adı" value="${esc(st.names[i] || '')}">
     ${full ? `<input type="number" inputmode="numeric" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
     ${full && !coop ? `<label class="win" title="Kazandı"><input type="checkbox" data-k="${k}" data-f="pw" data-i="${i}"${st.win[i] ? ' checked' : ''}> 🏆</label>` : ''}</div>`;
+  // Bilinen oyuncular tek dokunuşla seçilsin (yazmadan).
+  h += `<p class="lbl">Oyuncu seç</p><div class="chips">` + [...new Set(['Ben', ...MO.names(M)])].map(name => {
+    const on = st.names.slice(0, st.n).some(x => MO.key(x || '') === MO.key(name));
+    return `<button type="button" data-act="pick" data-k="${k}" data-n="${esc(name)}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(name)}</button>`;
+  }).join('') + `</div>`;
   if (full && coop) h += `<p class="lbl">Sonuç</p><div class="seg">${[[true, 'Kazandık 🎉'], [false, 'Kaybettik']].map(([v, t]) =>
     `<button type="button" data-act="won" data-v="${v}" class="${st.won === v ? 'on' : ''}" aria-pressed="${st.won === v}">${t}</button>`).join('')}</div>`;
   else if (full) h += `<p class="hint muted">Kazananın yanındaki 🏆 kutusunu işaretle; berabereyse birden fazla.</p>`;
@@ -218,6 +223,23 @@ document.addEventListener('click', e => {
   else if (a === 'sort') { sort = b.dataset.v; render(); }
   else if (a === 'cnt') { (b.dataset.k === 'F' ? F : P).n = +b.dataset.n; render(); }
   else if (a === 'won') { F.won = b.dataset.v === 'true'; render(); }
+  else if (a === 'pick') {
+    const st = b.dataset.k === 'F' ? F : P;
+    const name = b.dataset.n;
+    const idx = st.names.slice(0, st.n).findIndex(x => MO.key(x || '') === MO.key(name));
+    if (idx >= 0) {
+      // Seçiliyse çıkarılır; oyuncu sayısı değişmesin diye sona boş satır eklenir.
+      st.names.splice(idx, 1); st.s.splice(idx, 1); st.win.splice(idx, 1); st.names.splice(st.n - 1, 0, '');
+    } else {
+      const gm = gameOf(st.g);
+      const hi = Math.max(gm && gm.min || 1, gm && gm.max || 8);
+      const e = st.names.slice(0, st.n).findIndex(x => !String(x || '').trim());
+      if (e >= 0) st.names[e] = name;
+      else if (st.n < hi) { st.names[st.n] = name; st.s[st.n] = ''; st.win[st.n] = false; st.n++; }
+      else return toast(`En çok ${hi} kişi oynayabilir`);
+    }
+    render();
+  }
   else if (a === 'aldim' && gm) { gm.owned = true; commit(`${gm.name} koleksiyonunda`); }
   else if (a === 'gdel' && gm) confirmTap(b, () => { MO.delGame(M, gm.id); if (F.g === gm.id) F.g = ''; if (P.g === gm.id) P.g = ''; commit('Oyun silindi'); });
   else if (a === 'pdel') confirmTap(b, () => { M.plays = M.plays.filter(p => p.id !== b.dataset.p); commit('Kayıt silindi'); });
