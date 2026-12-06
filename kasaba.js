@@ -261,12 +261,11 @@
 
 
   // Kasabadaki evlerin dış cephesi. Oda içi sadece oda kartındaki büyük çizimde (roomSvg) görünür.
-  // Duvar dokusu: tuğla ya da taş, binanın renginde
-  function facade(x, top, w, h, pal, mat) {
+  // Tuğla duvar, binanın renginde
+  function facade(x, top, w, h, pal) {
     const lt = mix(pal[0], '#ffffff', 0.25), lt2 = mix(pal[0], '#ffffff', 0.1);
     let s = box(x, top, w, h + 1, pal[0], 1.5, 0.8);
-    if (mat === 'tugla') for (let yy = top + 3, k = 0; yy < top + h - 1; yy += 3.4, k++) for (let xx = x + 1 + (k % 2) * 3.5; xx < x + w - 6; xx += 7) s += r(xx, yy, 6, 2.6, k % 3 ? lt : lt2);
-    else for (let yy = top + 2, k = 0; yy < top + h - 3; yy += 6, k++) for (let xx = x + 1 + (k % 2) * 4; xx < x + w - 7; xx += 8 + (k % 3)) s += r(xx, yy, 7 + (k % 2), 5, lt);
+    for (let yy = top + 3, k = 0; yy < top + h - 1; yy += 3.4, k++) for (let xx = x + 1 + (k % 2) * 3.5; xx < x + w - 6; xx += 7) s += r(xx, yy, 6, 2.6, k % 3 ? lt : lt2);
     return s;
   }
   // Pullu kiremit çatı
@@ -332,7 +331,7 @@
       return { name: t.name, rooms, pal: OY.areaColor(ctx.areas, t.id) };
     });
     blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak) }], pal: ODAK_PAL, tower: true });
-    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: KUTUP_PAL, lib: true });
+    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: KUTUP_PAL });
 
     const ground = ctx.deco.map(id => SHOP.find(s => s.id === id)).filter(s => s && s.place === 'ground');
     const gaps = Array.from({ length: blds.length + 1 }, () => []);
@@ -342,11 +341,10 @@
 
     // Dış cepheli evler: her oda bir pencere (2 sütun), kapı ortada, tabela üstte
     const CW = CW_, CH = CH_;
-    blds.forEach((b, i) => {
+    blds.forEach(b => {
       b.cols = b.rooms.length > 1 ? 2 : 1; b.rows = Math.ceil(b.rooms.length / b.cols);
       b.w = b.cols * CW + 10; b.up = b.tower ? 24 : 0; b.h = b.rows * CH + 38 + b.up; // pencereler tabelanın altında, tente sığsın
       b.ph = Math.min(36, b.w * 0.33) + (b.tower ? 10 : 0);
-      b.mat = b.tower || b.lib || i % 2 ? 'tas' : 'tugla';
       b.ext = b.tower ? b.ph + 10 : Math.max(b.ph, b.ph * 0.5 + 30); // çatı, bayrak ya da baca dumanı
     });
     const SKY = 30, maxH = Math.max(...blds.map(b => b.h + b.ext));
@@ -364,7 +362,7 @@
         out += r(cx, ct, 8, b.ph * 0.5 + 10, '#a5675a') + r(cx - 1.5, ct - 2, 11, 3, '#8a5348');
         if (!night) out += `<g opacity=".8">${dot(cx + 4, ct - 5, 2.5, "#fbf8f2")}${dot(cx + 8, ct - 11, 3.2, "#fbf8f2")}${dot(cx + 13, ct - 18, 3.8, "#fbf8f2")}</g>`;
       }
-      out += facade(x, top, b.w, b.h, b.pal, b.mat) + pulRoof(x, top, b.w, b.ph, b.pal[1]);
+      out += facade(x, top, b.w, b.h, b.pal) + pulRoof(x, top, b.w, b.ph, b.pal[1]);
       if (b.tower) out += `<circle cx="${mid}" cy="${top + 16}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 9} V${top + 23} M${mid - 7} ${top + 16} H${mid + 7} M${mid} ${top - b.ph + 3} V${top - b.ph - 8}" stroke="${LINE}" stroke-width="0.7"/>` +
         `<path d="M${mid} ${top - b.ph - 8} L${mid + 6} ${top - b.ph - 6} L${mid} ${top - b.ph - 4} Z" fill="${C.rose}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
       const nm = esc(b.name.slice(0, Math.floor((b.w - 10) / 2.5))), tw = nm.length * 2.6 + 8;
@@ -392,8 +390,9 @@
       for (let i = 0; i < W; i += 23) sky += dot(i + (i * 7) % 11, 4 + (i * 13) % (SKY - 8), 0.6, C.cream);
       sky += dot(W - 26, 12, 5, C.cream) + dot(W - 23.5, 10.5, 4.2, skyC);
     } else {
+      // Gökkuşağı bütün gökyüzünü kaplar: kasabanın iki ucundan yükselir, tepesi göğün üstüne yakın
       if (ctx.streak >= 7) [C.rose, C.butterD, C.mintD, C.skyD].forEach((c, i) =>
-        { sky += `<path d="M${W * 0.3} ${SKY + 6} A${60 - i * 3} 46 0 0 1 ${W * 0.3 + 120 - i * 6} ${SKY + 6}" stroke="${c}" stroke-width="3" fill="none"/>`; });
+        { sky += `<path d="M${W * 0.02 + i * 4} ${GY} A${W * 0.48 - i * 4} ${GY - 8 - i * 4} 0 0 1 ${W * 0.98 - i * 4} ${GY}" stroke="${c}" stroke-width="4" fill="none" opacity=".8"/>`; });
       if (ctx.streak >= 3) sky += `<path d="M${W - 26} 2 V6 M${W - 26} 19 V23 M${W - 36.5} 12.5 H${W - 32.5} M${W - 19.5} 12.5 H${W - 15.5}" stroke="${C.butterD}" stroke-width="1.2" stroke-linecap="round"/>`;
       sky += `<circle cx="${W - 26}" cy="12.5" r="5.5" fill="${C.butter}" stroke="${C.butterD}" stroke-width="0.8"/>`;
       const clouds = ctx.streak ? 2 : 4; // seri yoksa daha bulutlu
