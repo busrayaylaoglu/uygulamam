@@ -9,7 +9,9 @@ assert.equal(OY.stageOf(14), 2);
 assert.equal(OY.stageOf(15), 3);
 assert.equal(OY.stageOf(99), 5);
 assert.equal(OY.nextNeed(3), 2);
-assert.equal(OY.nextNeed(60), 0);
+assert.equal(OY.nextNeed(60), 40);
+assert.equal(OY.stageOf(200), 8);
+assert.equal(OY.nextNeed(250), 0);
 
 // En uzun seri: geçmişteki seri de sayılır
 assert.equal(OY.bestStreak(['2026-11-02', '2026-11-03', '2026-11-04', '2026-12-01']), 3);

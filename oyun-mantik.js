@@ -4,8 +4,8 @@
 (function (g) {
   const HM = g.HM || require('./hedef-mantik.js');
 
-  const STAGES = [1, 5, 15, 30, 60]; // oda aşaması için gereken iş sayıları
-  const stageOf = n => STAGES.filter(s => n >= s).length; // 0..5
+  const STAGES = [1, 5, 15, 30, 60, 100, 150, 200]; // oda aşaması için gereken iş sayıları; her aşama bir eşya
+  const stageOf = n => STAGES.filter(s => n >= s).length; // 0..8
   const nextNeed = n => { const s = STAGES.find(x => x > n); return s ? s - n : 0; };
   const DIM_DAYS = 7; // bu kadar gün iş bitmeyen oda solar
 

@@ -11,7 +11,11 @@ assert.equal(KS.roomKind('Amigurumi'), 'orgu');
 assert.equal(KS.roomKind('Oyun tasarımı'), 'oyun');
 assert.equal(KS.roomKind('Bahçe'), 'genel');
 assert.equal(KS.KINDS.hobi[0], 'doll', 'hobi odasının ilk eşyası bebek');
-for (const k in KS.KINDS) for (const it of KS.KINDS[k]) assert.ok(KS.items[it], `${k}: ${it} çizimi yok`);
+const OY = require('./oyun-mantik.js');
+for (const k in KS.KINDS) {
+  assert.ok(KS.KINDS[k].length >= OY.STAGES.length, `${k}: her aşamaya bir eşya`);
+  for (const it of KS.KINDS[k]) assert.ok(KS.items[it], `${k}: ${it} çizimi yok`);
+}
 for (const s of KS.SHOP) if (s.place === 'ground') assert.ok(KS.deco[s.id], `${s.id} çizimi yok`);
 
 // Satın alma
@@ -73,8 +77,8 @@ for (const [n, t] of [[12, 'altın'], [8, 'gümüş']]) {
   const b = {}; for (let m = 1; m <= n; m++) for (const d of ['08', '15']) { const mo = HM.weekOf(`2023-${String(m).padStart(2, '0')}-${d}`); for (let i = 0; i < 3; i++) b[HM.shiftDay(mo, i)] = 1; }
   assert.equal(KS.periodRewards(b, '2026-12-04').plaques[0].tier, t, t);
 }
-const full = KS.roomSvg(Object.assign({}, mi, { rew: Object.assign(rw, { monthFlowers: 5, plaques: [1, 2, 3, 4].map(i => ({ y: '202' + i, n: 12, tier: 'altın' })) }) }));
-assert.ok(!full.includes('NaN') && !full.includes('undefined') && full.includes('2024') && !full.includes('>2021<'), 'son 3 plaket rafta');
+const full = KS.roomSvg(Object.assign({}, mi, { rew: Object.assign(rw, { monthFlowers: 5, plaques: [1, 2, 3, 4, 5, 6, 7].map(i => ({ y: '202' + i, n: 12, tier: 'altın' })) }) }));
+assert.ok(!full.includes('NaN') && !full.includes('undefined') && full.includes('>2022<') && !full.includes('>2021<'), 'son 6 plaket rafta');
 const big = KS.roomSvg(mi);
 assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
 

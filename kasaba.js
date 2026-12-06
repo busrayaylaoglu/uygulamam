@@ -63,18 +63,18 @@
 
   // Oda türü: adına göre beş aşamanın eşyaları
   const KINDS = {
-    mutfak: ['table', 'stove', 'jars', 'plant', 'lamp'],
-    banyo: ['tub', 'mirror', 'towel', 'plant', 'rug'],
-    yatak: ['bed', 'lamp', 'picture', 'plant', 'rug'],
-    salon: ['sofa', 'books', 'lamp', 'plant', 'picture'],
-    is: ['desk', 'chair', 'books', 'plant', 'board'],
-    orgu: ['armchair', 'yarn', 'doll', 'fabric', 'plant'],
-    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'plant'],
-    oyun: ['cards', 'die', 'board', 'meeples', 'books'],
-    hobi: ['doll', 'yarn', 'sewing', 'cards', 'fabric'],
-    odak: ['cushion', 'candle', 'plant', 'bowl', 'lamp'],
-    kutup: ['books', 'armchair', 'lamp', 'books', 'plant'],
-    genel: ['table', 'chair', 'jars', 'plant', 'lamp']
+    mutfak: ['table', 'stove', 'jars', 'plant', 'lamp', 'chair', 'bowl', 'rug'],
+    banyo: ['tub', 'mirror', 'towel', 'plant', 'rug', 'candle', 'picture', 'lamp'],
+    yatak: ['bed', 'lamp', 'picture', 'plant', 'rug', 'armchair', 'books', 'candle'],
+    salon: ['sofa', 'books', 'lamp', 'plant', 'picture', 'rug', 'armchair', 'table'],
+    is: ['desk', 'chair', 'books', 'plant', 'board', 'lamp', 'picture', 'rug'],
+    orgu: ['armchair', 'yarn', 'doll', 'fabric', 'plant', 'lamp', 'books', 'rug'],
+    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'plant', 'chair', 'lamp', 'rug'],
+    oyun: ['cards', 'die', 'board', 'meeples', 'books', 'chair', 'lamp', 'plant'],
+    hobi: ['doll', 'yarn', 'sewing', 'cards', 'fabric', 'plant', 'lamp', 'rug'],
+    odak: ['cushion', 'candle', 'plant', 'bowl', 'lamp', 'rug', 'books', 'picture'],
+    kutup: ['books', 'armchair', 'lamp', 'plant', 'picture', 'rug', 'candle', 'cushion'],
+    genel: ['table', 'chair', 'jars', 'plant', 'lamp', 'rug', 'picture', 'books']
   };
   // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır.
   const KIND_RX = [['mutfak', /mutfak/], ['banyo', /banyo|tuvalet/], ['yatak', /yatak|uyku/], ['salon', /salon|oturma/],
@@ -127,11 +127,11 @@
   const BULBS = [C.rose, C.butterD, C.mintD, C.skyD, C.lavD];
 
   // Oda çizimi. st: { n, stage, dim } (yoksa boş oda). h: oda yüksekliği, extra: duvara eklenecek çizim (büyük oda için).
-  const RW = 64, RH = 34;
+  const RW = 8 + OY.STAGES.length * 12, RH = 34; // her aşamanın eşyasına 12 birimlik yer
   function room(x, y, name, kind, st, id, sel, h = RH, extra = '') {
     const stage = st ? st.stage : 0, fy = y + h - 3;
     let s = box(x, y, RW, h, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor) + extra;
-    if (!stage) s += box(x + 26, fy - 21, 12, 10, C.sky, 2, 0.6) + r(x + 31.6, fy - 21, 0.8, 10, C.cream) + r(x + 26, fy - 16.4, 12, 0.8, C.cream); // boş odada sadece pencere
+    if (!stage) s += box(x + RW / 2 - 6, fy - 21, 12, 10, C.sky, 2, 0.6) + r(x + RW / 2 - 0.4, fy - 21, 0.8, 10, C.cream) + r(x + RW / 2 - 6, fy - 16.4, 12, 0.8, C.cream); // boş odada sadece pencere
     KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
     if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
@@ -305,17 +305,17 @@
   function roomSvg(info) {
     const w = info.rew, BH = RH + 14;
     let ex = w.paintings.map((on, i) => {
-      const x = 2.5 + i * 5;
+      const x = (RW - 60) / 2 + i * 5;
       return on ? r(x, 3, 4, 5, C.woodD) + r(x + 0.7, 3.7, 2.6, 3.6, PAINT_C[i % PAINT_C.length]) + r(x + 0.7, 6, 2.6, 1.3, C.leafD)
         : `<rect x="${x + 0.2}" y="3.2" width="3.6" height="4.6" rx="0.4" fill="none" stroke="${C.gray}" stroke-width="0.3" stroke-dasharray="0.6 0.5"/>`;
-    }).join('') + r(3, 16, 58, 1, C.woodD);
-    // shortcut: rafta son 3 plaket görünür (çiçeklere yer kalsın); 4. yıldan sonra eskileri raftan iner.
-    w.plaques.slice(-3).forEach((p, i) => {
+    }).join('') + r(3, 16, RW - 6, 1, C.woodD);
+    // shortcut: rafta son 6 plaket görünür (çiçeklere yer kalsın); 7. yıldan sonra eskileri raftan iner.
+    w.plaques.slice(-6).forEach((p, i) => {
       const x = 4 + i * 9;
       ex += r(x, 10, 8, 6, C.woodD) + r(x + 0.8, 10.8, 6.4, 4.4, TIER_C[p.tier]) + `<text x="${x + 4}" y="14.2" font-size="2.2" font-weight="700" text-anchor="middle" fill="${C.ink}">${p.y}</text>`;
     });
     for (let i = 0; i < w.monthFlowers; i++) {
-      const x = 57 - i * 5;
+      const x = RW - 7 - i * 5;
       ex += r(x, 14, 3, 2, C.peachD) + r(x + 0.3, 12.8, 2.4, 1.2, C.leaf) + dot(x + 1.5, 12, 1, PAINT_C[(i + 1) % PAINT_C.length]);
     }
     return `<svg viewBox="0 0 ${RW} ${BH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false, BH, ex)}</svg>`;
