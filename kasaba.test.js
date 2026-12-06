@@ -21,7 +21,10 @@ for (const k in KS.KINDS) {
   assert.ok(KS.KINDS[k].length >= OY.STAGES.length, `${k}: her aşamaya bir eşya`);
   for (const it of KS.KINDS[k]) assert.ok(KS.items[it], `${k}: ${it} çizimi yok`);
   KS.KINDS[k].forEach((it, i) => { if (KS.ON[it]) assert.ok(KS.KINDS[k].slice(0, i).includes(KS.ON[it]), `${k}: ${it}, ${KS.ON[it]} eşyasından sonra gelmeli`); });
-  assert.ok(KS.KINDS[k].filter(it => !KS.ON[it]).reduce((w, it) => w + (KS.WIDE[it] || 12), 0) <= OY.STAGES.length * 12, `${k}: odaya sığar`);
+  for (const it of KS.KINDS[k]) {
+    const x = KS.POS[k][KS.ON[it] || it];
+    assert.ok(x >= 4 && x <= KS.RW - 12, `${k}: ${it} odanın içinde bir yerde`);
+  }
 }
 for (const s of KS.SHOP) if (s.place === 'ground') assert.ok(KS.deco[s.id], `${s.id} çizimi yok`);
 

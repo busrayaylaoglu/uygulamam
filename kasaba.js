@@ -141,8 +141,6 @@
     stars: (x, fy) => dot(x + 3, fy - 20, 2.2, C.butter) + dot(x + 3.9, fy - 20.6, 1.9, C.wall) + r(x + 7, fy - 22, 1, 1, C.butterD) + r(x + 6, fy - 17, 0.8, 0.8, C.butterD) + r(x + 9, fy - 19, 0.8, 0.8, C.butterD)
   };
   // Başka bir eşyanın üstünde duran eşyalar: kendi yeri yok, üstünde durduğu eşyanın yerine çizilir.
-  // Geniş eşyalar: kendinden sonraki eşyaya 12'den fazla yer bırakır.
-  const WIDE = { sofa: 15, tvunit: 17 };
   const ON = { kettle: 'stove', tv: 'tvunit', console: 'tvunit', pc: 'officedesk', laptop: 'officedesk', officechair: 'officedesk', desklamp: 'officedesk', tea: 'bistro', mobile: 'crib' };
 
   // Oda türü: adına göre sekiz aşamanın eşyaları (geliş sırasıyla). ON'daki eşya, üstünde durduğu eşyadan sonra gelmeli.
@@ -162,6 +160,25 @@
     odak: ['cushion', 'candle', 'plant', 'bowl', 'lamp', 'rug', 'books', 'picture'],
     kutup: ['books', 'armchair', 'lamp', 'plant', 'picture', 'rug', 'candle', 'cushion'],
     genel: ['table', 'chair', 'jars', 'plant', 'lamp', 'rug', 'picture', 'books']
+  };
+  // Her eşyanın odadaki yeri (soldan, oda genişliği RW). Duvar eşyaları altındaki eşyanın üstüne asılır;
+  // ON'daki eşyalar üstünde durduğu eşyanın yerini alır. Yeni eşya gelince eskilerin yeri değişmez.
+  const POS = {
+    mutfak: { counter: 20, stove: 33, sink: 46, cupboard: 20, jars: 33, utensils: 46, plant: 80 },
+    banyo: { tub: 6, towel: 21, rug: 20, bsink: 34, mirror: 34, toilet: 52, washer: 70, plant: 88 },
+    yatak: { bed: 8, curtain: 9, nightstand: 24, lamp: 37, rug: 32, tallmirror: 50, vanity: 66, wardrobe: 86 },
+    salon: { sofa: 8, decor: 10, salontable: 30, rug: 31, tvunit: 52, lamp: 84 },
+    is: { officedesk: 14, rug: 14, books: 46, board: 74, plant: 76 },
+    calisma: { officedesk: 14, clock: 30, books: 46, board: 66, plant: 86 },
+    orgu: { armchair: 8, yarn: 22, scarf: 24, doll: 36, sweater: 52, needles: 52, yarnshelf: 68, ladder: 86 },
+    dikis: { sewing: 10, fabric: 10, chair: 22, mannequin: 38, plush: 52, cuttable: 66, threads: 66, ironing: 84 },
+    oyun: { cards: 8, board: 8, die: 22, meeples: 36, books: 50, gameboxes: 64, beanbag: 78, dicetower: 90 },
+    hobi: { doll: 8, yarn: 22, sewing: 38, fabric: 38, cards: 56, puzzle: 56, easel: 74, plant: 88 },
+    balkon: { bistro: 8, flowerbox: 26, hangingplant: 40, drying: 50, lantern: 66, birdfeeder: 64, herbs: 82 },
+    bebek: { crib: 8, changer: 26, stars: 28, rocker: 42, plush: 58, toybox: 70, playmat: 86 },
+    odak: { cushion: 10, candle: 26, plant: 40, bowl: 54, picture: 54, rug: 53, lamp: 70, books: 86 },
+    kutup: { books: 8, armchair: 24, picture: 26, rug: 24, lamp: 38, plant: 52, candle: 66, cushion: 80 },
+    genel: { table: 10, jars: 10, rug: 12, chair: 22, plant: 40, picture: 40, lamp: 54, books: 70 }
   };
   // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır; "amigurumi bebek" örgüdür, bebek odası değil.
   const KIND_RX = [['mutfak', /mutfak/], ['banyo', /banyo|tuvalet/], ['yatak', /yatak|uyku/], ['salon', /salon|oturma/],
@@ -219,11 +236,7 @@
     const stage = st ? st.stage : 0, fy = y + h - 3;
     let s = box(x, y, RW, h, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor) + extra;
     if (!stage) s += box(x + RW / 2 - 6, fy - 21, 12, 10, C.sky, 2, 0.6) + r(x + RW / 2 - 0.4, fy - 21, 0.8, 10, C.cream) + r(x + RW / 2 - 6, fy - 16.4, 12, 0.8, C.cream); // boş odada sadece pencere
-    const at = {}; let cx = x + 4;
-    KINDS[kind].slice(0, stage).forEach(it => {
-      if (ON[it] && at[ON[it]] !== undefined) { s += I[it](at[ON[it]], fy); return; }
-      at[it] = cx; s += I[it](cx, fy); cx += WIDE[it] || 12;
-    });
+    KINDS[kind].slice(0, stage).forEach(it => { s += I[it](x + POS[kind][ON[it] || it], fy); });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
     if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
     return `<g${id ? ` data-room="${esc(id)}" style="cursor:pointer"` : ''}${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
@@ -412,7 +425,7 @@
     return `<svg viewBox="0 0 ${RW} ${BH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false, BH, ex)}</svg>`;
   }
 
-  const KS = { ON, WIDE, ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  const KS = { ON, POS, RW, ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);
