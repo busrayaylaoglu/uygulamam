@@ -60,6 +60,7 @@ assert.equal(KS.roomInfo(ctx2, [], 'b').n, 0, 'boş oda');
 assert.equal(KS.roomInfo(ctx2, [], 'ev').name, 'Ev (genel)');
 assert.equal(KS.roomInfo(ctx2, [], 'odak').unit, 'oturum');
 assert.equal(KS.roomInfo(ctx2, [], 'yok'), null);
+assert.deepEqual(mi.pal, OY.areaColor(ctx2.areas, 'm'), 'oda evin rengini alır'); assert.ok(KS.roomSvg(mi).includes(mi.pal[1]), 'alt duvar şeridi alan renginde');
 assert.equal(mi.kind, 'mutfak'); assert.equal(KS.roomInfo(ctx2, [], 'ev').kind, 'genel');
 assert.deepEqual(KS.roomInfo(ctx2, [], 'odak').per.months, Array(12).fill(0), 'günlük kaydı olmayan kule boş');
 
