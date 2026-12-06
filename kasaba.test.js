@@ -10,11 +10,18 @@ assert.equal(KS.roomKind('İş'), 'is');
 assert.equal(KS.roomKind('Amigurumi'), 'orgu');
 assert.equal(KS.roomKind('Oyun tasarımı'), 'oyun');
 assert.equal(KS.roomKind('Bahçe'), 'genel');
+assert.equal(KS.roomKind('Çalışma odası'), 'calisma');
+assert.equal(KS.roomKind('Ofis odası'), 'is');
+assert.equal(KS.roomKind('Balkon'), 'balkon');
+assert.equal(KS.roomKind('Bebek odası'), 'bebek');
+assert.equal(KS.roomKind('Amigurumi bebek'), 'orgu');
 assert.equal(KS.KINDS.hobi[0], 'doll', 'hobi odasının ilk eşyası bebek');
 const OY = require('./oyun-mantik.js');
 for (const k in KS.KINDS) {
   assert.ok(KS.KINDS[k].length >= OY.STAGES.length, `${k}: her aşamaya bir eşya`);
   for (const it of KS.KINDS[k]) assert.ok(KS.items[it], `${k}: ${it} çizimi yok`);
+  KS.KINDS[k].forEach((it, i) => { if (KS.ON[it]) assert.ok(KS.KINDS[k].slice(0, i).includes(KS.ON[it]), `${k}: ${it}, ${KS.ON[it]} eşyasından sonra gelmeli`); });
+  assert.ok(KS.KINDS[k].filter(it => !KS.ON[it]).reduce((w, it) => w + (KS.WIDE[it] || 12), 0) <= OY.STAGES.length * 12, `${k}: odaya sığar`);
 }
 for (const s of KS.SHOP) if (s.place === 'ground') assert.ok(KS.deco[s.id], `${s.id} çizimi yok`);
 
@@ -79,6 +86,11 @@ for (const [n, t] of [[12, 'altın'], [8, 'gümüş']]) {
 }
 const full = KS.roomSvg(Object.assign({}, mi, { rew: Object.assign(rw, { monthFlowers: 5, plaques: [1, 2, 3, 4, 5, 6, 7].map(i => ({ y: '202' + i, n: 12, tier: 'altın' })) }) }));
 assert.ok(!full.includes('NaN') && !full.includes('undefined') && full.includes('>2022<') && !full.includes('>2021<'), 'son 6 plaket rafta');
+const emptyRew = { paintings: Array(12).fill(false), plaques: [], monthFlowers: 0 };
+for (const k in KS.KINDS) {
+  const sv = KS.roomSvg({ name: k, kind: k, n: 300, stage: OY.STAGES.length, rew: emptyRew });
+  assert.ok(!sv.includes('NaN') && !sv.includes('undefined'), `${k}: tam dolu oda çizilir`);
+}
 const big = KS.roomSvg(mi);
 assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
 

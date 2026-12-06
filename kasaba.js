@@ -39,7 +39,6 @@
     picture: (x, fy) => r(x + 1, fy - 23, 8, 6, C.woodD) + r(x + 2, fy - 22, 6, 4, C.mint) + r(x + 6, fy - 22, 1, 1, C.butterD) + r(x + 2, fy - 19, 6, 1, C.leafD),
     sofa: (x, fy) => r(x - 2, fy - 9, 14, 3, C.skyD) + r(x - 2, fy - 6, 14, 4, C.sky) + r(x - 3, fy - 7, 1, 5, C.skyD) + r(x + 12, fy - 7, 1, 5, C.skyD) + r(x - 1, fy - 2, 1, 2, C.woodD) + r(x + 10, fy - 2, 1, 2, C.woodD),
     books: (x, fy) => r(x, fy - 14, 10, 14, C.wood) + r(x + 1, fy - 13, 2, 4, C.rose) + r(x + 3, fy - 13, 2, 4, C.sky) + r(x + 5, fy - 12, 2, 3, C.butter) + r(x + 7, fy - 13, 2, 4, C.lav) + r(x + 1, fy - 7, 3, 5, C.mint) + r(x + 5, fy - 7, 4, 5, C.peach),
-    desk: (x, fy) => table(x, fy) + r(x + 2, fy - 11, 6, 5, C.grayD) + r(x + 3, fy - 10, 4, 3, C.sky),
     board: (x, fy) => r(x, fy - 23, 10, 8, C.woodD) + r(x + 1, fy - 22, 2, 3, C.cream) + r(x + 4, fy - 21, 2, 3, C.butter) + r(x + 7, fy - 22, 2, 3, C.sky) + r(x + 2, fy - 18, 5, 2, C.rose),
     yarn: (x, fy) => r(x + 1, fy - 4, 8, 4, C.woodD) + r(x + 2, fy - 6, 3, 2, C.rose) + r(x + 5, fy - 6, 3, 2, C.lav) + r(x + 7, fy - 9, 1, 4, C.grayD),
     // Amigurumi bebek
@@ -58,28 +57,116 @@
     cushion: (x, fy) => r(x, fy - 2, 10, 2, C.lav) + r(x + 1, fy - 3, 8, 1, C.lavD),
     candle: (x, fy) => r(x + 4, fy - 5, 2, 5, C.cream) + r(x + 4, fy - 7, 2, 2, C.butterD) + r(x + 3, fy - 1, 4, 1, C.grayD),
     bowl: (x, fy) => r(x + 2, fy - 3, 6, 3, C.butterD) + r(x + 1, fy - 4, 8, 1, C.butterD) + r(x + 3, fy - 3, 4, 1, C.butter),
-    armchair: (x, fy) => r(x, fy - 10, 10, 4, C.peachD) + r(x, fy - 6, 10, 4, C.peach) + r(x - 1, fy - 7, 1, 5, C.peachD) + r(x + 10, fy - 7, 1, 5, C.peachD) + r(x + 1, fy - 2, 1, 2, C.woodD) + r(x + 8, fy - 2, 1, 2, C.woodD)
+    armchair: (x, fy) => r(x, fy - 10, 10, 4, C.peachD) + r(x, fy - 6, 10, 4, C.peach) + r(x - 1, fy - 7, 1, 5, C.peachD) + r(x + 10, fy - 7, 1, 5, C.peachD) + r(x + 1, fy - 2, 1, 2, C.woodD) + r(x + 8, fy - 2, 1, 2, C.woodD),
+    // Mutfak
+    counter: (x, fy) => r(x - 1, fy - 8, 12, 8, C.mint) + r(x - 1.5, fy - 9, 13, 1.2, C.woodD) + r(x + 4.8, fy - 7, 0.4, 6, C.mintD) + r(x + 3.4, fy - 5, 0.8, 1.6, C.grayD) + r(x + 5.8, fy - 5, 0.8, 1.6, C.grayD) + r(x + 6, fy - 10, 4, 1, C.wood),
+    cupboard: (x, fy) => r(x, fy - 23, 10, 7, C.mint) + r(x + 4.8, fy - 22.5, 0.4, 6, C.mintD) + r(x + 3.6, fy - 19, 0.7, 0.7, C.grayD) + r(x + 5.7, fy - 19, 0.7, 0.7, C.grayD) + r(x - 0.5, fy - 23.6, 11, 0.8, C.mintD),
+    utensils: (x, fy) => r(x + 1, fy - 21, 8, 0.6, C.grayD) + r(x + 2, fy - 20.4, 0.6, 4, C.wood) + dot(x + 2.3, fy - 16, 1, C.wood) + r(x + 5, fy - 20.4, 0.6, 4.5, C.grayD) + dot(x + 5.3, fy - 15.5, 1.2, C.grayD) +
+      r(x + 7.6, fy - 20.4, 0.6, 3.5, C.woodD) + r(x + 7, fy - 17.2, 1.8, 2, C.woodD),
+    sink: (x, fy) => r(x - 1, fy - 8, 12, 8, C.mint) + r(x - 1.5, fy - 9, 13, 1.2, C.woodD) + r(x + 4.8, fy - 7, 0.4, 6, C.mintD) + r(x + 1.5, fy - 9, 6, 0.6, C.skyD) +
+      r(x + 4, fy - 12, 0.8, 3, C.grayD) + r(x + 4, fy - 12, 2.6, 0.8, C.grayD),
+    kettle: (x, fy) => r(x + 1, fy - 13.5, 4, 3.5, C.rose) + r(x + 1.8, fy - 14.3, 2.4, 0.8, C.roseD) + r(x + 4.8, fy - 13, 1.4, 0.8, C.roseD) + r(x + 1.6, fy - 15, 2.8, 0.6, C.grayD),
+    // Banyo
+    bsink: (x, fy) => r(x + 4, fy - 6.5, 2, 6.5, C.cream) + box(x + 1.5, fy - 9, 7, 3, '#fbf8f2', 1.2, 0.3) + r(x + 4.6, fy - 11.5, 0.8, 2.5, C.grayD) + r(x + 4.6, fy - 11.5, 2, 0.7, C.grayD),
+    toilet: (x, fy) => box(x + 5, fy - 12, 4.5, 5, '#fbf8f2', 0.6, 0.3) + r(x + 6.8, fy - 12.8, 1, 0.8, C.grayD) + box(x + 3, fy - 4.8, 4, 4.8, '#fbf8f2', 0.6, 0.3) + box(x + 1, fy - 7, 8.5, 2.5, '#fbf8f2', 1, 0.3),
+    washer: (x, fy) => box(x, fy - 11, 10, 11, '#fbf8f2', 1, 0.3) + r(x + 1, fy - 10, 3, 1, C.grayD) + dot(x + 8, fy - 9.5, 0.7, C.grayD) +
+      `<circle cx="${x + 5}" cy="${fy - 4.8}" r="3" fill="${C.sky}" stroke="${C.grayD}" stroke-width="0.6"/>`,
+    // Yatak odası
+    tallmirror: (x, fy) => r(x + 2, fy - 19, 6, 18, C.woodD) + r(x + 3, fy - 18, 4, 16, C.sky) + r(x + 3.8, fy - 17, 0.8, 5, C.cream) + r(x + 1.5, fy - 1, 2, 1, C.woodD) + r(x + 6.5, fy - 1, 2, 1, C.woodD),
+    nightstand: (x, fy) => r(x + 1, fy - 7, 8, 6, C.wood) + r(x + 1.5, fy - 4.3, 7, 0.5, C.woodD) + dot(x + 5, fy - 5.6, 0.5, C.woodD) + dot(x + 5, fy - 2.6, 0.5, C.woodD) +
+      r(x + 1.5, fy - 1, 1, 1, C.woodD) + r(x + 7.5, fy - 1, 1, 1, C.woodD) + r(x + 2, fy - 8.5, 3, 1.5, C.rose) + r(x + 6, fy - 9, 2, 2, C.butter),
+    vanity: (x, fy) => r(x - 1, fy - 8, 12, 1.5, C.peach) + r(x, fy - 6.5, 1, 6.5, C.peachD) + r(x + 9, fy - 6.5, 1, 6.5, C.peachD) + r(x + 2, fy - 6.5, 6, 2, C.peach) +
+      `<ellipse cx="${x + 5}" cy="${fy - 14}" rx="3.5" ry="4.5" fill="${C.sky}" stroke="${C.peachD}" stroke-width="0.8"/>` + r(x + 0.5, fy - 10, 1, 2, C.roseD) + r(x + 8, fy - 9.5, 1.2, 1.5, C.lavD),
+    wardrobe: (x, fy) => r(x - 0.5, fy - 22.8, 11, 1, C.woodD) + r(x, fy - 22, 10, 21, C.wood) + r(x + 4.8, fy - 21, 0.4, 19, C.woodD) + r(x + 3.6, fy - 12, 0.7, 2, C.woodD) + r(x + 5.7, fy - 12, 0.7, 2, C.woodD) +
+      r(x + 0.5, fy - 1, 1.5, 1, C.woodD) + r(x + 8, fy - 1, 1.5, 1, C.woodD),
+    curtain: (x, fy) => box(x + 1, fy - 22, 8, 9, C.sky, 1, 0.5) + r(x + 4.6, fy - 22, 0.8, 9, C.cream) + r(x - 0.5, fy - 23, 3, 12, C.rose) + r(x + 7.5, fy - 23, 3, 12, C.rose) + r(x - 1.5, fy - 23.6, 13, 0.6, C.woodD),
+    // Salon
+    tvunit: (x, fy) => r(x, fy - 6, 15, 5, C.wood) + r(x + 7.3, fy - 5.5, 0.4, 4, C.woodD) + r(x + 0.5, fy - 1, 1, 1, C.woodD) + r(x + 13.5, fy - 1, 1, 1, C.woodD),
+    tv: (x, fy) => r(x + 0.5, fy - 14, 9, 7, C.ink) + r(x + 1, fy - 13.5, 8, 5.8, C.skyD) + r(x + 1.6, fy - 12.8, 2, 0.6, C.sky) + r(x + 4, fy - 7, 2, 1, C.grayD),
+    console: (x, fy) => r(x + 11, fy - 8.5, 3, 2.5, C.grayD) + r(x + 10.6, fy - 10, 3.8, 2, C.ink) + r(x + 9.8, fy - 10, 0.9, 2, C.roseD) + r(x + 14.3, fy - 10, 0.9, 2, C.skyD),
+    salontable: (x, fy) => table(x, fy) + r(x + 4, fy - 9, 2, 3, C.lavD) + dot(x + 5, fy - 10, 1.3, C.rose),
+    decor: (x, fy) => r(x, fy - 17, 10, 0.8, C.woodD) + r(x + 1, fy - 20.5, 2, 3.5, C.lav) + r(x + 4, fy - 21, 3, 4, C.woodD) + r(x + 4.5, fy - 20.5, 2, 3, C.butter) + dot(x + 8.5, fy - 18.2, 1.1, C.rose),
+    // Ofis ve çalışma odası
+    officedesk: (x, fy) => r(x - 1, fy - 7, 12, 1.5, C.wood) + r(x, fy - 5.5, 1, 5.5, C.woodD) + r(x + 7, fy - 5.5, 3.5, 5.5, C.wood) + r(x + 7.3, fy - 3, 3, 0.4, C.woodD),
+    pc: (x, fy) => r(x + 0.5, fy - 14, 7, 5, C.ink) + r(x + 1, fy - 13.5, 6, 4, C.sky) + r(x + 3.5, fy - 9, 1, 1.5, C.grayD) + r(x + 1.5, fy - 7.8, 5, 0.8, C.grayD),
+    laptop: (x, fy) => r(x + 1.5, fy - 7.8, 6, 0.8, C.grayD) + r(x + 2.2, fy - 12, 4.6, 4.2, C.grayD) + r(x + 2.7, fy - 11.5, 3.6, 3.2, C.sky) + r(x + 8, fy - 8.5, 1.5, 1.5, C.rose),
+    officechair: (x, fy) => r(x + 2.2, fy - 10, 1.2, 5.5, C.skyD) + r(x + 2, fy - 5, 5.5, 1.2, C.skyD) + r(x + 4.3, fy - 3.8, 0.8, 2.5, C.grayD) + r(x + 2.5, fy - 1.3, 4.5, 0.8, C.grayD),
+    desklamp: (x, fy) => r(x + 9, fy - 8.2, 2, 0.7, C.grayD) + r(x + 9.6, fy - 12, 0.6, 4, C.grayD) + r(x + 8, fy - 13, 3, 1.4, C.butterD),
+    clock: (x, fy) => `<circle cx="${x + 5}" cy="${fy - 19}" r="3.2" fill="${C.cream}" stroke="${C.woodD}" stroke-width="0.8"/>` + r(x + 4.8, fy - 21, 0.5, 2.2, C.ink) + r(x + 4.8, fy - 19.2, 2, 0.5, C.ink),
+    // Örgü
+    scarf: (x, fy) => r(x + 4, fy - 22, 2, 0.8, C.woodD) + r(x + 3, fy - 21.2, 2, 9, C.rose) + r(x + 5, fy - 21.2, 2, 7, C.rose) + r(x + 3, fy - 18, 2, 1, C.cream) + r(x + 3, fy - 15, 2, 1, C.cream) +
+      r(x + 5, fy - 18, 2, 1, C.cream) + r(x + 3, fy - 12.2, 2, 0.8, C.roseD) + r(x + 5, fy - 14.2, 2, 0.8, C.roseD),
+    sweater: (x, fy) => r(x + 4.6, fy - 23, 0.8, 1, C.grayD) + r(x + 2, fy - 22, 6, 0.6, C.grayD) + r(x + 2.5, fy - 21.4, 5, 6.5, C.sky) + r(x + 0.8, fy - 21.4, 1.8, 5.5, C.sky) +
+      r(x + 7.4, fy - 21.4, 1.8, 5.5, C.sky) + r(x + 2.5, fy - 15.5, 5, 0.8, C.skyD) + r(x + 3, fy - 19, 4, 0.6, C.cream),
+    yarnshelf: (x, fy) => r(x, fy - 16, 10, 0.8, C.woodD) + r(x, fy - 21.5, 10, 0.8, C.woodD) +
+      [[2, C.rose], [5, C.butterD], [8, C.mintD]].map(([dx, c]) => dot(x + dx, fy - 17.3, 1.3, c)).join('') + [[2, C.lav], [5, C.peach], [8, C.sky]].map(([dx, c]) => dot(x + dx, fy - 22.8, 1.3, c)).join(''),
+    needles: (x, fy) => r(x + 1, fy - 5, 8, 1.2, C.wood) + r(x + 2, fy - 3.8, 1, 3.8, C.woodD) + r(x + 7, fy - 3.8, 1, 3.8, C.woodD) + r(x + 3.5, fy - 13, 0.5, 5, C.grayD) + r(x + 5, fy - 12, 0.5, 4, C.woodD) +
+      r(x + 6.2, fy - 12.5, 0.5, 4.5, C.grayD) + dot(x + 3.75, fy - 13, 0.6, C.roseD) + dot(x + 6.45, fy - 12.5, 0.6, C.skyD) + r(x + 3, fy - 8, 4, 3, C.peach),
+    ladder: (x, fy) => r(x + 1, fy - 20, 1, 20, C.wood) + r(x + 8, fy - 20, 1, 20, C.wood) + r(x + 1, fy - 16, 8, 0.8, C.woodD) + r(x + 1, fy - 10, 8, 0.8, C.woodD) + r(x + 1, fy - 4, 8, 0.8, C.woodD) +
+      r(x + 1.5, fy - 16.5, 7, 6, C.butter) + r(x + 1.5, fy - 14, 7, 0.8, C.peachD) + r(x + 1.5, fy - 12, 7, 0.8, C.peachD),
+    // Dikiş
+    cuttable: (x, fy) => table(x, fy) + r(x, fy - 7, 7, 1, C.mint) + r(x + 1, fy - 7.4, 4, 0.4, C.butterD) + dot(x + 8.5, fy - 7.3, 0.6, C.grayD) + dot(x + 9.8, fy - 7.3, 0.6, C.grayD) + r(x + 7.6, fy - 7.6, 2.5, 0.4, C.grayD),
+    threads: (x, fy) => r(x + 1, fy - 23, 8, 8, C.wood) + [C.rose, C.sky, C.mint, C.lav, C.butter, C.peach].map((c, i) => r(x + 2 + (i % 3) * 2.4, fy - 22 + Math.floor(i / 3) * 3.5, 1.6, 2.6, c)).join(''),
+    ironing: (x, fy) => `<path d="M${x + 2} ${fy} L${x + 8} ${fy - 6.5} M${x + 8} ${fy} L${x + 2} ${fy - 6.5}" stroke="${C.grayD}" stroke-width="0.6"/>` + r(x - 1, fy - 8, 12, 1.5, C.sky) +
+      r(x + 6, fy - 10, 4, 2, C.grayD) + r(x + 6.5, fy - 11, 3, 0.8, C.roseD),
+    // Oyun ve hobi
+    gameboxes: (x, fy) => r(x + 1, fy - 3, 8, 3, C.rose) + r(x + 1, fy - 3, 8, 0.6, C.roseD) + r(x + 2, fy - 6, 7, 3, C.sky) + r(x + 2, fy - 6, 7, 0.6, C.skyD) + r(x + 1.5, fy - 8.5, 6, 2.5, C.butter) + r(x + 1.5, fy - 8.5, 6, 0.6, C.butterD),
+    beanbag: (x, fy) => `<ellipse cx="${x + 5}" cy="${fy - 3}" rx="5.5" ry="3" fill="${C.lav}"/><ellipse cx="${x + 4}" cy="${fy - 6}" rx="3.5" ry="3.5" fill="${C.lav}"/>` + r(x + 3, fy - 3.5, 3, 0.5, C.lavD),
+    dicetower: (x, fy) => r(x + 3, fy - 14, 4.5, 12, C.woodD) + r(x + 2.5, fy - 14.5, 5.5, 1, C.wood) + r(x + 3.5, fy - 4.5, 3.5, 2, C.ink) + r(x + 1, fy - 2, 9, 2, C.wood) + r(x + 7.5, fy - 3.3, 1.3, 1.3, C.cream),
+    puzzle: (x, fy) => r(x, fy - 22, 10, 8, C.woodD) + [C.mint, C.sky, C.butter, C.rose, C.lav, C.cream].map((c, i) => r(x + 1 + (i % 3) * 2.7, fy - 21 + Math.floor(i / 3) * 3, 2.6, 2.9, c)).join(''),
+    easel: (x, fy) => `<path d="M${x + 3} ${fy} L${x + 5} ${fy - 18} L${x + 7} ${fy} M${x + 5} ${fy - 18} V${fy}" stroke="${C.woodD}" stroke-width="0.8" fill="none"/>` + r(x + 2, fy - 17, 6, 7, C.cream) +
+      r(x + 2.5, fy - 16.5, 5, 3, C.sky) + r(x + 2.5, fy - 13.5, 5, 3, C.leaf) + dot(x + 6, fy - 15.5, 0.8, C.butterD) + r(x + 1.5, fy - 9.8, 7, 0.8, C.woodD),
+    // Balkon
+    bistro: (x, fy) => r(x + 1.5, fy - 7, 7, 1, C.mintD) + r(x + 4.6, fy - 6, 0.8, 5.2, C.grayD) + r(x + 3, fy - 0.8, 4, 0.8, C.grayD) + r(x + 9.6, fy - 9, 0.8, 9, C.mintD) + r(x + 8, fy - 4, 2.4, 0.8, C.mintD) + r(x + 8, fy - 3.2, 0.6, 3.2, C.mintD),
+    tea: (x, fy) => r(x + 2, fy - 10, 3, 3, C.rose) + r(x + 5, fy - 9.5, 1, 0.7, C.roseD) + dot(x + 3.5, fy - 10.3, 0.6, C.roseD) + r(x + 6.2, fy - 9.8, 1.4, 2.6, C.peachD) + r(x + 5.8, fy - 7.4, 2.2, 0.4, C.cream),
+    flowerbox: (x, fy) => r(x - 1, fy - 4, 12, 4, C.woodD) + r(x, fy - 5.5, 11, 1.5, C.leaf) + [[1, 6, C.rose], [4, 7, C.butterD], [7, 6, C.lavD], [10, 7, C.rose]].map(([dx, dy, c]) => dot(x + dx, fy - dy, 1.2, c)).join(''),
+    drying: (x, fy) => `<path d="M${x} ${fy} L${x + 3} ${fy - 9} M${x + 10} ${fy} L${x + 7} ${fy - 9}" stroke="${C.grayD}" stroke-width="0.6"/>` + r(x + 1, fy - 9.5, 8, 0.6, C.grayD) +
+      r(x + 1.5, fy - 9, 2.5, 4, C.sky) + r(x + 4.5, fy - 9, 2, 3, C.rose) + r(x + 7, fy - 9, 2, 4.5, C.butter),
+    hangingplant: (x, fy) => `<path d="M${x + 3} ${fy - 27} L${x + 5} ${fy - 20} L${x + 7} ${fy - 27}" stroke="${C.woodD}" stroke-width="0.4" fill="none"/>` + r(x + 3, fy - 20, 4, 3, C.peachD) +
+      r(x + 2, fy - 17.5, 1, 4, C.leaf) + r(x + 7, fy - 17.5, 1, 5, C.leafD) + r(x + 4, fy - 22, 2, 2, C.leaf),
+    lantern: (x, fy) => r(x + 3.5, fy - 9, 4, 7, C.butter) + dot(x + 5.5, fy - 5.5, 1.3, C.butterD) + r(x + 3, fy - 9.5, 5, 1, C.grayD) + r(x + 3, fy - 2, 5, 1, C.grayD) + r(x + 5, fy - 11, 1, 1.5, C.grayD),
+    herbs: (x, fy) => r(x + 1, fy - 8, 2, 3, C.leaf) + r(x + 4, fy - 9, 2, 4, C.leafD) + r(x + 7, fy - 7.5, 2, 2.5, C.leaf) + dot(x + 5, fy - 9.3, 0.6, C.lav) + r(x, fy - 5, 10, 5, C.wood) + r(x, fy - 3, 10, 0.5, C.woodD),
+    birdfeeder: (x, fy) => r(x + 5, fy - 25, 0.4, 3, C.woodD) + `<path d="M${x + 2} ${fy - 21} L${x + 5.2} ${fy - 23} L${x + 8.4} ${fy - 21} Z" fill="${C.roseD}"/>` + r(x + 3, fy - 21, 4.5, 4, C.peach) +
+      r(x + 2, fy - 17, 6.5, 0.8, C.woodD) + dot(x + 8.8, fy - 18.5, 1.2, C.skyD) + r(x + 9.8, fy - 18.8, 0.7, 0.4, C.butterD),
+    // Bebek odası
+    crib: (x, fy) => r(x, fy - 4.2, 11, 1.2, C.cream) + r(x + 4, fy - 5, 6, 1, C.sky) + r(x - 1, fy - 10, 13, 1, C.wood) + r(x - 1, fy - 3, 13, 1, C.wood) + r(x - 1, fy - 10, 1, 10, C.wood) + r(x + 11, fy - 10, 1, 10, C.wood) +
+      [0, 1, 2, 3, 4].map(i => r(x + 1.3 + i * 2.2, fy - 9, 0.6, 6, C.wood)).join(''),
+    mobile: (x, fy) => r(x + 5, fy - 27, 0.4, 5, C.grayD) + r(x + 2, fy - 22, 7, 0.5, C.grayD) + [[2.2, 3, C.butterD], [5.3, 4, C.rose], [8.4, 3, C.sky]].map(([dx, l, c]) => r(x + dx, fy - 21.5, 0.3, l, C.grayD) + dot(x + dx + 0.15, fy - 21.5 + l, 0.9, c)).join(''),
+    changer: (x, fy) => box(x, fy - 8, 10, 7, '#fbf8f2', 0.8, 0.3) + r(x + 0.5, fy - 5.3, 9, 0.4, C.gray) + dot(x + 5, fy - 6.6, 0.5, C.grayD) + dot(x + 5, fy - 3.2, 0.5, C.grayD) + r(x + 0.5, fy - 9.3, 9, 1.3, C.mint) +
+      r(x + 0.5, fy - 1, 1.5, 1, C.grayD) + r(x + 8, fy - 1, 1.5, 1, C.grayD),
+    rocker: (x, fy) => `<path d="M${x} ${fy - 1.2} Q${x + 5} ${fy + 0.6} ${x + 10} ${fy - 1.2}" stroke="${C.woodD}" stroke-width="0.9" fill="none"/>` + r(x + 2, fy - 4, 0.8, 3, C.woodD) + r(x + 7.5, fy - 4, 0.8, 3, C.woodD) +
+      r(x + 1.5, fy - 5, 8, 1.2, C.wood) + r(x + 1.5, fy - 13, 1.2, 8.5, C.wood) + r(x + 2.7, fy - 12, 1.5, 6.5, C.rose) + r(x + 2.7, fy - 6, 6.5, 1, C.rose),
+    toybox: (x, fy) => dot(x + 3, fy - 7.6, 1.2, C.rose) + r(x + 6, fy - 9, 2, 2, C.sky) + r(x, fy - 6, 10, 6, C.butter) + r(x - 0.3, fy - 7, 10.6, 1.2, C.butterD) + r(x + 2, fy - 4, 6, 2, C.butterD),
+    playmat: (x, fy) => r(x - 2, fy - 1, 14, 1, C.mint) + r(x, fy - 1, 2, 1, C.butter) + r(x + 4, fy - 1, 2, 1, C.rose) + r(x + 8, fy - 1, 2, 1, C.sky) + r(x + 2, fy - 3, 2, 2, C.rose) + r(x + 2.2, fy - 5, 1.8, 2, C.sky) + dot(x + 8, fy - 2.2, 1.2, C.butterD),
+    stars: (x, fy) => dot(x + 3, fy - 20, 2.2, C.butter) + dot(x + 3.9, fy - 20.6, 1.9, C.wall) + r(x + 7, fy - 22, 1, 1, C.butterD) + r(x + 6, fy - 17, 0.8, 0.8, C.butterD) + r(x + 9, fy - 19, 0.8, 0.8, C.butterD)
   };
+  // Başka bir eşyanın üstünde duran eşyalar: kendi yeri yok, üstünde durduğu eşyanın yerine çizilir.
+  // Geniş eşyalar: kendinden sonraki eşyaya 12'den fazla yer bırakır.
+  const WIDE = { sofa: 15, tvunit: 17 };
+  const ON = { kettle: 'stove', tv: 'tvunit', console: 'tvunit', pc: 'officedesk', laptop: 'officedesk', officechair: 'officedesk', desklamp: 'officedesk', tea: 'bistro', mobile: 'crib' };
 
-  // Oda türü: adına göre beş aşamanın eşyaları
+  // Oda türü: adına göre sekiz aşamanın eşyaları (geliş sırasıyla). ON'daki eşya, üstünde durduğu eşyadan sonra gelmeli.
   const KINDS = {
-    mutfak: ['table', 'stove', 'jars', 'plant', 'lamp', 'chair', 'bowl', 'rug'],
-    banyo: ['tub', 'mirror', 'towel', 'plant', 'rug', 'candle', 'picture', 'lamp'],
-    yatak: ['bed', 'lamp', 'picture', 'plant', 'rug', 'armchair', 'books', 'candle'],
-    salon: ['sofa', 'books', 'lamp', 'plant', 'picture', 'rug', 'armchair', 'table'],
-    is: ['desk', 'chair', 'books', 'plant', 'board', 'lamp', 'picture', 'rug'],
-    orgu: ['armchair', 'yarn', 'doll', 'fabric', 'plant', 'lamp', 'books', 'rug'],
-    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'plant', 'chair', 'lamp', 'rug'],
-    oyun: ['cards', 'die', 'board', 'meeples', 'books', 'chair', 'lamp', 'plant'],
-    hobi: ['doll', 'yarn', 'sewing', 'cards', 'fabric', 'plant', 'lamp', 'rug'],
+    mutfak: ['counter', 'stove', 'cupboard', 'jars', 'plant', 'utensils', 'sink', 'kettle'],
+    banyo: ['tub', 'mirror', 'bsink', 'towel', 'rug', 'plant', 'toilet', 'washer'],
+    yatak: ['bed', 'lamp', 'nightstand', 'tallmirror', 'vanity', 'wardrobe', 'rug', 'curtain'],
+    salon: ['sofa', 'tvunit', 'tv', 'salontable', 'decor', 'console', 'rug', 'lamp'],
+    is: ['officedesk', 'pc', 'books', 'officechair', 'desklamp', 'board', 'plant', 'rug'],
+    calisma: ['officedesk', 'laptop', 'books', 'officechair', 'desklamp', 'board', 'clock', 'plant'],
+    orgu: ['armchair', 'yarn', 'doll', 'scarf', 'sweater', 'yarnshelf', 'needles', 'ladder'],
+    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'cuttable', 'chair', 'threads', 'ironing'],
+    oyun: ['cards', 'die', 'board', 'meeples', 'books', 'gameboxes', 'beanbag', 'dicetower'],
+    hobi: ['doll', 'yarn', 'sewing', 'cards', 'fabric', 'puzzle', 'easel', 'plant'],
+    balkon: ['bistro', 'flowerbox', 'hangingplant', 'drying', 'lantern', 'tea', 'herbs', 'birdfeeder'],
+    bebek: ['crib', 'mobile', 'changer', 'rocker', 'plush', 'toybox', 'playmat', 'stars'],
     odak: ['cushion', 'candle', 'plant', 'bowl', 'lamp', 'rug', 'books', 'picture'],
     kutup: ['books', 'armchair', 'lamp', 'plant', 'picture', 'rug', 'candle', 'cushion'],
     genel: ['table', 'chair', 'jars', 'plant', 'lamp', 'rug', 'picture', 'books']
   };
-  // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır.
+  // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır; "amigurumi bebek" örgüdür, bebek odası değil.
   const KIND_RX = [['mutfak', /mutfak/], ['banyo', /banyo|tuvalet/], ['yatak', /yatak|uyku/], ['salon', /salon|oturma/],
     ['orgu', /örgü|amigurumi|tığ|şiş|yün/], ['dikis', /dikiş|kumaş|peluş|terzi/], ['oyun', /oyun|kart|zar|tasarım/],
-    ['hobi', /hobi/], ['kutup', /kitap|okuma/], ['is', /(^|\s)iş|ofis|çalışma/]];
+    ['hobi', /hobi/], ['bebek', /bebek|çocuk/], ['kutup', /kitap|okuma/], ['balkon', /balkon|teras/], ['calisma', /çalışma/], ['is', /(^|\s)iş|ofis/]];
   function roomKind(name) {
     const n = String(name).toLocaleLowerCase('tr');
     const k = KIND_RX.find(([, rx]) => rx.test(n));
@@ -132,7 +219,11 @@
     const stage = st ? st.stage : 0, fy = y + h - 3;
     let s = box(x, y, RW, h, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor) + extra;
     if (!stage) s += box(x + RW / 2 - 6, fy - 21, 12, 10, C.sky, 2, 0.6) + r(x + RW / 2 - 0.4, fy - 21, 0.8, 10, C.cream) + r(x + RW / 2 - 6, fy - 16.4, 12, 0.8, C.cream); // boş odada sadece pencere
-    KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
+    const at = {}; let cx = x + 4;
+    KINDS[kind].slice(0, stage).forEach(it => {
+      if (ON[it] && at[ON[it]] !== undefined) { s += I[it](at[ON[it]], fy); return; }
+      at[it] = cx; s += I[it](cx, fy); cx += WIDE[it] || 12;
+    });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
     if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
     return `<g${id ? ` data-room="${esc(id)}" style="cursor:pointer"` : ''}${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
@@ -321,7 +412,7 @@
     return `<svg viewBox="0 0 ${RW} ${BH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false, BH, ex)}</svg>`;
   }
 
-  const KS = { ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  const KS = { ON, WIDE, ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);
