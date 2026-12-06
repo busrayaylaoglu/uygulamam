@@ -105,6 +105,11 @@ const big = KS.roomSvg(mi);
 assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
 
 const sc2 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [], sel: 'm' }, ctx2));
+// Dış cephe: tabela evin adını taşır, pencere aşamayla süslenir (8. aşamada tente ve fener zinciri)
+const full8 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [] }, ctx2, { hist: Array.from({ length: 200 }, () => ({ d: '2026-12-03', a: 'm' })) }));
+const one = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [] }, ctx2, { hist: [{ d: '2026-12-03', a: 'm' }] }));
+assert.ok(full8.svg.includes('>Ev<') && full8.svg.includes('q2 2.2 4 0') && !one.svg.includes('q2 2.2 4 0'), 'tente sadece son aşamalarda');
+assert.ok(!full8.svg.includes('NaN') && !KS.scene(Object.assign({ hour: 23, streak: 0, deco: ['isiklar'] }, ctx2)).svg.includes('undefined'), 'gece ve fener zinciriyle çizilir');
 assert.ok(sc2.svg.includes('data-room="m"') && sc2.svg.includes('data-room="odak"'));
 
 // Piksel ikonlar: 8x8 ve her harfin rengi tanımlı

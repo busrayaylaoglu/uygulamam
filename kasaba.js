@@ -260,6 +260,66 @@
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 
+  // Kasabadaki evlerin dış cephesi. Oda içi sadece oda kartındaki büyük çizimde (roomSvg) görünür.
+  // Duvar dokusu: tuğla ya da taş, binanın renginde
+  function facade(x, top, w, h, pal, mat) {
+    const lt = mix(pal[0], '#ffffff', 0.25), lt2 = mix(pal[0], '#ffffff', 0.1);
+    let s = box(x, top, w, h + 1, pal[0], 1.5, 0.8);
+    if (mat === 'tugla') for (let yy = top + 3, k = 0; yy < top + h - 1; yy += 3.4, k++) for (let xx = x + 1 + (k % 2) * 3.5; xx < x + w - 6; xx += 7) s += r(xx, yy, 6, 2.6, k % 3 ? lt : lt2);
+    else for (let yy = top + 2, k = 0; yy < top + h - 3; yy += 6, k++) for (let xx = x + 1 + (k % 2) * 4; xx < x + w - 7; xx += 8 + (k % 3)) s += r(xx, yy, 7 + (k % 2), 5, lt);
+    return s;
+  }
+  // Pullu kiremit çatı
+  function pulRoof(x, top, w, ph, c) {
+    const mid = x + w / 2, dk = mix(c, '#000000', 0.2);
+    let s = `<path d="${roundPath([[x - 6, top + 1], [mid, top - ph], [x + w + 6, top + 1]], [2.5, 5, 2.5])}" fill="${c}" stroke="${LINE}" stroke-width="0.8" stroke-linejoin="round"/>`;
+    for (let i = 1; i < 5; i++) {
+      const k = i / 5, yy = top + 1 - ph * k + 2.5, x1 = x - 6 + (mid - x + 6) * k + 2, x2 = x + w + 6 - (x + w + 6 - mid) * k - 2;
+      let d = `M${x1} ${yy}`; for (let xx = x1; xx < x2 - 3; xx += 4) d += ' q2 2.4 4 0';
+      s += `<path d="${d}" fill="none" stroke="${dk}" stroke-width="0.6"/>`;
+    }
+    return s;
+  }
+  // Sundurmalı kemerli kapı, basamak, fener, saksı
+  function door(mid, gy, c, night) {
+    return `<path d="M${mid - 6} ${gy} V${gy - 11} a6 6 0 0 1 12 0 V${gy} Z" fill="${mix(c, '#000000', 0.1)}" stroke="${LINE}" stroke-width="0.7"/>` + dot(mid + 3.5, gy - 7, 0.9, C.butter) +
+      `<path d="M${mid - 3} ${gy - 13} a3 3 0 0 1 6 0 Z" fill="${night ? '#ffe9a8' : '#fbf3dc'}" stroke="${LINE}" stroke-width="0.4"/>` +
+      `<path d="M${mid - 10} ${gy - 19} H${mid + 10} L${mid + 8} ${gy - 22.5} H${mid - 8} Z" fill="${c}" stroke="${LINE}" stroke-width="0.6" stroke-linejoin="round"/>` +
+      r(mid - 9, gy - 2, 18, 2, '#c9c3ba') + r(mid + 9, gy - 15, 1, 3, LINE) + box(mid + 8, gy - 12.5, 3, 4, night ? '#ffd86b' : '#fbf3dc', 0.8, 0.4) +
+      r(mid - 15, gy - 7, 3, 7, C.peachD) + dot(mid - 13.5, gy - 8.5, 2.6, C.leaf) + dot(mid - 12.5, gy - 10, 1.1, C.rose);
+  }
+  // Odanın penceresi: aşamayla süslenir (1 ışık, 2 perde, 3 saksı kutusu, 4 çiçek, 5 panjur, 6 tente, 7 sarmaşık, 8 fener zinciri).
+  // c: binanın rengi; solan odada pencere soluk. Hücre 44x42, dokununca oda kartı açılır.
+  const FLOWERS = [C.rose, C.butter, C.lav, C.sky, C.peach, C.mint];
+  function windowCell(cx, cy, rm, c, sel, label) {
+    const st = rm.st ? rm.st.stage : 0, wx = cx + 7, wy = cy, ww = 30, wh = 22, cd = mix(c, '#000000', 0.08);
+    let s = `<rect x="${cx}" y="${cy - 7}" width="${CW_}" height="${CH_}" fill="transparent"/>`;
+    if (st >= 5) for (const sx of [wx - 6, wx + ww + 1]) {
+      s += box(sx, wy, 5, wh, cd, 0.8, 0.5);
+      for (let yy = wy + 2; yy < wy + wh - 1; yy += 2.2) s += `<path d="M${sx + 0.8} ${yy} H${sx + 4.2}" stroke="${mix(c, '#000000', 0.3)}" stroke-width="0.4"/>`;
+    }
+    s += box(wx, wy, ww, wh, st ? '#fbeec4' : '#c5d3df', 1.5, 0.7) + r(wx + ww / 2 - 0.4, wy, 0.8, wh, LINE) + r(wx, wy + wh / 2 - 0.4, ww, 0.8, LINE);
+    if (st >= 2) s += `<path d="M${wx + 1} ${wy + 1} H${wx + 7} Q${wx + 3} ${wy + wh / 2} ${wx + 5} ${wy + wh - 1} H${wx + 1} Z" fill="${c}"/><path d="M${wx + ww - 1} ${wy + 1} H${wx + ww - 7} Q${wx + ww - 3} ${wy + wh / 2} ${wx + ww - 5} ${wy + wh - 1} H${wx + ww - 1} Z" fill="${c}"/>`;
+    if (st >= 3) s += r(wx - 2, wy + wh + 0.5, ww + 4, 4, C.woodD) + r(wx - 1, wy + wh - 0.8, ww + 2, 1.6, C.leafD);
+    if (st >= 4) for (let f = 0; f < 8; f++) s += dot(wx + 1.5 + f * 3.8, wy + wh - 0.6, 1.5, FLOWERS[f % 6]);
+    if (st >= 6) {
+      s += `<path d="M${wx - 3} ${wy - 1} H${wx + ww + 3} L${wx + ww + 1} ${wy - 6} H${wx - 1} Z" fill="${c}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
+      for (let k = 0; k < 6; k++) s += r(wx - 1.5 + k * 6, wy - 5.6, 3, 4.4, 'rgba(255,255,255,.55)');
+      let d = `M${wx - 3} ${wy - 1}`; for (let k = 0; k < 9; k++) d += ' q2 2.2 4 0';
+      s += `<path d="${d}" fill="${c}" stroke="${LINE}" stroke-width="0.4"/>`;
+    }
+    if (st >= 7) for (let k = 0; k < 7; k++) s += dot(wx - 1 + (k % 2) * 1.5, wy + 2 + k * 3.2, 1.4, k % 2 ? C.leaf : C.leafD) + dot(wx + ww + 0.5 - (k % 2) * 1.5, wy + 3 + k * 3, 1.3, k % 2 ? C.leafD : C.leaf);
+    if (st >= 8) {
+      s += `<path d="M${wx - 4} ${wy - 7} Q${wx + ww / 2} ${wy - 2} ${wx + ww + 4} ${wy - 7}" fill="none" stroke="${C.grayD}" stroke-width="0.4"/>`;
+      for (let k = 1; k < 7; k++) { const t = k / 7; s += dot(wx - 4 + (ww + 8) * t, wy - 6.2 + 10 * t * (1 - t), 0.9, BULBS[k % 4]); }
+    }
+    const nm = esc(String(rm.name).slice(0, 16)), tw = nm.length * 2.3 + 4;
+    if (label) s += r(wx + 15 - tw / 2, wy + 28, tw, 6.2, 'rgba(255,250,240,.85)') + `<text x="${wx + 15}" y="${wy + 32.6}" font-size="4.2" font-weight="700" text-anchor="middle" fill="${C.ink}">${nm}</text>`;
+    if (sel) s += `<rect x="${cx + 0.5}" y="${cy - 6.5}" width="${CW_ - 1}" height="${CH_ - 1}" rx="2.5" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`;
+    return `<g data-room="${esc(rm.id)}" style="cursor:pointer"${rm.st && rm.st.dim ? ' opacity=".5"' : ''}><title>${esc(rm.name)}</title>${s}</g>`;
+  }
+  const CW_ = 44, CH_ = 42;
+
   // Binaları ve süsleri dizer; tek SVG metni döner.
   // ctx: { areas, hist, today, hour, streak, deco, odak:{n,last}, hafiza:{n,last}, sel: seçili odanın id'si (isteğe bağlı) }
   function scene(ctx) {
@@ -271,50 +331,60 @@
       if (kids.length && stats[t.id]) rooms.push({ id: t.id, name: t.name + ' (genel)', kind: 'genel', st: stats[t.id] });
       return { name: t.name, rooms, pal: OY.areaColor(ctx.areas, t.id) };
     });
-    blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak), pal: ODAK_PAL }], pal: ODAK_PAL, tower: true });
-    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza), pal: KUTUP_PAL }], pal: KUTUP_PAL });
+    blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak) }], pal: ODAK_PAL, tower: true });
+    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: KUTUP_PAL, lib: true });
 
     const ground = ctx.deco.map(id => SHOP.find(s => s.id === id)).filter(s => s && s.place === 'ground');
     const gaps = Array.from({ length: blds.length + 1 }, () => []);
     ground.forEach((s, i) => gaps[(i + 1) % gaps.length].push(s)); // ilk süs ilk iki bina arasına
     const gapW = gs => Math.max(10, gs.length * 16 + 4);
+    const night = ctx.hour < 6 || ctx.hour >= 21;
 
-    for (const b of blds) {
-      b.cols = b.rooms.length > 3 ? 2 : 1; b.rows = Math.ceil(b.rooms.length / b.cols);
-      b.w = b.cols * RW + (b.cols + 1) * 2; b.up = b.tower ? 30 : 0; b.h = b.rows * RH + (b.rows + 1) * 2 + b.up;
-    }
-    const SKY = 44, roof = 14, maxH = Math.max(...blds.map(b => b.h)) + roof + (blds.some(b => b.tower) ? 10 : 0); // kule bayrağı için pay
+    // Dış cepheli evler: her oda bir pencere (2 sütun), kapı ortada, tabela üstte
+    const CW = CW_, CH = CH_;
+    blds.forEach((b, i) => {
+      b.cols = b.rooms.length > 1 ? 2 : 1; b.rows = Math.ceil(b.rooms.length / b.cols);
+      b.w = b.cols * CW + 10; b.up = b.tower ? 24 : 0; b.h = b.rows * CH + 38 + b.up; // pencereler tabelanın altında, tente sığsın
+      b.ph = Math.min(36, b.w * 0.33) + (b.tower ? 10 : 0);
+      b.mat = b.tower || b.lib || i % 2 ? 'tas' : 'tugla';
+      b.ext = b.tower ? b.ph + 10 : Math.max(b.ph, b.ph * 0.5 + 30); // çatı, bayrak ya da baca dumanı
+    });
+    const SKY = 30, maxH = Math.max(...blds.map(b => b.h + b.ext));
     const GY = SKY + maxH, H = GY + 18;
     let x = 0, out = '';
     gaps.forEach((gs, gi) => {
       const w = gapW(gs);
+      for (let fx = x + 2; fx < x + w - 1; fx += 3) out += r(fx, GY - 6, 1.6, 6, '#fbf8f2') + r(fx - 1, GY - 4.5, 3.6, 0.8, '#fbf8f2'); // çit
       gs.forEach((s, k) => { out += D[s.id](x + 4 + k * 16, GY); });
       x += w;
       const b = blds[gi]; if (!b) return;
-      b.x = x; const top = GY - b.h;
-      out += box(x, top, b.w, b.h + 1, b.pal[0], 3, 0.8);
+      b.x = x; const top = GY - b.h, mid = x + b.w / 2;
+      if (!b.tower) { // baca ve gündüz dumanı
+        const cx = x + b.w * 0.7, ct = top - b.ph * 0.5 - 10;
+        out += r(cx, ct, 8, b.ph * 0.5 + 10, '#a5675a') + r(cx - 1.5, ct - 2, 11, 3, '#8a5348');
+        if (!night) out += `<g opacity=".8">${dot(cx + 4, ct - 5, 2.5, "#fbf8f2")}${dot(cx + 8, ct - 11, 3.2, "#fbf8f2")}${dot(cx + 13, ct - 18, 3.8, "#fbf8f2")}</g>`;
+      }
+      out += facade(x, top, b.w, b.h, b.pal, b.mat) + pulRoof(x, top, b.w, b.ph, b.pal[1]);
+      if (b.tower) out += `<circle cx="${mid}" cy="${top + 16}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 9} V${top + 23} M${mid - 7} ${top + 16} H${mid + 7} M${mid} ${top - b.ph + 3} V${top - b.ph - 8}" stroke="${LINE}" stroke-width="0.7"/>` +
+        `<path d="M${mid} ${top - b.ph - 8} L${mid + 6} ${top - b.ph - 6} L${mid} ${top - b.ph - 4} Z" fill="${C.rose}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
+      const nm = esc(b.name.slice(0, Math.floor((b.w - 10) / 2.5))), tw = nm.length * 2.6 + 8;
+      out += box(mid - tw / 2, top + 1.5, tw, 6.5, '#e8d4ae', 1.5, 0.5) + `<text x="${mid}" y="${top + 6.3}" font-size="4.4" font-weight="700" text-anchor="middle" fill="${C.ink}">${nm}</text>`; // tabela
       b.rooms.forEach((rm, k) => {
-        const c = k % b.cols, row = Math.floor(k / b.cols);
-        out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st, rm.id, rm.id === ctx.sel, RH, '', rm.pal || roomPal(ctx.areas, rm.id));
+        const cx = x + 5 + (k % b.cols) * CW, cy = top + b.up + 15 + Math.floor(k / b.cols) * CH;
+        out += windowCell(cx, cy, rm, b.pal[1], rm.id === ctx.sel, rm.name !== b.name);
       });
-      // Yuvarlak köşeli üçgen çatı; kulede pencere ve bayrak
-      const mid = x + b.w / 2, peak = top - (b.tower ? 18 : 13);
-      out += `<path d="${roundPath([[x - 4, top + 1], [mid, peak], [x + b.w + 4, top + 1]], [2.5, 7, 2.5])}" fill="${b.pal[1]}" stroke="${LINE}" stroke-width="0.8" stroke-linejoin="round"/>`;
-      // Bayrak direği yuvarlak tepenin içinden başlar, havada kalmasın
-      if (b.tower) out += `<circle cx="${mid}" cy="${top + 14}" r="7" fill="${C.sky}" stroke="${LINE}" stroke-width="0.7"/><path d="M${mid} ${top + 7} V${top + 21} M${mid - 7} ${top + 14} H${mid + 7} M${mid} ${peak + 4} V${peak - 7}" stroke="${LINE}" stroke-width="0.7"/>` +
-        `<path d="M${mid} ${peak - 7} L${mid + 6} ${peak - 5} L${mid} ${peak - 3} Z" fill="${C.rose}" stroke="${LINE}" stroke-width="0.5" stroke-linejoin="round"/>`;
+      out += door(mid, GY, b.pal[1], night);
       if (ctx.deco.includes('isiklar')) {
-        // Çatı kenarı boyunca, odaların üstüne taşmadan
+        // Çatı kenarı boyunca
         out += `<path d="M${x - 3} ${top - 0.5} H${x + b.w + 3}" fill="none" stroke="${C.grayD}" stroke-width="0.4"/>`;
         for (let bx = x + 1; bx < x + b.w; bx += 6) out += dot(bx, top - 0.5 + ((bx - x) / 6 % 2 ? 0.6 : 0), 1.1, BULBS[((bx - x) / 6 | 0) % BULBS.length]);
       }
-      out += `<text x="${mid}" y="${GY + 5}" font-size="4.5" font-weight="700" text-anchor="middle" fill="${C.ink}">${esc(b.name)}</text>`;
       x += b.w;
     });
     const W = x;
 
     // Gökyüzü: saate göre renk, seriye göre güneş ışınları ve gökkuşağı
-    const h = ctx.hour, night = h < 6 || h >= 21;
+    const h = ctx.hour;
     const skyC = night ? '#3e4660' : h < 9 ? '#d8bfb3' : h < 18 ? '#b8cad9' : '#c4a6b4';
     let sky = `<rect width="${W}" height="${GY}" fill="${skyC}"/>`;
     const cloud = (cx, cy, c) => `<g fill="${c}"><ellipse cx="${cx}" cy="${cy}" rx="11" ry="4"/><ellipse cx="${cx + 4}" cy="${cy - 3}" rx="6" ry="4"/></g>`;
