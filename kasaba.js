@@ -382,24 +382,32 @@
     const W = x;
 
     // Gökyüzü: saate göre renk, seriye göre güneş ışınları ve gökkuşağı
-    const h = ctx.hour;
-    const skyC = night ? '#3e4660' : h < 9 ? '#d8bfb3' : h < 18 ? '#b8cad9' : '#c4a6b4';
-    let sky = `<rect width="${W}" height="${GY}" fill="${skyC}"/>`;
+    // Akşam iki bölüm: 18-20 gün batımı (pembe-turuncu, alçak güneş), 20-21 alacakaranlık (lacivertten ufukta turuncuya, ilk yıldızlar)
+    const h = ctx.hour, sunset = !night && h >= 18 && h < 20, dusk = !night && h >= 20;
+    const skyC = night ? '#3e4660' : h < 9 ? '#d8bfb3' : '#b8cad9';
+    const grad = sunset ? ['#bd8aa6', '#ee9a7a', '#fbd296'] : dusk ? ['#414c74', '#8e6f98', '#efa274'] : null;
+    const gid = sunset ? 'kgok-bat' : 'kgok-ala'; // aynı sayfada iki sahne olursa renkleri karışmasın
+    let sky = grad ? `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1">${grad.map((c, i) => `<stop offset="${i / 2}" stop-color="${c}"/>`).join('')}</linearGradient></defs><rect width="${W}" height="${GY}" fill="url(#${gid})"/>`
+      : `<rect width="${W}" height="${GY}" fill="${skyC}"/>`;
     const cloud = (cx, cy, c) => `<g fill="${c}"><ellipse cx="${cx}" cy="${cy}" rx="11" ry="4"/><ellipse cx="${cx + 4}" cy="${cy - 3}" rx="6" ry="4"/></g>`;
-    if (night) {
+    if (dusk) {
+      for (let i = 0; i < W; i += 37) sky += dot(i + (i * 7) % 11, 4 + (i * 13) % 24, 0.6, C.cream);
+      for (let i = 0; i < 2; i++) sky += cloud(30 + i * (W / 2), 14 + (i % 2) * 8, '#a98fae');
+    } else if (night) {
       for (let i = 0; i < W; i += 23) sky += dot(i + (i * 7) % 11, 4 + (i * 13) % (SKY - 8), 0.6, C.cream);
       sky += dot(W - 26, 12, 5, C.cream) + dot(W - 23.5, 10.5, 4.2, skyC);
     } else {
       // Gökkuşağı bütün gökyüzünü kaplar: kasabanın iki ucundan yükselir, tepesi göğün üstüne yakın
       if (ctx.streak >= 7) [C.rose, C.butterD, C.mintD, C.skyD].forEach((c, i) =>
         { sky += `<path d="M${W * 0.02 + i * 4} ${GY} A${W * 0.48 - i * 4} ${GY - 8 - i * 4} 0 0 1 ${W * 0.98 - i * 4} ${GY}" stroke="${c}" stroke-width="4" fill="none" opacity=".8"/>`; });
-      if (ctx.streak >= 3) sky += `<path d="M${W - 26} 2 V6 M${W - 26} 19 V23 M${W - 36.5} 12.5 H${W - 32.5} M${W - 19.5} 12.5 H${W - 15.5}" stroke="${C.butterD}" stroke-width="1.2" stroke-linecap="round"/>`;
-      sky += `<circle cx="${W - 26}" cy="12.5" r="5.5" fill="${C.butter}" stroke="${C.butterD}" stroke-width="0.8"/>`;
+      if (sunset) sky += dot(W * 0.78, GY * 0.3, 11, '#f37b5b');
+      else if (ctx.streak >= 3) sky += `<path d="M${W - 26} 2 V6 M${W - 26} 19 V23 M${W - 36.5} 12.5 H${W - 32.5} M${W - 19.5} 12.5 H${W - 15.5}" stroke="${C.butterD}" stroke-width="1.2" stroke-linecap="round"/>`;
+      if (!sunset) sky += `<circle cx="${W - 26}" cy="12.5" r="5.5" fill="${C.butter}" stroke="${C.butterD}" stroke-width="0.8"/>`;
       const clouds = ctx.streak ? 2 : 4; // seri yoksa daha bulutlu
-      for (let i = 0; i < clouds; i++) sky += cloud(30 + i * (W / clouds), 14 + (i % 2) * 8, '#fbf8f2');
+      for (let i = 0; i < clouds; i++) sky += cloud(30 + i * (W / clouds), 14 + (i % 2) * 8, sunset ? '#f7d3cb' : '#fbf8f2');
     }
     // Arkada yumuşak tepeler
-    sky += `<path d="M0 ${GY - 22} Q${W * 0.15} ${GY - 40} ${W * 0.32} ${GY - 24} T${W * 0.66} ${GY - 26} T${W} ${GY - 30} V${GY} H0Z" fill="${night ? '#4f5a6e' : '#b9d9a0'}"/>`;
+    sky += `<path d="M0 ${GY - 22} Q${W * 0.15} ${GY - 40} ${W * 0.32} ${GY - 24} T${W * 0.66} ${GY - 26} T${W} ${GY - 30} V${GY} H0Z" fill="${night ? '#4f5a6e' : dusk ? '#6f8073' : sunset ? '#a9c48c' : '#b9d9a0'}"/>`;
     if (ctx.deco.includes('balon')) {
       const bx = W * 0.55 | 0;
       sky += `<path d="M${bx + 2} 20 L${bx + 3} 23 M${bx + 8} 20 L${bx + 7} 23" stroke="${C.ink}" stroke-width="0.5"/><ellipse cx="${bx + 5}" cy="12" rx="7" ry="8" fill="${C.butter}" stroke="${LINE}" stroke-width="0.6"/>` +

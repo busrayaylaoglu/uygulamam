@@ -105,6 +105,9 @@ const big = KS.roomSvg(mi);
 assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
 
 const sc2 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [], sel: 'm' }, ctx2));
+// Akşam: 18-20 gün batımı, 20-21 alacakaranlık, sonra gece
+const skyAt = hr => KS.scene(Object.assign({ hour: hr, streak: 0, deco: [] }, ctx2)).svg;
+assert.ok(skyAt(19).includes('#ee9a7a') && skyAt(20).includes('#414c74') && !skyAt(21).includes('kgok') && !skyAt(12).includes('kgok'));
 // Dış cephe: tabela evin adını taşır, pencere aşamayla süslenir (8. aşamada tente ve fener zinciri)
 const full8 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [] }, ctx2, { hist: Array.from({ length: 200 }, () => ({ d: '2026-12-03', a: 'm' })) }));
 const one = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [] }, ctx2, { hist: [{ d: '2026-12-03', a: 'm' }] }));
