@@ -18,7 +18,8 @@
   <header class="top px pxhead t-kasaba"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="house"></span>Kasabam</h1></header>
   <div class="town" id="town"></div>
   <div class="card" id="room" hidden></div>
-  <p class="muted">Her odada iş bitirdikçe yeni eşya gelir. Bir haftadır iş bitmeyen oda biraz solar ama eşyası gitmez. Bilgisini görmek için bir odaya dokun.</p>
+  <p class="muted">Her odada iş bitirdikçe yeni eşya gelir. Bir haftadır iş bitmeyen oda biraz solar ama eşyası gitmez. Bilgisini görmek için bir odaya dokun.
+    Haftada 3 farklı günde iş bitirirsen rafa çiçek gelir; ayda 2 çiçekli hafta duvara tablo asar; yılın tabloları bronz, gümüş ya da altın plaket olur.</p>
   <div class="card" id="rooms"></div>
   <div class="card"><div class="ah"><h2>Süs dükkânı</h2><span class="pill" id="coins"></span></div>
     <p class="muted">Aldığın süs kendi yerine yerleşir.</p>
@@ -66,12 +67,19 @@ function render() {
   const rc = $('#room');
   rc.hidden = !info;
   const p = info && info.per, u = info && info.unit, mx = info && Math.max(1, ...p.months), mo = +today.slice(5, 7) - 1;
+  const w = info && info.rew, tabs = w && w.paintings.filter(Boolean).length, nxt = [4, 8, 12].findIndex(k => k > tabs);
+  const rewards = w && [
+    ['Çiçek', w.weekFlower ? 'bu haftanınki geldi' : `bu hafta ${w.weekDays} / ${KS.FLOWER_DAYS} gün`],
+    ['Tablo', w.monthFlowers >= KS.PAINT_WEEKS ? `${AY[mo].toLocaleLowerCase('tr')} tablosu asıldı` : `bu ay ${w.monthFlowers} / ${KS.PAINT_WEEKS} çiçekli hafta`],
+    ['Plaket', `${today.slice(0, 4)}: ${tabs} tablo · ` + (nxt < 0 ? 'altın plaket kazanıldı' : `${[4, 8, 12][nxt] - tabs} tablo daha olursa ${['bronz', 'gümüş', 'altın'][nxt]}`)]
+  ].concat(w.plaques.length ? [['Kazanılan', w.plaques.map(x => x.y + ' ' + x.tier).join(', ')]] : []);
   if (info) rc.innerHTML = `<div class="ah"><h2>${HM.esc(info.name)}</h2><button type="button" class="x" data-room="${HM.esc(sel)}" aria-label="Kapat">×</button></div>
     <div class="room-big">${KS.roomSvg(info)}</div>
+    <ul class="rl rw">${rewards.map(([k, v]) => `<li><span>${k}</span><span class="muted">${HM.esc(v)}</span></li>`).join('')}</ul>
     <div class="stats four">${[['Bugün', p.day], ['Bu hafta', p.week], ['Bu ay', p.month], ['Bu yıl', p.year]].map(([l, n]) => `<div class="stat"><b>${n}</b><span>${l}</span></div>`).join('')}</div>
     <h3>${today.slice(0, 4)} yılı</h3>
-    <div class="yb" role="img" aria-label="${p.months.slice(0, mo + 1).map((n, i) => AY[i] + ' ' + n).join(', ')} ${u}">${p.months.map((n, i) =>
-      `<div${i > mo ? ' class="fut"' : i === mo ? ' class="now"' : ''}><small>${n || ''}</small><i style="height:${Math.round(n / mx * 100)}%"></i><span>${AY[i][0]}</span></div>`).join('')}</div>
+    <div class="yb" role="img" aria-label="${p.months.slice(0, mo + 1).map((n, i) => AY[i] + ' ' + n + (w.paintings[i] ? ' (tablo)' : '')).join(', ')} ${u}">${p.months.map((n, i) =>
+      `<div class="${i > mo ? 'fut' : i === mo ? 'now' : ''}${w.paintings[i] ? ' tab' : ''}"><small>${n || ''}</small><i style="height:${Math.round(n / mx * 100)}%"></i><span>${AY[i][0]}</span></div>`).join('')}</div>
     <p><span class="dots" aria-label="${info.stage} / 5 aşama">${dots(info.stage)}</span> ${info.n} ${info.unit}${info.need ? ` · sonraki eşyaya ${info.need} ${info.unit}` : ' · bütün eşyalar geldi'}</p>
     <p class="muted">${info.last ? `Son ${info.unit}: ${HM.dm(info.last)}` : `Henüz ${info.unit} yok.`}${info.dim ? ' · oda soluyor, bir ' + info.unit + ' bitirince canlanır' : ''}</p>
     ${info.recent.length ? `<h3>Son işler</h3><ul class="rl">${info.recent.map(h => `<li><span>${HM.esc(h.title)}</span><span class="muted">${HM.dm(h.d)}</span></li>`).join('')}</ul>` : ''}`;

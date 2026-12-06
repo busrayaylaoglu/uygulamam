@@ -192,6 +192,8 @@ form.sec .seg button.on{background:var(--lila);border-color:var(--pxl);color:#24
 .yb span{font-size:.72rem;color:var(--muted);margin-top:3px}
 .yb .now span{color:var(--ink);font-weight:700}
 .yb .fut{opacity:.35}
+.yb .tab i{background:var(--gold)}
+.rl.rw li{padding:5px 0}
 .rl{list-style:none;margin:0;padding:0}
 .rl li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:8px 0;border-top:1px solid var(--line)}
 .rl li small{grid-column:1/-1}

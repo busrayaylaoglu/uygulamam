@@ -126,12 +126,12 @@
   };
   const BULBS = [C.rose, C.butterD, C.mintD, C.skyD, C.lavD];
 
-  // Oda çizimi. st: { n, stage, dim } (yoksa boş oda)
+  // Oda çizimi. st: { n, stage, dim } (yoksa boş oda). h: oda yüksekliği, extra: duvara eklenecek çizim (büyük oda için).
   const RW = 64, RH = 34;
-  function room(x, y, name, kind, st, id, sel) {
-    const stage = st ? st.stage : 0, fy = y + RH - 3;
-    let s = box(x, y, RW, RH, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor);
-    if (!stage) s += box(x + 26, y + 10, 12, 10, C.sky, 2, 0.6) + r(x + 31.6, y + 10, 0.8, 10, C.cream) + r(x + 26, y + 14.6, 12, 0.8, C.cream); // boş odada sadece pencere
+  function room(x, y, name, kind, st, id, sel, h = RH, extra = '') {
+    const stage = st ? st.stage : 0, fy = y + h - 3;
+    let s = box(x, y, RW, h, C.wall, 3, 0.6) + r(x + 0.5, fy, RW - 1, 2.5, C.floor) + extra;
+    if (!stage) s += box(x + 26, fy - 21, 12, 10, C.sky, 2, 0.6) + r(x + 31.6, fy - 21, 0.8, 10, C.cream) + r(x + 26, fy - 16.4, 12, 0.8, C.cream); // boş odada sadece pencere
     KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
     if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
@@ -261,11 +261,29 @@
     return o;
   }
 
+  // Dönem ödülleri: haftada FLOWER_DAYS farklı günde iş → çiçek; ayda PAINT_WEEKS çiçekli hafta → tablo
+  // (iki aya bölünen hafta perşembesinin ayına sayılır); biten yıllarda 4/8/12 tablo → bronz/gümüş/altın plaket.
+  const FLOWER_DAYS = 3, PAINT_WEEKS = 2, TIERS = [[12, 'altın'], [8, 'gümüş'], [4, 'bronz']];
+  const tierOf = n => (TIERS.find(([k]) => n >= k) || [0, ''])[1];
+  function periodRewards(byDay, today) {
+    const HM = g.HM, days = {}, paint = {};
+    for (const d in byDay) if (byDay[d] > 0 && d <= today) { const w = HM.weekOf(d); days[w] = (days[w] || 0) + 1; }
+    for (const w in days) if (days[w] >= FLOWER_DAYS) { const m = HM.shiftDay(w, 3).slice(0, 7); paint[m] = (paint[m] || 0) + 1; }
+    const yr = today.slice(0, 4), byYear = {};
+    for (const m in paint) if (paint[m] >= PAINT_WEEKS) byYear[m.slice(0, 4)] = (byYear[m.slice(0, 4)] || 0) + 1;
+    const weekDays = days[HM.weekOf(today)] || 0;
+    return {
+      weekDays, weekFlower: weekDays >= FLOWER_DAYS, monthFlowers: paint[today.slice(0, 7)] || 0,
+      paintings: Array.from({ length: 12 }, (_, i) => (paint[yr + '-' + String(i + 1).padStart(2, '0')] || 0) >= PAINT_WEEKS),
+      plaques: Object.keys(byYear).filter(y => y < yr && tierOf(byYear[y])).sort().map(y => ({ y, n: byYear[y], tier: tierOf(byYear[y]) }))
+    };
+  }
+
   // Dokunulan odanın bilgisi: ad, aşama, sonraki eşyaya kalan, son iş günü, son 5 iş (en yenisi önce),
-  // dönem sayıları (per) ve büyük çizim için oda türü (kind).
+  // dönem sayıları (per), dönem ödülleri (rew) ve büyük çizim için oda türü (kind).
   // id bir alanın id'si ya da 'odak' / 'hafiza'. tasks: işin adını bulmak için; silinmiş iş "silinmiş iş" görünür.
   function roomInfo(ctx, tasks, id) {
-    const pack = (name, unit, n, last, recent, byDay, kind) => ({ name, unit, n, last, recent, kind, per: periodCounts(byDay || {}, ctx.today),
+    const pack = (name, unit, n, last, recent, byDay, kind) => ({ name, unit, n, last, recent, kind, per: periodCounts(byDay || {}, ctx.today), rew: periodRewards(byDay || {}, ctx.today),
       stage: OY.stageOf(n), need: OY.nextNeed(n), dim: !!n && (!last || OY.daysBetween(last, ctx.today) >= OY.DIM_DAYS) });
     if (id === 'odak') return pack('Odak Kulesi', 'oturum', ctx.odak.n, ctx.odak.last, [], ctx.odak.byDay, 'odak');
     if (id === 'hafiza') return pack('Kütüphane', 'seans', ctx.hafiza.n, ctx.hafiza.last, [], ctx.hafiza.byDay, 'kutup');
@@ -281,11 +299,29 @@
   }
 
   // Tek odanın büyük çizimi (oda kartı için); dokunulamaz, adı kartın başlığında yazdığı için çizimde yok.
+  // Üstte bu yılın 12 tablo çerçevesi, altında raf: solda plaketler, sağda bu ayın çiçekleri.
+  const PAINT_C = [C.mint, C.rose, C.sky, C.butter, C.lav, C.peach];
+  const TIER_C = { bronz: '#c9926a', gümüş: '#cfd0d6', altın: '#e6c45a' };
   function roomSvg(info) {
-    return `<svg viewBox="0 0 ${RW} ${RH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false)}</svg>`;
+    const w = info.rew, BH = RH + 14;
+    let ex = w.paintings.map((on, i) => {
+      const x = 2.5 + i * 5;
+      return on ? r(x, 3, 4, 5, C.woodD) + r(x + 0.7, 3.7, 2.6, 3.6, PAINT_C[i % PAINT_C.length]) + r(x + 0.7, 6, 2.6, 1.3, C.leafD)
+        : `<rect x="${x + 0.2}" y="3.2" width="3.6" height="4.6" rx="0.4" fill="none" stroke="${C.gray}" stroke-width="0.3" stroke-dasharray="0.6 0.5"/>`;
+    }).join('') + r(3, 16, 58, 1, C.woodD);
+    // shortcut: rafta son 3 plaket görünür (çiçeklere yer kalsın); 4. yıldan sonra eskileri raftan iner.
+    w.plaques.slice(-3).forEach((p, i) => {
+      const x = 4 + i * 9;
+      ex += r(x, 10, 8, 6, C.woodD) + r(x + 0.8, 10.8, 6.4, 4.4, TIER_C[p.tier]) + `<text x="${x + 4}" y="14.2" font-size="2.2" font-weight="700" text-anchor="middle" fill="${C.ink}">${p.y}</text>`;
+    });
+    for (let i = 0; i < w.monthFlowers; i++) {
+      const x = 57 - i * 5;
+      ex += r(x, 14, 3, 2, C.peachD) + r(x + 0.3, 12.8, 2.4, 1.2, C.leaf) + dot(x + 1.5, 12, 1, PAINT_C[(i + 1) % PAINT_C.length]);
+    }
+    return `<svg viewBox="0 0 ${RW} ${BH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false, BH, ex)}</svg>`;
   }
 
-  const KS = { ctxFor, roomInfo, roomSvg, periodCounts, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  const KS = { ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);

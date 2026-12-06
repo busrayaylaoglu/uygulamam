@@ -54,6 +54,27 @@ const per = KS.periodCounts({ '2026-12-04': 2, '2026-11-30': 1, '2026-11-29': 4,
 assert.equal(per.day, 2); assert.equal(per.week, 4); assert.equal(per.month, 3); assert.equal(per.year, 11, 'geçen yıl ve gelecek gün sayılmaz');
 assert.equal(per.months[0], 3); assert.equal(per.months[10], 5); assert.equal(per.months[11], 3);
 assert.deepEqual(KS.roomInfo(ctx2, [], 'm').per.months.slice(10), [1, 1]);
+// Dönem ödülleri: bugün 2026-12-04 perşembe
+const HM = require('./hedef-mantik.js'), bd = {};
+const week3 = (day, n = 1) => { const m = HM.weekOf(day); for (let i = 0; i < 3; i++) bd[HM.shiftDay(m, i)] = n; }; // pzt-salı-çarşamba
+week3('2026-12-02');                                    // bu hafta 3 gün: çiçek, perşembesi aralıkta
+bd['2026-11-23'] = 5; bd['2026-11-24'] = 1;             // 2 farklı gün: kaç iş olursa olsun çiçek yok
+week3('2026-11-16'); week3('2026-11-09');               // kasım: 2 çiçek → tablo
+week3('2025-12-31'); week3('2026-01-14');               // 29-31 Aralık 2025 haftasının perşembesi 1 Ocak: ocağa sayılır
+for (const m of ['01', '02', '03', '04']) { week3(`2025-${m}-08`); week3(`2025-${m}-15`); } // 2025: 4 tablo → bronz
+for (const m of ['05', '06', '07']) { week3(`2024-${m}-08`); week3(`2024-${m}-15`); }       // 2024: 3 tablo → plaket yok
+bd['2026-12-07'] = bd['2026-12-08'] = bd['2026-12-09'] = 1; // gelecek günler sayılmaz
+const rw = KS.periodRewards(bd, '2026-12-04');
+assert.equal(rw.weekDays, 3); assert.equal(rw.weekFlower, true); assert.equal(rw.monthFlowers, 1);
+assert.deepEqual(rw.paintings.map(Number), [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 'ocak (ay sınırı haftasıyla) ve kasım');
+assert.deepEqual(rw.plaques, [{ y: '2025', n: 4, tier: 'bronz' }]);
+assert.equal(KS.periodRewards({}, '2026-12-04').weekFlower, false);
+for (const [n, t] of [[12, 'altın'], [8, 'gümüş']]) {
+  const b = {}; for (let m = 1; m <= n; m++) for (const d of ['08', '15']) { const mo = HM.weekOf(`2023-${String(m).padStart(2, '0')}-${d}`); for (let i = 0; i < 3; i++) b[HM.shiftDay(mo, i)] = 1; }
+  assert.equal(KS.periodRewards(b, '2026-12-04').plaques[0].tier, t, t);
+}
+const full = KS.roomSvg(Object.assign({}, mi, { rew: Object.assign(rw, { monthFlowers: 5, plaques: [1, 2, 3, 4].map(i => ({ y: '202' + i, n: 12, tier: 'altın' })) }) }));
+assert.ok(!full.includes('NaN') && !full.includes('undefined') && full.includes('2024') && !full.includes('>2021<'), 'son 3 plaket rafta');
 const big = KS.roomSvg(mi);
 assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
 
