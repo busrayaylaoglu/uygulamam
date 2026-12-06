@@ -180,4 +180,100 @@ assert.equal(PM.moveWithin(m, 'c', -1, low), true); assert.deepEqual(m, ['c', 'B
 assert.equal(PM.moveWithin(m, 'e', 'top', low), true); assert.deepEqual(m, ['e', 'B', 'c', 'D', 'a']);
 assert.equal(PM.moveWithin(m, 'a', 1, low), false, 'sekmenin en alttaki aşağı gitmez');
 assert.equal(PM.moveWithin(m, 'B', 1, low), false, 'başka sekmedeki öğe taşınmaz');
+// Projeyi metinden kur: uygulama belgesindeki cevap biçimi, kod blokları ve ** kalın yazıyla.
+const kayit = `**PROJE**
+Tür: Örgü (şiş)
+Şablon: Kazak
+Proje adı: Eşime Kazak
+Malzemeler: 5 yumak Alize Lanagold
+4,5 numara şiş
+Nerede kaldım: …
+
+PROJE KARTI
+- Kütüphane kaydı: 011 - Eşime Kazak
+- Örnek kare (10 cm: ilmek × sıra): 22 × 30
+- (eklenecek yeni alan) Renk planı: kollar gri
+- Tarif kaynağı: …
+
+PARÇA × AŞAMA TABLOSU "Parçalar"
+Sütunlar: (şablondakiler) + eklenecek: Yıkandı
+Satırlar (Toplu ekle'ye yapıştır):
+\`\`\`
+Ön · 96 ilmek
+Arka
+Kol ×2 · verev
+\`\`\`
+
+SIRA SAYACI "Ön beden"  (parçaya bağla: Ön)
+Başlangıç ilmeği: 96
+Bölüm 1: Lastik · 1–20 · Hep aynı · not: "2 düz 2 ters"
+Bölüm 2: Gövde · 21–90 · düz/ters ilk düz · Eksilt 2 ilmek, 10 sırada bir, 4 kez, ilk 31. sıra
+Bölüm 3: Kol oyuntusu · 91–120 · düz/ters ilk düz · başlangıç ilmeği 80
+Bölüm 4: Taşan · 100–130 · hep aynı
+
+TUR SAYACI "Kafa"  (parçaya bağla: Kafa) · Spiral: hayır
+1: sihirli halkaya 6 sık (6)
+2-3: 6 sık (6)
+…
+
+YAPILACAKLAR "Birleştirme"
+  Omuzları birleştir
+  Yakayı ör
+
+ADET LİSTESİ "Ponponlar"
+  Büyük ponpon · 2
+  Küçük
+
+BİR DAHAKİNE NOTLARI
+- Kolu 1,5 cm kısalt
+
+YAPILIS.MD'YE EKLENECEK SATIR
+> **Uygulamada:** Eşime Kazak`;
+const R = PM.parseRecord(kayit);
+assert.deepEqual([R.tur, R.sablon, R.name, R.mat, R.note], ['Örgü (şiş)', 'Kazak', 'Eşime Kazak', '5 yumak Alize Lanagold\n4,5 numara şiş', '']);
+assert.deepEqual(R.fields.map(f => f.name + '=' + f.v), ['Kütüphane kaydı=011 - Eşime Kazak', 'Örnek kare (10 cm: ilmek × sıra)=22 × 30', 'Renk planı=kollar gri', 'Tarif kaynağı='],
+  'parantez içindeki ":" alan adını bölmez, "…" boş değer');
+assert.deepEqual(R.notes, ['Kolu 1,5 cm kısalt']);
+assert.deepEqual(R.blocks.map(b => b.type + ':' + b.title), ['tablo:Parçalar', 'sayac:Ön beden', 'tur:Kafa', 'liste:Birleştirme', 'adet:Ponponlar']);
+const [rTb, rSc, rTr, rLs, rAd] = R.blocks;
+assert.deepEqual(rTb.cols, ['Yıkandı']);
+assert.deepEqual(rTb.rows, [{ name: 'Ön', note: '96 ilmek' }, { name: 'Arka', note: '' }, { name: 'Kol ×2', note: 'verev' }]);
+assert.equal(rSc.part, 'Ön'); assert.equal(rSc.base, 96);
+assert.deepEqual(rSc.sections[0], { name: 'Lastik', start: 1, end: 20, pattern: 'same', every: 0, rep: 1, notes: ['2 düz 2 ters'] });
+assert.deepEqual(rSc.sections[1], { name: 'Gövde', start: 21, end: 90, pattern: 'duz', every: 10, by: -2, incFrom: 31, incTo: 61 });
+assert.deepEqual(rSc.sections[2], { name: 'Kol oyuntusu', start: 91, end: 120, pattern: 'duz', every: 0, base: 80 });
+assert.equal(rSc.sections.length, 3, 'çakışan bölüm atlanır');
+assert.equal(R.warn.length, 1); assert.match(R.warn[0], /Taşan.*çakışıyor/);
+assert.equal(rTr.spiral, false); assert.deepEqual(rTr.rounds.map(x => x.n), [6, 6, 6]);
+assert.deepEqual(rLs.items.map(x => x.name), ['Omuzları birleştir', 'Yakayı ör']);
+assert.deepEqual(rAd.items, [{ name: 'Büyük ponpon', n: 2 }, { name: 'Küçük', n: 1 }]);
+assert.deepEqual(PM.parseSec('Bölüm 1: Kol · 10–5 · hep aynı'), { err: 'Kol: sıralar 1–5000 arasında olmalı' });
+assert.match(PM.parseSec('Gövde · 1–20 · düz/ters · Artır 2 ilmek, 10 sırada bir, 5 kez').err, /sığmıyor/);
+assert.equal(PM.parseSec('Gövde · 1–20 · ters/düz ilk ters · not: a / b').rep, 2);
+
+// Şablona uygulama: aynı adlı kutu doldurulur, kart alanı varsa değeri yazılır yoksa eklenir, sayaç parçaya bağlanır.
+let n = 0; const id = () => 'i' + n++;
+const Bk = {
+  tablo: t => ({ id: id(), type: 'tablo', title: t || 'Parçalar', cols: [], rows: [] }), sayac: t => ({ id: id(), type: 'sayac', title: t || 'Sıra sayacı', row: 1, base: 0, sections: [] }),
+  tur: t => ({ id: id(), type: 'tur', title: t || 'Tur sayacı', row: 1, spiral: true, rounds: [] }), liste: t => ({ id: id(), type: 'liste', title: t || 'Yapılacaklar', items: [] }),
+  adet: t => ({ id: id(), type: 'adet', title: t || 'Adet listesi', items: [] }), kart: t => ({ id: id(), type: 'kart', title: t || 'Proje kartı', fields: [] }),
+  notlar: t => ({ id: id(), type: 'notlar', title: t || 'Bir dahakine notları', notes: [] })
+};
+const bl = [{ ...Bk.tablo('Kesim ve dikiş'), cols: [{ id: 'c1', name: 'Örüldü' }, { id: 'c2', name: 'yıkandı' }], rows: [{ id: 'r0', name: 'Eski', note: '', done: [], na: [] }] },
+  { ...Bk.liste('Birleştirme'), items: [{ id: 'x', name: 'Eski adım', done: false }] },
+  { ...Bk.kart(), fields: [{ id: 'f1', name: 'Kütüphane kaydı', v: '' }] }];
+const w = PM.applyRecord(bl, R, Bk, id);
+assert.equal(bl[0].title, 'Parçalar', 'adı tutmayan şablon tablosu kullanılır, adı kayıttaki olur');
+assert.deepEqual(bl[0].cols.map(c => c.name), ['Örüldü', 'yıkandı'], 'var olan sütun büyük/küçük harf farkıyla tekrar eklenmez');
+assert.deepEqual(bl[0].rows.map(r => r.name), ['Ön', 'Arka', 'Kol ×2'], 'kayıttaki satırlar şablonunkilerin yerine geçer');
+assert.deepEqual(bl[1].items.map(i => i.name), ['Omuzları birleştir', 'Yakayı ör']);
+assert.equal(bl[2].fields[0].v, '011 - Eşime Kazak'); assert.equal(bl[2].fields.length, 4);
+const sb = bl.find(b => b.title === 'Ön beden');
+assert.equal(sb.part, bl[0].id + '/' + bl[0].rows[0].id); assert.equal(sb.sections.length, 3); assert.ok(sb.sections.every(s => s.id));
+assert.equal(bl.find(b => b.title === 'Kafa').part, undefined);
+assert.equal(w.length, 1); assert.match(w[0], /Kafa.*bulunamadı/);
+assert.equal(bl.find(b => b.type === 'notlar').notes[0].text, 'Kolu 1,5 cm kısalt', 'not kutusu yoksa açılır');
+assert.ok(bl.find(b => b.title === 'Ponponlar'));
+const bos = []; PM.applyRecord(bos, PM.parseRecord('PROJE\nProje adı: X\nPARÇA × AŞAMA TABLOSU "Kesim"\nSütunlar: Kesildi, Dikildi\nÖn'), { ...Bk, tablo: t => ({ ...Bk.tablo(t), cols: [{ id: 'v', name: 'Bitti' }] }) }, id);
+assert.deepEqual(bos[0].cols.map(c => c.name), ['Kesildi', 'Dikildi'], 'şablonsuz yeni tabloda varsayılan Bitti sütunu kalmaz');
 console.log('Tüm testler geçti');

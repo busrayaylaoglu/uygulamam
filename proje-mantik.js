@@ -85,6 +85,160 @@
     return out.slice(0, 200);
   }
 
+  // ---------- Projeyi metinden kur ----------
+  // Claude'un uygulama belgesindeki "Cevap biçimi"yle verdiği kayıt: PROJE, PROJE KARTI, PARÇA × AŞAMA TABLOSU "Ad",
+  // SIRA SAYACI "Ad", TUR SAYACI "Ad", ADET LİSTESİ "Ad", YAPILACAKLAR "Ad", BİR DAHAKİNE NOTLARI başlıkları.
+  const HEADS = [['kart', /^PROJE KARTI\b/], ['proje', /^PROJE$/], ['tablo', /^PARÇA\s*[×xX]\s*AŞAMA TABLOSU/], ['sayac', /^SIRA SAYACI/],
+    ['tur', /^TUR SAYACI/], ['adet', /^ADET LİSTESİ/], ['liste', /^YAPILACAKLAR/], ['notlar', /^BİR DAHAKİNE NOTLARI/], ['atla', /^YAPILIS\.MD/]];
+  const low = s => String(s || '').trim().toLocaleLowerCase('tr');
+  const isDots = t => /^[-•*\s]*(?:…|\.\.\.)?\s*$/.test(t);
+  // "Ad: değer" satırını parantez dışındaki ilk ":" ten böler; alan adında "(10 cm: ilmek × sıra)" olabilir.
+  function splitKV(t) {
+    let d = 0;
+    for (let i = 0; i < t.length; i++) {
+      if (t[i] === '(') d++; else if (t[i] === ')') d = Math.max(0, d - 1);
+      else if (t[i] === ':' && !d) return [t.slice(0, i).trim(), t.slice(i + 1).trim()];
+    }
+    return null;
+  }
+  const bullet = t => t.replace(/^(?:[-•*]|\d+[.)])\s+/, '').trim();
+
+  // Sıra sayacının bir bölüm satırı: "Gövde · 21–90 · düz/ters ilk düz · Eksilt 2 ilmek, 10 sırada bir, 4 kez, ilk 31. sıra".
+  // Uygulamadaki bölüm formunun kontrollerini yapar; uymazsa { err } döner.
+  function parseSec(t) {
+    t = t.replace(/^Bölüm\s*\d*\s*:\s*/i, '');
+    let notes = [];
+    const nm = t.match(/·\s*(?:sıra\s+)?not(?:u|lar|ları)?\s*:\s*(.*)$/i);
+    if (nm) {
+      t = t.slice(0, nm.index);
+      const q = nm[1].match(/["“][^"”]*["”]/g);
+      notes = (q ? q.map(x => x.slice(1, -1)) : nm[1].split(/\s+\/\s+/)).map(x => x.trim().slice(0, 200));
+    }
+    const parts = t.split('·').map(x => x.trim()), name = parts[0].slice(0, 40), rest = parts.slice(1).join(' · ');
+    const rg = rest.match(/(\d+)\s*[–-]\s*(\d+)/), num = re => { const m = rest.match(re); return m ? +(m[1] || m[2]) : 0; };
+    if (!name || !rg) return { err: `bölüm okunamadı: "${t.trim().slice(0, 40)}"` };
+    const start = +rg[1], end = +rg[2];
+    if (start < 1 || end > 5000 || end < start) return { err: `${name}: sıralar 1–5000 arasında olmalı` };
+    const pattern = /hep\s*aynı/i.test(rest) ? 'same' : /ters\s*\/\s*düz|ilk(?:\s+sıra)?\s+ters/i.test(rest) ? 'ters' : /düz\s*\/\s*ters|ilk(?:\s+sıra)?\s+düz/i.test(rest) ? 'duz' : 'same';
+    const s = { name, start, end, pattern, every: 0 };
+    const dir = rest.match(/(artır|eksilt)/i), every = num(/(?:her\s*)?(\d+)\s*\.?\s*sırada/i);
+    if (dir && every) {
+      const by = num(/(\d+)\s*ilmek(?!le)/i) || 2, times = num(/(\d+)\s*kez/i), from = num(/ilk(?:\s*kez)?\s*(\d+)\s*\.?\s*sıra/i) || start;
+      if (by > 100 || every > 500 || times > 500) return { err: `${name}: artırma/eksiltme sayıları çok büyük` };
+      if (from < start || from > end) return { err: `${name}: ilk ${/eksilt/i.test(dir[1]) ? 'eksiltme' : 'artırma'} bölümün içinde değil` };
+      const to = times ? from + (times - 1) * every : end;
+      if (to > end) return { err: `${name}: ${times} kez bölüme sığmıyor` };
+      Object.assign(s, { every, by: /eksilt/i.test(dir[1]) ? -by : by, incFrom: from, incTo: to });
+    }
+    while (notes.length && !notes[notes.length - 1]) notes.pop();
+    const rep = Math.max(num(/döngü\s*:?\s*(\d+)/i), notes.length);
+    if (rep > 500) return { err: `${name}: döngü en çok 500 sıra` };
+    if (rep > 1 || notes.length) s.rep = rep;
+    if (notes.length) s.notes = notes;
+    const base = num(/başlangıç\s*ilmeği\s*:?\s*(\d+)|(\d+)\s*ilmekle\s*başla/i);
+    if (base >= 1 && base <= 5000) s.base = base;
+    return s;
+  }
+
+  // Kaydı düz veriye çevirir; id ve şablon bilgisi yok. warn: atlanan ya da okunamayan satırlar.
+  function parseRecord(text) {
+    const R = { tur: '', sablon: '', name: '', mat: '', note: '', fields: [], blocks: [], notes: [], warn: [] };
+    let sec = null, key = '';
+    for (const raw of String(text).split(/\r?\n/)) {
+      if (/^\s*```/.test(raw)) continue; // kod bloğu çitleri
+      const t = raw.replace(/\*\*/g, '').trim(), h = t.replace(/^#+\s*/, '').replace(/:$/, '').trim();
+      const hd = HEADS.find(([, re]) => re.test(h));
+      if (hd) {
+        const ti = h.match(/["“]([^"”]+)["”]/), pt = h.match(/parçaya bağla\s*:\s*([^)]+)\)/i), sp = h.match(/spiral\s*:\s*(evet|hayır)/i);
+        sec = { type: hd[0], title: ti ? ti[1].trim().slice(0, 60) : '', part: pt ? pt[1].trim() : '', spiral: sp ? low(sp[1]) === 'evet' : true, lines: [] };
+        if (!['proje', 'kart', 'notlar', 'atla'].includes(sec.type)) R.blocks.push(sec);
+        key = ''; continue;
+      }
+      if (!sec || isDots(t)) continue;
+      if (sec.type === 'proje') {
+        const kv = splitKV(t), k = kv && low(kv[0]);
+        const F = { 'tür': 'tur', 'şablon': 'sablon', 'proje adı': 'name', 'malzemeler': 'mat', 'nerede kaldım': 'note' };
+        if (kv && F[k]) { key = F[k]; R[key] = kv[1] === '…' ? '' : kv[1]; }
+        else if (t && (key === 'mat' || key === 'note')) R[key] += (R[key] ? '\n' : '') + t; // çok satırlı malzeme listesi
+      } else if (sec.type === 'kart') {
+        const kv = splitKV(bullet(t));
+        if (kv && kv[0]) R.fields.push({ name: kv[0].replace(/^\([^)]*\)\s*/, '').slice(0, 60), v: isDots(kv[1]) ? '' : kv[1].slice(0, 300) });
+      } else if (sec.type === 'notlar') { const n = bullet(t); if (n) R.notes.push(n.slice(0, 300)); }
+      else if (sec.type !== 'atla') sec.lines.push(raw.replace(/\*\*/g, ''));
+    }
+    R.name = R.name.slice(0, 60); R.mat = R.mat.slice(0, 5000); R.note = R.note.slice(0, 5000);
+    R.blocks = R.blocks.map(b => {
+      const o = { type: b.type, title: b.title, part: b.part }, L = b.lines.filter(x => !isDots(x));
+      if (b.type === 'tablo') {
+        const c = L.find(x => /^\s*sütunlar/i.test(x)) || '';
+        // "Sütunlar: (şablondakiler) + eklenecek: Renk, Astar" ya da "Sütunlar: Kesildi, Dikildi"
+        o.cols = (/eklenecek\s*:/i.test(c) ? c.split(/eklenecek\s*:/i).pop() : c.slice(c.indexOf(':') + 1)).split(/[,·+]/)
+          .map(x => x.trim().slice(0, 20)).filter(x => x && !isDots(x) && !/^\(.*\)$/.test(x));
+        o.rows = parseLines(L.filter(x => !/^\s*(sütunlar|satırlar)/i.test(x)).join('\n'), 'tablo');
+      } else if (b.type === 'adet' || b.type === 'liste') o.items = parseLines(L.join('\n'), b.type);
+      else if (b.type === 'tur') { o.spiral = b.spiral; o.rounds = parseRounds(L.join('\n')).slice(0, 1000); }
+      else if (b.type === 'sayac') {
+        o.sections = [];
+        for (const x of L) {
+          const m = x.match(/^\s*başlangıç\s*ilmeği\s*:\s*(\d+)/i);
+          if (m) { o.base = Math.min(5000, +m[1]); continue; }
+          if (!/^\s*bölüm\b/i.test(x)) continue;
+          const s = parseSec(x.trim());
+          if (s.err) R.warn.push(`${b.title || 'Sıra sayacı'}: ${s.err}`);
+          else if (overlaps(o, s.start, s.end)) R.warn.push(`${b.title || 'Sıra sayacı'}: ${s.name} başka bir bölümle çakışıyor`);
+          else o.sections.push(s);
+        }
+        o.sections.sort((a, c) => a.start - c.start);
+      }
+      return o;
+    });
+    return R;
+  }
+
+  // Kaydı şablonun kutularına uygular (blocks yerinde değişir). Aynı türde ve aynı adlı kutu doldurulur, yoksa yeni kutu açılır;
+  // tablo için adı tutmasa da şablonun boştaki tablosu kullanılır. B: kutu yapıcıları, uid: kimlik üreticisi. Uyarıları döner.
+  function applyRecord(blocks, R, B, uid) {
+    const warn = [], used = new Set(), links = [];
+    const pick = (r, type = r.type, title = r.title) => {
+      const free = blocks.filter(x => x.type === type && !used.has(x));
+      let b = free.find(x => low(x.title) === low(title)) || (type === 'tablo' ? free[0] : null);
+      if (!b || type === 'sayac' || type === 'tur') {
+        blocks.push(b = B[type](title));
+        if (type === 'tablo' && r.cols.length) b.cols = []; // yeni tabloda varsayılan "Bitti" sütunu yerine kayıttakiler
+      } else if (title) b.title = title;
+      used.add(b); return b;
+    };
+    for (const r of R.blocks) {
+      const b = pick(r);
+      if (r.type === 'tablo') {
+        for (const c of r.cols) if (!b.cols.some(x => low(x.name) === low(c))) b.cols.push({ id: uid(), name: c });
+        if (r.rows.length) b.rows = r.rows.map(x => ({ id: uid(), name: x.name, note: x.note, done: [], na: [] }));
+      } else if (r.type === 'adet' && r.items.length) b.items = r.items.map(x => ({ id: uid(), name: x.name, target: x.n, done: 0 }));
+      else if (r.type === 'liste' && r.items.length) b.items = r.items.map(x => ({ id: uid(), name: x.name, done: false }));
+      else if (r.type === 'tur') { b.spiral = r.spiral; b.rounds = r.rounds.map(x => ({ id: uid(), ...x })); }
+      else if (r.type === 'sayac') { b.base = r.base || 0; b.sections = r.sections.map(s => ({ id: uid(), ...s })); }
+      if (r.part) links.push([b, r.part]);
+    }
+    if (R.fields.length) {
+      const k = blocks.find(x => x.type === 'kart') || (blocks.push(B.kart()), blocks[blocks.length - 1]);
+      for (const f of R.fields) {
+        const ex = k.fields.find(x => low(x.name) === low(f.name));
+        if (ex) ex.v = f.v; else k.fields.push({ id: uid(), name: f.name, v: f.v });
+      }
+    }
+    if (R.notes.length) {
+      const n = blocks.find(x => x.type === 'notlar') || (blocks.push(B.notlar()), blocks[blocks.length - 1]);
+      for (const text of R.notes) n.notes.push({ id: uid(), t: Date.now(), text });
+    }
+    // Sayaçlar tablolardan önce yazılmış olabilir; parçaya bağlama en sonda.
+    for (const [b, name] of links) {
+      const t = blocks.find(x => x.type === 'tablo' && x.rows.some(r => low(r.name) === low(name)));
+      if (t) b.part = t.id + '/' + t.rows.find(r => low(r.name) === low(name)).id;
+      else warn.push(`${b.title}: "${name}" parçası bulunamadı, sayaç Çalış sekmesinde`);
+    }
+    return warn;
+  }
+
   // Adet listesinin toplamı. Hedefi aşan fazlalık sayılmaz.
   const adetSum = b => b.items.reduce((a, i) => ({ done: a.done + Math.min(i.done, i.target), total: a.total + i.target }), { done: 0, total: 0 });
 
@@ -141,7 +295,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);
