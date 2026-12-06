@@ -234,9 +234,18 @@
 
   // Oda çizimi. st: { n, stage, dim } (yoksa boş oda). h: oda yüksekliği, extra: duvara eklenecek çizim (büyük oda için).
   const RW = 8 + OY.STAGES.length * 12, RH = 34; // her aşamanın eşyasına 12 birimlik yer
-  // Duvar ve zemin binanın alan rengine çalar: açık duvar, daha koyu alt duvar şeridi, renge kayan parke
+  // Duvar ve zemin odanın rengine çalar (roomPal): açık duvar, daha koyu alt duvar şeridi, renge kayan parke
   const mix = (a, b, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - t) + parseInt(b.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const ODAK_PAL = ['#93b3ab', '#5f8178'], KUTUP_PAL = ['#bfa88c', '#8a7258'];
+  // Odanın rengi: ilk oda evin rengi, sonrakiler ortak paletin sıradaki renkleri; aynı evde renk tekrar etmez.
+  // Palet biterse (7. oda ve sonrası) aynı renkler daha açık tonla döner. Genel oda, alt odalardan sonra gelir.
+  function roomPal(areas, id) {
+    const a = areas.find(x => x.id === id); if (!a) return null;
+    const tops = areas.filter(x => !x.parent), top = a.parent || a.id, kids = areas.filter(x => x.parent === top);
+    const k = a.parent ? kids.findIndex(x => x.id === id) : kids.length;
+    const L = OY.PAL.length, base = OY.PAL[(tops.findIndex(x => x.id === top) + k) % L], t = Math.floor(k / L) * 0.3;
+    return t ? base.map(c => mix(c, '#ffffff', Math.min(t, 0.6))) : base;
+  }
   function room(x, y, name, kind, st, id, sel, h = RH, extra = '', pal = null) {
     const stage = st ? st.stage : 0, fy = y + h - 3;
     let s = box(x, y, RW, h, pal ? mix('#ffffff', pal[0], 0.3) : C.wall, 3, 0.6);
@@ -262,8 +271,8 @@
       if (kids.length && stats[t.id]) rooms.push({ id: t.id, name: t.name + ' (genel)', kind: 'genel', st: stats[t.id] });
       return { name: t.name, rooms, pal: OY.areaColor(ctx.areas, t.id) };
     });
-    blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak) }], pal: ODAK_PAL, tower: true });
-    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza) }], pal: KUTUP_PAL });
+    blds.push({ name: 'Odak Kulesi', rooms: [{ id: 'odak', name: 'Odak odası', kind: 'odak', st: mod(ctx.odak), pal: ODAK_PAL }], pal: ODAK_PAL, tower: true });
+    blds.push({ name: 'Kütüphane', rooms: [{ id: 'hafiza', name: 'Okuma salonu', kind: 'kutup', st: mod(ctx.hafiza), pal: KUTUP_PAL }], pal: KUTUP_PAL });
 
     const ground = ctx.deco.map(id => SHOP.find(s => s.id === id)).filter(s => s && s.place === 'ground');
     const gaps = Array.from({ length: blds.length + 1 }, () => []);
@@ -286,7 +295,7 @@
       out += box(x, top, b.w, b.h + 1, b.pal[0], 3, 0.8);
       b.rooms.forEach((rm, k) => {
         const c = k % b.cols, row = Math.floor(k / b.cols);
-        out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st, rm.id, rm.id === ctx.sel, RH, '', b.pal);
+        out += room(x + 2 + c * (RW + 2), top + b.up + 2 + row * (RH + 2), rm.name, rm.kind, rm.st, rm.id, rm.id === ctx.sel, RH, '', rm.pal || roomPal(ctx.areas, rm.id));
       });
       // Yuvarlak köşeli üçgen çatı; kulede pencere ve bayrak
       const mid = x + b.w / 2, peak = top - (b.tower ? 18 : 13);
@@ -406,7 +415,7 @@
     for (const h of hs) byDay[h.d] = (byDay[h.d] || 0) + 1;
     const last = hs.reduce((m, h) => (h.d > m ? h.d : m), '');
     const recent = hs.slice().reverse().sort((x, y) => y.d.localeCompare(x.d)).slice(0, 5).map(h => ({ d: h.d, title: g.HM.histTitle(tasks, h) }));
-    return pack(name, 'iş', hs.length, last, recent, byDay, general ? 'genel' : roomKind(a.name), OY.areaColor(ctx.areas, id));
+    return pack(name, 'iş', hs.length, last, recent, byDay, general ? 'genel' : roomKind(a.name), roomPal(ctx.areas, id));
   }
 
   // Tek odanın büyük çizimi (oda kartı için); dokunulamaz, adı kartın başlığında yazdığı için çizimde yok.
@@ -432,7 +441,7 @@
     return `<svg viewBox="0 0 ${RW} ${BH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false, BH, ex, info.pal)}</svg>`;
   }
 
-  const KS = { ON, POS, RW, ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  const KS = { ON, POS, RW, roomPal, ctxFor, roomInfo, roomSvg, periodCounts, periodRewards, FLOWER_DAYS, PAINT_WEEKS, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);
