@@ -46,6 +46,17 @@ assert.equal(KS.roomInfo(ctx2, [], 'b').n, 0, 'boş oda');
 assert.equal(KS.roomInfo(ctx2, [], 'ev').name, 'Ev (genel)');
 assert.equal(KS.roomInfo(ctx2, [], 'odak').unit, 'oturum');
 assert.equal(KS.roomInfo(ctx2, [], 'yok'), null);
+assert.equal(mi.kind, 'mutfak'); assert.equal(KS.roomInfo(ctx2, [], 'ev').kind, 'genel');
+assert.deepEqual(KS.roomInfo(ctx2, [], 'odak').per.months, Array(12).fill(0), 'günlük kaydı olmayan kule boş');
+
+// Dönem sayıları: bugün 2026-12-04 perşembe, hafta 30 Kasım pazartesi başlar
+const per = KS.periodCounts({ '2026-12-04': 2, '2026-11-30': 1, '2026-11-29': 4, '2026-12-01': 1, '2026-01-15': 3, '2025-12-31': 5, '2026-12-09': 7 }, '2026-12-04');
+assert.equal(per.day, 2); assert.equal(per.week, 4); assert.equal(per.month, 3); assert.equal(per.year, 11, 'geçen yıl ve gelecek gün sayılmaz');
+assert.equal(per.months[0], 3); assert.equal(per.months[10], 5); assert.equal(per.months[11], 3);
+assert.deepEqual(KS.roomInfo(ctx2, [], 'm').per.months.slice(10), [1, 1]);
+const big = KS.roomSvg(mi);
+assert.ok(big.startsWith('<svg') && !big.includes('data-room') && !big.includes('NaN') && !big.includes('undefined'), 'büyük çizim dokunulamaz');
+
 const sc2 = KS.scene(Object.assign({ hour: 12, streak: 0, deco: [], sel: 'm' }, ctx2));
 assert.ok(sc2.svg.includes('data-room="m"') && sc2.svg.includes('data-room="odak"'));
 

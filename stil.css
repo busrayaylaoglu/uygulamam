@@ -182,6 +182,16 @@ form.sec .seg button.on{background:var(--lila);border-color:var(--pxl);color:#24
 /* Kasaba */
 .town{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);margin:12px 0 6px;-webkit-overflow-scrolling:touch}
 .town svg{display:block}
+.room-big{margin:10px 0;line-height:0}
+.room-big svg{width:100%;height:auto;border-radius:6px}
+.stats.four{grid-template-columns:repeat(4,1fr);padding:0;margin:10px 0}
+.yb{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;height:110px;margin-bottom:6px}
+.yb div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+.yb i{width:100%;max-width:18px;min-height:2px;background:var(--acc-t);border-radius:3px 3px 0 0}
+.yb small{font-size:.7rem;color:var(--muted);line-height:1.4}
+.yb span{font-size:.72rem;color:var(--muted);margin-top:3px}
+.yb .now span{color:var(--ink);font-weight:700}
+.yb .fut{opacity:.35}
 .rl{list-style:none;margin:0;padding:0}
 .rl li{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:8px 0;border-top:1px solid var(--line)}
 .rl li small{grid-column:1/-1}

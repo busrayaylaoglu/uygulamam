@@ -135,7 +135,7 @@
     KINDS[kind].slice(0, stage).forEach((it, i) => { s += I[it](x + 4 + i * 12, fy); });
     s += `<text x="${x + 3}" y="${y + 6}" font-size="4.5" font-weight="700" fill="${C.ink}">${esc(String(name).slice(0, 18))}</text>`;
     if (sel) s += `<rect x="${x + 0.6}" y="${y + 0.6}" width="${RW - 1.2}" height="${RH - 1.2}" rx="2.6" fill="none" stroke="${C.ink}" stroke-width="1.2"/>`; // seçili oda çerçevesi
-    return `<g data-room="${esc(id)}" style="cursor:pointer"${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
+    return `<g${id ? ` data-room="${esc(id)}" style="cursor:pointer"` : ''}${st && st.dim ? ' opacity=".5"' : ''}><title>${esc(name)}</title>${s}</g>`;
   }
   const esc = s => s.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -243,26 +243,49 @@
   function ctxFor(S, mods, now) {
     const HM = g.HM, today = HM.dayKey(now), last = m => Object.keys(m).sort().pop() || '';
     return { areas: S.areas, hist: S.hist || [], today, hour: new Date(now).getHours(), streak: HM.streak(S.full, today), deco: S.deco || [],
-      odak: { n: mods.odakSessions, last: last(mods.odakByDay) }, hafiza: { n: mods.hafizaSessions, last: last(mods.hafizaByDay) } };
+      odak: { n: mods.odakSessions, last: last(mods.odakByDay), byDay: mods.odakByDay }, hafiza: { n: mods.hafizaSessions, last: last(mods.hafizaByDay), byDay: mods.hafizaByDay } };
   }
 
-  // Dokunulan odanın bilgisi: ad, aşama, sonraki eşyaya kalan, son iş günü ve son 5 iş (en yenisi önce).
+  // Gün → sayı tablosundan bugün, bu hafta (pazartesiden), bu ay, bu yıl ve bu yılın 12 ayı.
+  function periodCounts(byDay, today) {
+    const wk = g.HM.weekOf(today), mo = today.slice(0, 7), yr = today.slice(0, 4);
+    const o = { day: 0, week: 0, month: 0, year: 0, months: Array(12).fill(0) };
+    for (const d in byDay) {
+      const n = byDay[d];
+      if (d > today) continue;
+      if (d === today) o.day += n;
+      if (d >= wk) o.week += n;
+      if (d.startsWith(mo)) o.month += n;
+      if (d.startsWith(yr)) { o.year += n; o.months[+d.slice(5, 7) - 1] += n; }
+    }
+    return o;
+  }
+
+  // Dokunulan odanın bilgisi: ad, aşama, sonraki eşyaya kalan, son iş günü, son 5 iş (en yenisi önce),
+  // dönem sayıları (per) ve büyük çizim için oda türü (kind).
   // id bir alanın id'si ya da 'odak' / 'hafiza'. tasks: işin adını bulmak için; silinmiş iş "silinmiş iş" görünür.
   function roomInfo(ctx, tasks, id) {
-    const pack = (name, unit, n, last, recent) => ({ name, unit, n, last, recent, stage: OY.stageOf(n), need: OY.nextNeed(n),
-      dim: !!n && (!last || OY.daysBetween(last, ctx.today) >= OY.DIM_DAYS) });
-    if (id === 'odak') return pack('Odak Kulesi', 'oturum', ctx.odak.n, ctx.odak.last, []);
-    if (id === 'hafiza') return pack('Kütüphane', 'seans', ctx.hafiza.n, ctx.hafiza.last, []);
+    const pack = (name, unit, n, last, recent, byDay, kind) => ({ name, unit, n, last, recent, kind, per: periodCounts(byDay || {}, ctx.today),
+      stage: OY.stageOf(n), need: OY.nextNeed(n), dim: !!n && (!last || OY.daysBetween(last, ctx.today) >= OY.DIM_DAYS) });
+    if (id === 'odak') return pack('Odak Kulesi', 'oturum', ctx.odak.n, ctx.odak.last, [], ctx.odak.byDay, 'odak');
+    if (id === 'hafiza') return pack('Kütüphane', 'seans', ctx.hafiza.n, ctx.hafiza.last, [], ctx.hafiza.byDay, 'kutup');
     const a = ctx.areas.find(x => x.id === id); if (!a) return null;
     const p = a.parent && ctx.areas.find(x => x.id === a.parent);
-    const name = p ? p.name + ' · ' + a.name : ctx.areas.some(x => x.parent === a.id) ? a.name + ' (genel)' : a.name;
-    const hs = ctx.hist.filter(h => h.a === id);
+    const general = !p && ctx.areas.some(x => x.parent === a.id);
+    const name = p ? p.name + ' · ' + a.name : general ? a.name + ' (genel)' : a.name;
+    const hs = ctx.hist.filter(h => h.a === id), byDay = {};
+    for (const h of hs) byDay[h.d] = (byDay[h.d] || 0) + 1;
     const last = hs.reduce((m, h) => (h.d > m ? h.d : m), '');
     const recent = hs.slice().reverse().sort((x, y) => y.d.localeCompare(x.d)).slice(0, 5).map(h => ({ d: h.d, title: g.HM.histTitle(tasks, h) }));
-    return pack(name, 'iş', hs.length, last, recent);
+    return pack(name, 'iş', hs.length, last, recent, byDay, general ? 'genel' : roomKind(a.name));
   }
 
-  const KS = { ctxFor, roomInfo, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
+  // Tek odanın büyük çizimi (oda kartı için); dokunulamaz, adı kartın başlığında yazdığı için çizimde yok.
+  function roomSvg(info) {
+    return `<svg viewBox="0 0 ${RW} ${RH}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(info.name)}">${room(0, 0, '', info.kind, info.n ? info : null, '', false)}</svg>`;
+  }
+
+  const KS = { ctxFor, roomInfo, roomSvg, periodCounts, KINDS, roomKind, SHOP, scene, preview, buy, items: I, deco: D };
   g.KS = KS;
   if (typeof module !== 'undefined') module.exports = KS;
 })(typeof window !== 'undefined' ? window : globalThis);
