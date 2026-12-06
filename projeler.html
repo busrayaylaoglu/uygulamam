@@ -221,8 +221,12 @@ const BODY = {
       <div class="tt"><div>${esc(i.name)}</div></div>
       <button type="button" class="x" data-act="dell" data-b="${b.id}" data-i="${i.id}" aria-label="Sil: ${esc(i.name)}">×</button></div>`).join('')
     + `<form class="inline" data-form="liste-add" data-b="${b.id}"><input name="name" type="text" required maxlength="120" autocomplete="off" placeholder="Yeni adım" aria-label="Yeni adım"><button type="submit">Ekle</button></form>`
+    + toplu(b, 'liste', 'adım', 'Pensleri dik&#10;Omuzları birleştir&#10;Yakayı tak')
 };
 
+// Tek tek eklemenin yanında katlı "Toplu ekle": yapıştırılan her satır bir kayıt (PM.parseLines).
+const toplu = (b, m, how, ph) => det('tp-' + b.id, 'Toplu ekle', `<form class="add" data-form="toplu" data-b="${b.id}" data-m="${m}"><label class="lbl">Her satır bir ${how}. Baştaki "-" ya da "1." atılır.
+  <textarea name="text" rows="5" maxlength="20000" required placeholder="${ph}"></textarea></label><button class="primary" type="submit">Hepsini sona ekle</button></form>`);
 const delBtn = (act, b, i, name) => `<button type="button" class="x" data-act="${act}" data-b="${b}" data-i="${i}" aria-label="Sil: ${esc(name)}">×</button>`;
 const sh = (ic, t) => `<h3 class="sh">${PX(ic, 16)}${t}</h3>`; // Düzenle sayfalarındaki ara başlık
 // Blok içindeki bir satırı yukarı / aşağı taşıyan iki küçük düğme.
@@ -262,12 +266,14 @@ const EDIT = {
       <input type="number" class="num" inputmode="numeric" min="1" max="10000" value="${i.target}" data-num="tgt" data-b="${b.id}" data-i="${i.id}" aria-label="Hedef adet: ${esc(i.name)}">
       ${mvBtns(b.id, i.id, n, b.items.length, i.name)}${delBtn('deli', b.id, i.id, i.name)}</div>`).join('')
     + `<form class="inline" data-form="adet-add" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="ör. 15 cm kare" aria-label="Parça">
-      <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`,
+      <input name="n" type="number" class="num" inputmode="numeric" required min="1" max="10000" placeholder="Adet" aria-label="Adet"><button type="submit">Ekle</button></form>`
+    + toplu(b, 'adet', 'parça: "Ad · adet" (adet yoksa 1)', '15 cm kare · 12&#10;Göbek karesi · 4'),
   tablo: b => `${sh('yarn', 'Parçalar (satırlar)')}`
     + b.rows.map((r, n) => `<div class="task"><div class="tt">${esc(r.name)}${r.note ? ` <small>${esc(r.note)}</small>` : ''}</div>${mvBtns(b.id, r.id, n, b.rows.length, r.name)}${delBtn('delr', b.id, r.id, r.name)}</div>`).join('')
     + `<form class="add" data-form="tablo-row" data-b="${b.id}"><input name="name" type="text" required maxlength="60" autocomplete="off" placeholder="Parça (ör. Kol ×2)" aria-label="Parça">
-      <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>
-      ${sh('star', 'Aşamalar (sütunlar)')}`
+      <input name="note" type="text" maxlength="80" autocomplete="off" placeholder="Not (ör. kumaş katlı, verev)" aria-label="Not"><button type="submit">Parça ekle</button></form>`
+    + toplu(b, 'tablo', 'parça: "Ad · not" (not isteğe bağlı)', 'Ön beden · kumaş katlı, 1 kat&#10;Kol ×2 · verev&#10;Yaka')
+    + `${sh('star', 'Aşamalar (sütunlar)')}`
     + b.cols.map(c => `<div class="task"><div class="tt">${esc(c.name)}</div>${delBtn('delc', b.id, c.id, c.name)}</div>`).join('')
     + `<form class="inline" data-form="tablo-col" data-b="${b.id}"><input name="name" type="text" required maxlength="20" autocomplete="off" placeholder="ör. Ütülendi" aria-label="Aşama"><button type="submit">Ekle</button></form>`,
   sayac: b => {
@@ -558,6 +564,13 @@ document.addEventListener('submit', e => {
     if (k.rounds.length + rs.length > 1000) return toast('En fazla 1000 tur olabilir');
     k.rounds.push(...rs.map(r => ({ id: uid(), ...r })));
     return commit(rs.length + ' tur eklendi');
+  }
+  if (kind === 'toplu') {
+    const m = f.dataset.m, ls = PM.parseLines(v.text, m), arr = k && (m === 'tablo' ? k.rows : k.items);
+    if (!arr || !ls.length) return toast('Eklenecek satır yok');
+    arr.push(...ls.map(x => m === 'tablo' ? { id: uid(), name: x.name, note: x.note, done: [], na: [] }
+      : m === 'adet' ? { id: uid(), name: x.name, target: x.n, done: 0 } : { id: uid(), name: x.name, done: false }));
+    return commit(ls.length + ' satır eklendi');
   }
   if (!name) return kind === 'sec' ? toast('Bölüme bir ad ver') : undefined;
   if (kind === 'rename-p') { p.name = name; return commit('Kaydedildi'); }

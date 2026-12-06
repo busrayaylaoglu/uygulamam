@@ -70,6 +70,21 @@
     return out;
   }
 
+  // Toplu ekleme: her satır bir kayıt. Baştaki "- ", "• ", "3. " gibi liste işaretleri atılır.
+  // tablo: "Ad · not", adet: "Ad · adet" (adet yoksa 1), liste: satırın tamamı. En çok 200 satır.
+  function parseLines(text, mode) {
+    const out = [];
+    for (const raw of String(text).split(/\r?\n/)) {
+      const t = raw.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, '').trim(); if (!t) continue;
+      if (mode === 'liste') { out.push({ name: t.slice(0, 120) }); continue; }
+      const i = t.indexOf('·'), name = (i < 0 ? t : t.slice(0, i)).trim().slice(0, 60), rest = i < 0 ? '' : t.slice(i + 1).trim();
+      if (!name) continue;
+      if (mode === 'tablo') out.push({ name, note: rest.slice(0, 80) });
+      else { const n = parseInt(rest, 10); out.push({ name, n: n >= 1 ? Math.min(n, 10000) : 1 }); }
+    }
+    return out.slice(0, 200);
+  }
+
   // Adet listesinin toplamı. Hedefi aşan fazlalık sayılmaz.
   const adetSum = b => b.items.reduce((a, i) => ({ done: a.done + Math.min(i.done, i.target), total: a.total + i.target }), { done: 0, total: 0 });
 
@@ -126,7 +141,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

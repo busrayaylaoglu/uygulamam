@@ -128,6 +128,15 @@ assert.equal(tr[10].text, 'kapat');
 assert.equal(PM.parseRounds('').length, 0);
 assert.equal(PM.parseRounds('1-99999: sık').length, 200, 'aşırı aralık sınırlanır');
 
+// Toplu ekleme
+assert.deepEqual(PM.parseLines('- Ön beden · kumaş katlı, 1 kat\n\n  Kol ×2\nArka · a · b', 'tablo'),
+  [{ name: 'Ön beden', note: 'kumaş katlı, 1 kat' }, { name: 'Kol ×2', note: '' }, { name: 'Arka', note: 'a · b' }]);
+assert.deepEqual(PM.parseLines('15 cm kare · 12\n• Göbek · x\nKenar · 99999', 'adet'),
+  [{ name: '15 cm kare', n: 12 }, { name: 'Göbek', n: 1 }, { name: 'Kenar', n: 10000 }]);
+assert.deepEqual(PM.parseLines('1. Pens dik\n2) Omuz · yan\n2 düz 2 ters', 'liste').map(x => x.name), ['Pens dik', 'Omuz · yan', '2 düz 2 ters']);
+assert.equal(PM.parseLines(' · not', 'tablo').length, 0, 'adsız satır atlanır');
+assert.equal(PM.parseLines('a\n'.repeat(300), 'liste').length, 200);
+
 // Döngülü sıra notları: bölüm 21'de başlar, 2 sıralık döngü (tek / çift); 4 sıralık döngüde boş not.
 const notlu = { sections: [
   { start: 21, end: 30, pattern: 'duz', every: 0, rep: 2, notes: ['2 düz 2 ters', 'göründüğü gibi'] },
