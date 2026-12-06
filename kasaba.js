@@ -27,6 +27,8 @@
   const I = {
     table,
     chair: (x, fy) => r(x + 2, fy - 9, 1, 9, C.woodD) + r(x + 2, fy - 4, 6, 1, C.wood) + r(x + 7, fy - 3, 1, 3, C.woodD),
+    // Sola bakan sandalye: solundaki masaya döner
+    chairL: (x, fy) => `<g transform="matrix(-1 0 0 1 ${2 * x + 10} 0)">${I.chair(x, fy)}</g>`,
     stove: (x, fy) => r(x, fy - 9, 10, 9, C.gray) + r(x + 1, fy - 10, 3, 1, C.grayD) + r(x + 6, fy - 10, 3, 1, C.grayD) + r(x + 2, fy - 6, 6, 4, C.grayD),
     jars: (x, fy) => r(x, fy - 20, 10, 1, C.woodD) + r(x + 1, fy - 23, 2, 3, C.peachD) + r(x + 4, fy - 24, 2, 4, C.mintD) + r(x + 7, fy - 22, 2, 2, C.butterD),
     plant: (x, fy) => r(x + 3, fy - 4, 4, 4, C.peachD) + r(x + 2, fy - 8, 6, 4, C.leaf) + r(x + 4, fy - 10, 2, 2, C.leafD),
@@ -152,14 +154,14 @@
     is: ['officedesk', 'pc', 'books', 'officechair', 'desklamp', 'board', 'plant', 'rug'],
     calisma: ['officedesk', 'laptop', 'books', 'officechair', 'desklamp', 'board', 'clock', 'plant'],
     orgu: ['armchair', 'yarn', 'doll', 'scarf', 'sweater', 'yarnshelf', 'needles', 'ladder'],
-    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'cuttable', 'chair', 'threads', 'ironing'],
+    dikis: ['sewing', 'mannequin', 'plush', 'fabric', 'cuttable', 'chairL', 'threads', 'ironing'],
     oyun: ['cards', 'die', 'board', 'meeples', 'books', 'gameboxes', 'beanbag', 'dicetower'],
     hobi: ['doll', 'yarn', 'sewing', 'cards', 'fabric', 'puzzle', 'easel', 'plant'],
     balkon: ['bistro', 'flowerbox', 'hangingplant', 'drying', 'lantern', 'tea', 'herbs', 'birdfeeder'],
     bebek: ['crib', 'mobile', 'changer', 'rocker', 'plush', 'toybox', 'playmat', 'stars'],
     odak: ['cushion', 'candle', 'plant', 'bowl', 'lamp', 'rug', 'books', 'picture'],
     kutup: ['books', 'armchair', 'lamp', 'plant', 'picture', 'rug', 'candle', 'cushion'],
-    genel: ['table', 'chair', 'jars', 'plant', 'lamp', 'rug', 'picture', 'books']
+    genel: ['table', 'chairL', 'jars', 'plant', 'lamp', 'rug', 'picture', 'books']
   };
   // Her eşyanın odadaki yeri (soldan, oda genişliği RW). Duvar eşyaları altındaki eşyanın üstüne asılır;
   // ON'daki eşyalar üstünde durduğu eşyanın yerini alır. Yeni eşya gelince eskilerin yeri değişmez.
@@ -171,14 +173,14 @@
     is: { officedesk: 14, rug: 14, books: 46, board: 74, plant: 76 },
     calisma: { officedesk: 14, clock: 30, books: 46, board: 66, plant: 86 },
     orgu: { armchair: 8, yarn: 22, scarf: 24, doll: 36, sweater: 52, needles: 52, yarnshelf: 68, ladder: 86 },
-    dikis: { sewing: 10, fabric: 10, chair: 22, mannequin: 38, plush: 52, cuttable: 66, threads: 66, ironing: 84 },
+    dikis: { sewing: 10, fabric: 10, chairL: 22, mannequin: 38, plush: 52, cuttable: 66, threads: 66, ironing: 84 },
     oyun: { cards: 8, board: 8, die: 22, meeples: 36, books: 50, gameboxes: 64, beanbag: 78, dicetower: 90 },
     hobi: { doll: 8, yarn: 22, sewing: 38, fabric: 38, cards: 56, puzzle: 56, easel: 74, plant: 88 },
     balkon: { bistro: 8, flowerbox: 26, hangingplant: 40, drying: 50, lantern: 66, birdfeeder: 64, herbs: 82 },
     bebek: { crib: 8, changer: 26, stars: 28, rocker: 42, plush: 58, toybox: 70, playmat: 86 },
     odak: { cushion: 10, candle: 26, plant: 40, bowl: 54, picture: 54, rug: 53, lamp: 70, books: 86 },
     kutup: { books: 8, armchair: 24, picture: 26, rug: 24, lamp: 38, plant: 52, candle: 66, cushion: 80 },
-    genel: { table: 10, jars: 10, rug: 12, chair: 22, plant: 40, picture: 40, lamp: 54, books: 70 }
+    genel: { table: 10, jars: 10, rug: 12, chairL: 22, plant: 40, picture: 40, lamp: 54, books: 70 }
   };
   // Sıra önemli: "dikiş" içinde "iş" geçtiği için iş en sonda ve kelime başında aranır; "amigurumi bebek" örgüdür, bebek odası değil.
   const KIND_RX = [['mutfak', /mutfak/], ['banyo', /banyo|tuvalet/], ['yatak', /yatak|uyku/], ['salon', /salon|oturma/],
