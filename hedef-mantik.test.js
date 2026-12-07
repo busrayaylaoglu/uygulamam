@@ -162,4 +162,30 @@ assert.deepEqual(A.hist, []);
 HM.toggleStep(A, ev, 's1', T);
 assert.equal(HM.stepDone(ev, 's1', T + 7 * 86400e3), false, 'yeni haftada adımlar sıfırlanır');
 
+// N haftada bir / N ayda bir: son yapıldığı haftadan (aydan) sayılır; jetonu haftalık (aylık) kadar
+const row = (t, d) => ({ d, ts: 0, t, a: '', p: '', c: 0 });
+const W = { tasks: [], areas: [], full: [], coins: 0, xp: 0, hist: [] };
+const h6 = { id: 'h6', period: 'week', every: 6, done: null, steps: [{ id: 'a', name: 'Adım', day: 1 }] };
+const a6 = { id: 'a6', period: 'month', every: 6, done: null };
+W.tasks.push(h6, a6);
+assert.equal(HM.dueToday(W, h6, T) && HM.dueToday(W, a6, T), true, 'hiç yapılmadıysa bu dönem');
+W.hist.push(row('h6', '2026-11-10'), row('a6', '2026-09-10'));
+assert.equal(HM.nextDue(W, h6, T), '2026-12-21', '9 Kasım haftasından 6 hafta sonra');
+assert.equal(HM.nextDue(W, a6, T), '2027-03-01', 'eylülden 6 ay sonra, yıl döner');
+assert.deepEqual(HM.stepsToday(W, T), [], 'sırası gelmeyen haftanın adımı bugün görünmez');
+W.hist = [row('h6', '2026-10-20'), row('a6', '2026-06-03')];
+assert.equal(HM.dueToday(W, h6, T), true, '19 Ekim haftasından 6 hafta sonra bu hafta');
+assert.equal(HM.dueToday(W, a6, T), true, 'haziran + 6 = aralık');
+assert.equal(HM.freqLabel(h6), '6 haftada bir');
+assert.equal(HM.freqLabel(a6), '6 ayda bir');
+assert.equal(HM.freqLabel({ period: 'month' }), 'aylık');
+assert.equal(HM.coinsOf(a6), HM.COINS.month, '6 ayda bir de aylık kadar');
+
+// Ödül fiyatları bir kez 10 ile çarpılır, bakiye de (kazanılanın değeri değişmesin)
+const E = { coins: 35, rewards: [{ cost: 80 }] };
+assert.equal(HM.priceX10(E), true);
+assert.deepEqual([E.coins, E.rewards[0].cost], [350, 800]);
+assert.equal(HM.priceX10(E), false, 'ikinci kez çarpılmaz');
+assert.equal(HM.seed().p10, 1, 'yeni kayıt zaten yeni fiyatlarla başlar');
+
 console.log('Tüm testler geçti');

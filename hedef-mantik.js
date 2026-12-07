@@ -60,18 +60,27 @@
     for (const h of S.hist || []) if (h.t === task.id && !h.s && h.d < before && h.d > m) m = h.d;
     return m;
   }
-  // Günlük görevin sıradaki günü: haftanın seçili günleri ya da son yapıldığı günden N gün sonra.
-  // Bugün yapıldıysa ya da zamanı geçtiyse bugün. Haftalık, aylık ve tek seferlikte hep bugün.
+  const addMonths = (m, n) => { const x = +m.slice(0, 4) * 12 + +m.slice(5, 7) - 1 + n; return Math.floor(x / 12) + '-' + pad(x % 12 + 1); };
+  // Sıradaki gün: günlükte haftanın seçili günleri ya da son yapıldığı günden N gün sonra; N haftada / N ayda birde
+  // son yapıldığı haftadan N hafta sonraki pazartesi / ayından N ay sonraki ayın 1'i. Bu dönem yapıldıysa ya da zamanı
+  // geldiyse (geçtiyse) bugün. Tek seferlikte hep bugün. dueToday haftalık ve aylıkta "bu dönem sırası geldi" demektir.
   function nextDue(S, task, t) {
     const k = dayKey(t);
-    if (task.period !== 'day' || isDone(task, t)) return k;
+    if (task.period === 'once' || isDone(task, t)) return k;
+    if (task.period !== 'day') {
+      if (!(task.every > 1)) return k;
+      const wk = task.period === 'week', L = lastDone(S, task, wk ? weekOf(k) : k.slice(0, 7) + '-01');
+      const n = !L ? k : wk ? shiftDay(weekOf(L), 7 * task.every) : addMonths(L, task.every) + '-01';
+      return n > k ? n : k;
+    }
     if (task.days && task.days.length) { for (let i = 0; i < 7; i++) { const d = shiftDay(k, i); if (task.days.includes(wd(d))) return d; } }
     if (task.every > 1) { const L = lastDone(S, task, k), n = L ? shiftDay(L, task.every) : k; return n > k ? n : k; }
     return k;
   }
   const dueToday = (S, task, t) => nextDue(S, task, t) === dayKey(t);
-  const freqLabel = task => task.days && task.days.length ? task.days.slice().sort().map(d => WD[d]).join(', ')
-    : task.every > 1 ? task.every + ' günde bir' : 'günlük';
+  const EVERY = { day: 'günde', week: 'haftada', month: 'ayda' }, ONE = { day: 'günlük', week: 'haftalık', month: 'aylık', once: 'tek seferlik' };
+  const freqLabel = task => task.period === 'day' && task.days && task.days.length ? task.days.slice().sort().map(d => WD[d]).join(', ')
+    : task.every > 1 && EVERY[task.period] ? task.every + ' ' + EVERY[task.period] + ' bir' : ONE[task.period];
 
   // Bugünün zamanı gelmiş bütün günlük hedefleri bittiyse bugünü "tam gün" say; değilse çıkar. Geçmiş günler değişmez.
   // Günlük hedef var ama bugün hiçbirinin günü değilse dinlenme günüdür, tam gün sayılır.
@@ -137,10 +146,10 @@
     syncFull(S, t);
     return sd.ids.includes(sid);
   }
-  // Haftalık görevin bugün yapılacak adımları: günü bugün olanlar ve günü geçip bitmemiş olanlar.
+  // Haftalık görevin bugün yapılacak adımları: günü bugün olanlar ve günü geçip bitmemiş olanlar (N haftada birde sadece sırası gelen hafta).
   function stepsToday(S, t) {
     const k = dayKey(t), w = wd(k), out = [];
-    for (const task of S.tasks) if (task.period === 'week' && hasSteps(task))
+    for (const task of S.tasks) if (task.period === 'week' && hasSteps(task) && dueToday(S, task, t))
       for (const st of task.steps) if (st.day && (st.day === w || (st.day < w && !stepDone(task, st.id, t)))) out.push({ task, st, late: st.day < w });
     return out;
   }
@@ -198,12 +207,21 @@
       areas: [ev, a('Mutfak', ev.id), a('Banyo', ev.id), a('Yatak odası', ev.id), a('Salon', ev.id), is, hobi, kisisel,
         Object.assign(a('Kitap okuma', kisisel.id), { key: 'kitap' })],
       tasks: [],
+      p10: 1,
       rewards: [
-        { id: uid(), name: 'Bir bölüm dizi', cost: 50 },
-        { id: uid(), name: 'Kahve keyfi', cost: 80 },
-        { id: uid(), name: 'Yeni ip ya da kumaş', cost: 500 }
+        { id: uid(), name: 'Bir bölüm dizi', cost: 500 },
+        { id: uid(), name: 'Kahve keyfi', cost: 800 },
+        { id: uid(), name: 'Yeni ip ya da kumaş', cost: 5000 }
       ]
     };
+  }
+  // Aralık 2026: ödüller ve kasaba süsleri 10 kat pahalandı (görev jetonu aynı). Eski kayıtta bakiye ve ödül fiyatları
+  // bir kez 10 ile çarpılır, böylece kazanılmış jetonun değeri değişmez. Eski bir yedek geri yüklenince de bir kez çalışır.
+  function priceX10(S) {
+    if (S.p10) return false;
+    S.p10 = 1; S.coins *= 10;
+    S.rewards.forEach(r => { r.cost *= 10; });
+    return true;
   }
   // Kişisel ev ve içinde Kitap okuma odası (key: 'kitap', okunan sayfalar bu odaya yazılır). Bir kez eklenir;
   // kullanıcı silerse geri gelmez. "Kişisel" adlı bir ana alan zaten varsa oda onun içine açılır.
@@ -230,7 +248,7 @@
       if (r && r.v === 1 && Array.isArray(r.tasks) && Array.isArray(r.areas)) {
         const S = Object.assign({ coins: 0, xp: 0, full: [], rewards: [], log: [], hist: [], deco: [] }, r);
         // Yeni odanın id'si sayfalar arasında aynı kalsın diye hemen kaydedilir.
-        if (addKitap(S)) try { save(S); } catch (e) { /* yer yoksa bir sonraki kayıtta yazılır */ }
+        if (priceX10(S) | addKitap(S)) try { save(S); } catch (e) { /* yer yoksa bir sonraki kayıtta yazılır */ }
         return S;
       }
     } catch (e) { /* bozuk kayıt: aşağıda yeni başlar */ }
@@ -238,7 +256,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const HM = { COINS, LVL, MULT, coinsOf, share, hasSteps, stepDone, wd, WD, lastDone, nextDue, dueToday, freqLabel, toggleStep, stepsToday, jobs, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, goalPages, readPages, syncPages, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
+  const HM = { COINS, LVL, MULT, coinsOf, share, hasSteps, stepDone, wd, WD, lastDone, nextDue, dueToday, freqLabel, toggleStep, stepsToday, jobs, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, goalPages, readPages, syncPages, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, priceX10, histTitle, seed, load, save };
   g.HM = HM;
   if (typeof module !== 'undefined') module.exports = HM;
 })(typeof window !== 'undefined' ? window : globalThis);

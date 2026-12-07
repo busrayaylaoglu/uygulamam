@@ -29,15 +29,15 @@ for (const k in KS.KINDS) {
 for (const s of KS.SHOP) if (s.place === 'ground') assert.ok(KS.deco[s.id], `${s.id} çizimi yok`);
 
 // Satın alma
-const S = { coins: 100, deco: [], log: [] };
+const S = { coins: 1000, deco: [], log: [] };
 assert.equal(KS.buy(S, 'kedi', '2026-12-04'), true);
 assert.equal(S.coins, 0);
 assert.deepEqual(S.deco, ['kedi']);
 assert.equal(S.log[0].type, 'deco');
 assert.equal(KS.buy(S, 'saksi', '2026-12-04'), false, 'jeton yetmez');
-S.coins = 500;
+S.coins = 5000;
 assert.equal(KS.buy(S, 'kedi', '2026-12-04'), false, 'aynı süs iki kez alınmaz');
-assert.equal(S.coins, 500);
+assert.equal(S.coins, 5000);
 
 // Sahne: odalar, kule, kütüphane ve süsler çizilir
 const areas = [{ id: 'ev', name: 'Ev', parent: null }, { id: 'm', name: 'Mutfak', parent: 'ev' }, { id: 'h', name: 'Hobi', parent: null }];

@@ -36,11 +36,8 @@
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
 const PER = { day: 'Bugün', week: 'Bu hafta', month: 'Bu ay', once: 'Yapılacaklar' };
-const PER_SHORT = { day: 'günlük', week: 'haftalık', month: 'aylık', once: 'tek seferlik' };
-// Formlardaki "ne zaman" seçenekleri. day/week/month tekrarlı hedef, diğerleri tek seferlik iş.
-const KIND = { day: 'Her gün', week: 'Her hafta', month: 'Her ay', today: 'Sadece bugün', tomorrow: 'Yarın', date: 'Başka gün…', none: 'Tarihsiz' };
-const SEG_KINDS = { day: ['day', 'today', 'tomorrow'], week: ['week'], month: ['month'], once: ['today', 'tomorrow', 'date', 'none'] };
-const SEG_TITLE = { day: 'Yeni hedef ya da iş', week: 'Yeni haftalık hedef', month: 'Yeni aylık hedef', once: 'Yeni iş' };
+// Alanlar'daki kısa ekleme formunun "ne zaman" seçenekleri. day/week/month tekrarlı hedef, diğerleri tek seferlik iş.
+const KIND = { day: 'Her gün', week: 'Her hafta', month: 'Her ay', today: 'Sadece bugün', tomorrow: 'Yarın', none: 'Tarihsiz' };
 function kindSelect(kinds) {
   return kinds.length === 1 ? `<input type="hidden" name="kind" value="${kinds[0]}">`
     : `<select name="kind" aria-label="Ne zaman">${kinds.map(k => `<option value="${k}">${KIND[k]}</option>`).join('')}</select>`;
@@ -65,20 +62,18 @@ function confirmTap(b, fn) {
 
 const tops = () => S.areas.filter(a => !a.parent);
 const kids = id => S.areas.filter(a => a.parent === id);
-function areaOptions(sel) {
-  const all = tops().flatMap(a => [a, ...kids(a.id)]);
-  return `<option value="">Alansız</option>` + all.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(HM.areaPath(S, a.id))}</option>`).join('');
-}
-// Günlük görevin sıradaki günü: "Yarın", "Pazartesi" ya da "12.12".
-function nextLabel(k, today) {
+// Görevin sıradaki zamanı: "Yarın", "Pazartesi", "12.12"; haftalıkta "21.12 haftası", aylıkta "Mart".
+function nextLabel(k, today, p) {
+  if (p === 'week') return HM.dm(k) + ' haftası';
+  if (p === 'month') return new Date(k + 'T12:00:00').toLocaleDateString('tr-TR', k.slice(0, 4) === today.slice(0, 4) ? { month: 'long' } : { month: 'long', year: 'numeric' });
   if (k === HM.shiftDay(today, 1)) return 'Yarın';
   return k <= HM.shiftDay(today, 6) ? new Date(k + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long' }) : HM.dm(k);
 }
 function row(t, showArea) {
   const d = HM.isDone(t), today = HM.dayKey();
-  const nx = t.period === 'day' ? HM.nextDue(S, t) : today;
-  const when = t.period === 'day' ? HM.freqLabel(t) + (nx !== today ? ' · sıradaki ' + nextLabel(nx, today) : '')
-    : t.period !== 'once' ? PER_SHORT[t.period] : !t.due ? 'tek seferlik' : d && t.due < today ? HM.dm(t.due) : HM.dueLabel(t.due, today);
+  const nx = HM.nextDue(S, t);
+  const when = t.period !== 'once' ? HM.freqLabel(t) + (nx !== today ? ' · sıradaki ' + nextLabel(nx, today, t.period) : '')
+    : !t.due ? 'tek seferlik' : d && t.due < today ? HM.dm(t.due) : HM.dueLabel(t.due, today);
   // Sayfa hedefi: bu dönemde okunan sayfa, Kitaplarım'daki girişlerden sayılır.
   const pg = HM.goalPages(S, t), books = pg ? KT.load().books : null, pp = books ? HM.readPages(books, t.period) : 0;
   const meta = books ? `${PER[t.period]} ${pp} / ${pg} sayfa` : showArea ? HM.areaPath(S, t.area) + ' · ' + when : when;
@@ -90,7 +85,7 @@ function row(t, showArea) {
     <button type="button" class="chk" data-t="${t.id}" aria-pressed="${d}" aria-label="${pg ? 'Sayfa gir' : d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
     <button type="button" class="tt tl" data-edit="${t.id}" aria-expanded="${editId === t.id}" aria-label="Düzenle: ${esc(t.title)}"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(meta + extra)} · ${HM.coinsOf(t)} jeton</small>${books ? `<div class="meter"><div style="width:${Math.min(100, pp / pg * 100)}%"></div></div>` : ''}</button>
     <button type="button" class="x" data-del="${t.id}" aria-label="Sil: ${esc(t.title)}">×</button></div>${books && showArea ? readForm(books) : ''}
-    ${steps.map((x, i) => stepRow(t, x, i)).join('')}${editId === t.id ? editForm(t) : ''}`;
+    ${steps.map((x, i) => stepRow(t, x, i)).join('')}${editId === t.id ? taskForm(t) : ''}`;
 }
 // Adım satırı: görevin altında girintili. `full` ise "Görev › Adım" yazar (Bugün listesinde).
 function stepRow(t, st, i, full, late) {
@@ -99,27 +94,72 @@ function stepRow(t, st, i, full, late) {
     <button type="button" class="chk" data-st="${t.id}" data-s="${st.id}" aria-pressed="${d}" aria-label="${d ? 'Geri al' : 'Tamamla'}: ${esc(st.name)}">${d ? '✓' : ''}</button>
     <div class="tt"><div>${esc(full ? t.title + ' › ' + st.name : st.name)}</div><small class="${late ? 'late' : ''}">${st.day ? HM.WD[st.day] + ' · ' : ''}${HM.share(t, i)} jeton</small></div></div>`;
 }
-// Göreve dokununca açılan düzenleme kartı: ad, zorluk, sıklık (günlükte), alan ve adımlar.
-function stepInput(st, week) {
+// Adım satırı: adı, günü (sadece haftalıkta görünür; dokundukça Pzt → … → Paz → Gün yok) ve silme.
+function stepInput(st) {
+  const d = (st && st.day) || '';
   return `<div class="stp"><input type="hidden" name="sid" value="${st ? st.id : ''}"><input name="sn" type="text" maxlength="60" autocomplete="off" placeholder="Adım (ör. Süpür)" aria-label="Adım" value="${st ? esc(st.name) : ''}">
-    ${week ? `<select name="sday" aria-label="Adımın günü"><option value="">Gün yok</option>${HM.WD.slice(1).map((w, i) => `<option value="${i + 1}"${st && st.day === i + 1 ? ' selected' : ''}>${w}</option>`).join('')}</select>` : ''}
+    <input type="hidden" name="sday" value="${d}"><button type="button" class="dy" data-cyc aria-label="Adımın günü: ${d ? HM.WD[d] : 'yok'}">${d ? HM.WD[d] : 'Gün yok'}</button>
     <button type="button" class="x" data-rmstep aria-label="Adımı sil">×</button></div>`;
 }
-function editForm(t) {
-  const lvl = t.lvl === undefined ? 1 : t.lvl, fr = t.days && t.days.length ? 'days' : t.every > 1 ? 'every' : 'all', week = t.period === 'week';
-  const freq = t.period !== 'day' ? '' : `<label class="lbl">Sıklık <select name="freq">${[['all', 'Her gün'], ['days', 'Haftanın belli günleri'], ['every', 'Birkaç günde bir (son yaptığın günden)']].map(([k, l]) => `<option value="${k}"${k === fr ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-    <div class="wdays" data-fr="days"${fr === 'days' ? '' : ' hidden'}>${HM.WD.slice(1).map((w, i) => `<label><input type="checkbox" name="days" value="${i + 1}"${(t.days || []).includes(i + 1) ? ' checked' : ''}>${w}</label>`).join('')}</div>
-    <label class="lbl" data-fr="every"${fr === 'every' ? '' : ' hidden'}>Kaç günde bir? <input name="every" type="number" inputmode="numeric" min="2" max="30" step="1" value="${t.every > 1 ? t.every : 3}"></label>`;
-  return `<form class="edit" data-form="edit" data-id="${t.id}">
-    <input name="title" type="text" required maxlength="120" autocomplete="off" aria-label="Görevin adı" value="${esc(t.title)}">
-    <label class="lbl">Zorluk <select name="lvl">${HM.LVL.map((l, i) => `<option value="${i}"${i === lvl ? ' selected' : ''}>${l} · ${HM.coinsOf({ period: t.period, lvl: i })} jeton</option>`).join('')}</select></label>
-    ${freq}
-    <label class="lbl">Alan <select name="area">${areaOptions(t.area)}</select></label>
-    <p class="lbl">Adımlar${week ? ' (istersen her adıma bir gün seç)' : ''}: her adım jetonun payını alır</p>
-    <div class="stps" data-week="${week ? 1 : ''}">${(t.steps || []).map(x => stepInput(x, week)).join('')}</div>
+const FR = [['all', 'Her gün'], ['days', 'Belli günler'], ['int', 'Aralıklı'], ['once', 'Bir kez']];
+const UNITS = [['g', 'gün'], ['h', 'hafta'], ['a', 'ay']], U2P = { g: 'day', h: 'week', a: 'month' }, P2U = { day: 'g', week: 'h', month: 'a' };
+const QUICK = [['1h', 'Haftada bir'], ['1a', 'Ayda bir'], ['6h', '6 haftada bir'], ['6a', '6 ayda bir']];
+const ONCE = [['today', 'Bugün'], ['tomorrow', 'Yarın'], ['date', 'Tarih seç'], ['none', 'Tarihsiz']];
+// Düğme gibi görünen seçenekler (radio): açılır liste yerine tek dokunuşla seçilir.
+const radios = (name, opts, sel, label) => `<div class="sgm" role="radiogroup" aria-label="${label}">${opts.map(([v, l]) => `<label><input type="radio" name="${name}" value="${v}"${String(v) === String(sel) ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+// Ekleme ve düzenleme kartı: ad, ne sıklıkla, zorluk, alan, adımlar. Yeni görevde sıklık açık sekmeye göre gelir.
+function taskForm(t) {
+  const today = HM.dayKey(), x = t || { period: seg, lvl: 1, area: S.lastArea, due: today };
+  const fr = x.period === 'once' ? 'once' : x.days && x.days.length ? 'days' : x.period === 'day' && !(x.every > 1) ? 'all' : 'int';
+  const kind = !x.due ? 'none' : x.due === today ? 'today' : x.due === HM.shiftDay(today, 1) ? 'tomorrow' : 'date';
+  const areas = [['', 'Alansız'], ...tops().flatMap(a => [a, ...kids(a.id)]).map(a => [a.id, esc(a.name)])];
+  return `<form class="tf${t ? ' edit' : ''}" data-form="${t ? 'edit' : 'task'}"${t ? ` data-id="${t.id}"` : ''}>
+    <input name="title" type="text" required maxlength="120" autocomplete="off" placeholder="Görevin adı (ör. Klimayı temizle)" aria-label="Görevin adı" value="${t ? esc(t.title) : ''}">
+    <p class="lbl">Ne sıklıkla?</p>${radios('fr', FR, fr, 'Ne sıklıkla')}
+    <div class="wdays" data-fr="days" role="group" aria-label="Hangi günler">${HM.WD.slice(1).map((w, i) => `<label><input type="checkbox" name="days" value="${i + 1}"${(x.days || []).includes(i + 1) ? ' checked' : ''}><span>${w}</span></label>`).join('')}</div>
+    <div data-fr="int"><div class="every"><span>Her</span><button type="button" data-n="-1" aria-label="Azalt">−</button><input name="every" type="number" inputmode="numeric" min="1" max="30" step="1" value="${x.every > 1 ? x.every : 1}" aria-label="Kaç"><button type="button" data-n="1" aria-label="Artır">+</button>${radios('unit', UNITS, P2U[x.period] || 'g', 'Birim')}</div>
+      <div class="chips">${QUICK.map(([q, l]) => `<button type="button" data-q="${q}">${l}</button>`).join('')}</div></div>
+    <div data-fr="once">${radios('kind', ONCE, kind, 'Ne zaman')}<input type="date" name="date" value="${kind === 'date' ? x.due : ''}" aria-label="Tarih"></div>
+    <p class="sum" aria-live="polite"></p>
+    <p class="lbl">Zorluk</p>${radios('lvl', HM.LVL.map((l, i) => [i, l]), x.lvl === undefined ? 1 : x.lvl, 'Zorluk')}
+    <p class="lbl">Alan</p>${radios('area', areas, x.area || '', 'Alan')}
+    <p class="lbl">Adımlar (isteğe bağlı): her adım jetonun payını alır</p>
+    <div class="stps">${(x.steps || []).map(stepInput).join('')}</div>
     <button type="button" class="link add-step" data-addstep>+ Adım ekle</button>
-    <div class="row"><button class="primary" type="submit">Kaydet</button><button type="button" data-edit="${t.id}">Vazgeç</button></div>
+    <div class="row"><button class="primary" type="submit">${t ? 'Kaydet' : 'Ekle'}</button>${t ? `<button type="button" data-edit="${t.id}">Vazgeç</button>` : ''}</div>
   </form>`;
+}
+// Formdaki sıklık seçimi: { period, due, days?, every? } ya da hata yazısı. Alanlar'daki kısa formda sadece `kind` var.
+function readFreq(f) {
+  const fd = new FormData(f), v = Object.fromEntries(fd), today = HM.dayKey();
+  const fr = v.fr || ({ day: 'all', week: 'int', month: 'int' }[v.kind] || 'once');
+  if (fr === 'once') {
+    const due = v.kind === 'today' ? today : v.kind === 'tomorrow' ? HM.shiftDay(today, 1) : v.kind === 'date' ? v.date : null;
+    return due !== null && !/^\d{4}-\d{2}-\d{2}$/.test(due) ? 'Bir tarih seç' : { period: 'once', due };
+  }
+  if (fr === 'all') return { period: 'day', due: null };
+  if (fr === 'days') { const days = fd.getAll('days').map(Number).filter(d => d >= 1 && d <= 7); return days.length ? { period: 'day', due: null, days } : 'En az bir gün seç'; }
+  const n = v.fr ? +v.every : 1, period = U2P[v.unit || P2U[v.kind]];
+  if (!period || !(Number.isInteger(n) && n >= 1 && n <= 30)) return '1 ile 30 arası bir sayı yaz';
+  return n > 1 ? { period, due: null, every: n } : { period, due: null };
+}
+// Kartta sadece seçili sıklığın ayarı açık; adım günü sadece haftalıkta görünür; özet satırı seçimi cümleyle yazar.
+function syncForm(f) {
+  const fr = f.elements.fr.value, dt = f.elements.date, r = readFreq(f);
+  f.querySelectorAll('[data-fr]').forEach(x => { x.hidden = x.dataset.fr !== fr; });
+  dt.hidden = f.elements.kind.value !== 'date'; dt.required = fr === 'once' && !dt.hidden;
+  f.classList.toggle('wk', r.period === 'week');
+  if (typeof r === 'string') { f.querySelector('.sum').textContent = r; return; }
+  const t = Object.assign({ lvl: +f.elements.lvl.value }, r), w = r.period === 'once' ? (r.due ? HM.dueLabel(r.due) : 'Tarihsiz') : HM.freqLabel(t);
+  f.querySelector('.sum').textContent = w[0].toLocaleUpperCase('tr') + w.slice(1) + ' · ' + PER[r.period] + ' sekmesinde'
+    + (r.days ? ', o günlerde' : r.every ? ', sırası gelince' : '') + ' · ' + HM.coinsOf(t) + ' jeton';
+}
+// Görevin sıklığını formdan gelenle değiştir. Bu dönem bitmiş görev yeni sıklığında da bitmiş kalır (jeton ikinci kez verilmez).
+function setFreq(t, r) {
+  const was = HM.isDone(t);
+  delete t.days; delete t.every;
+  Object.assign(t, r);
+  if (was) t.done = HM.periodKey(t.period);
 }
 // Sayfa hedefinin altında: okunan kitabı seç, sayfayı yaz; Kitaplarım'daki kitaba işlenir.
 // Alanlar'da gösterilmez, orada Kitap okuma bölümünün kendi formu var.
@@ -149,13 +189,14 @@ function renderHedef() {
       + group('Tarihsiz', open.filter(t => !t.due)) || '<p class="muted">Açık iş yok.</p>';
     body += group('Tamamlananlar', once.filter(t => t.done).slice(-10).reverse());
   } else {
-    // Günlükte sadece bugün günü olanlar; diğerleri altta "Bugün değil" bölümünde.
-    const all = S.tasks.filter(t => t.period === seg), list = seg === 'day' ? all.filter(t => HM.dueToday(S, t)) : all;
+    // Sadece bu dönem sırası gelenler; diğerleri altta "Bugün değil" / "Bu hafta değil" / "Bu ay değil" bölümünde.
+    const all = S.tasks.filter(t => t.period === seg), list = all.filter(t => HM.dueToday(S, t));
     const dn = list.filter(t => HM.isDone(t)).length;
     body = (seg === 'day' ? '<h3>Günlük hedefler</h3>' : '')
       + (list.length ? `<div class="prog">${dn} / ${list.length} tamamlandı<div class="meter"><div style="width:${dn / list.length * 100}%"></div></div></div>${list.map(t => row(t, true)).join('')}`
-        : all.length ? '<p class="muted">Bugün günlük hedefin yok, dinlenme günü.</p>' : '<p class="muted">Henüz hedef yok. Aşağıdan ekle.</p>');
-    if (seg === 'day') {
+        : all.length ? `<p class="muted">${seg === 'day' ? 'Bugün günlük hedefin yok, dinlenme günü.' : PER[seg] + ' sırası gelen hedef yok.'}</p>` : '<p class="muted">Henüz hedef yok. Aşağıdan ekle.</p>');
+    if (seg !== 'day') body += group(PER[seg] + ' değil', all.filter(t => !list.includes(t)).sort((a, b) => HM.nextDue(S, a).localeCompare(HM.nextDue(S, b))));
+    else {
       // Haftalık görevlerin bugüne (ya da geçmiş bir güne) ayrılmış adımları.
       const st = HM.stepsToday(S);
       if (st.length) body += `<h3>Haftalık görevlerden bugün</h3>${st.map(x => stepRow(x.task, x.st, x.task.steps.indexOf(x.st), true, x.late)).join('')}`;
@@ -167,16 +208,7 @@ function renderHedef() {
   $('#v-hedef').innerHTML = `
     <div class="seg">${Object.entries(PER).map(([k, l]) => `<button type="button" data-seg="${k}" class="${k === seg ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="card">${body}</div>
-    <form class="card add" data-form="task">
-      <h3>${SEG_TITLE[seg]}</h3>
-      <input name="title" type="text" required maxlength="120" autocomplete="off" placeholder="ör. Bulaşık makinesini boşalt" aria-label="Hedef">
-      ${kindSelect(SEG_KINDS[seg])}
-      ${seg === 'once' ? '<input type="date" name="date" hidden aria-label="Tarih">' : ''}
-      <label class="lbl">Alan <select name="area">${areaOptions(S.lastArea)}</select></label>
-      <label class="lbl">Zorluk <select name="lvl">${HM.LVL.map((l, i) => `<option value="${i}"${i === 1 ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
-      <button class="primary" type="submit">Ekle</button>
-      <p class="muted">Adım, gün ve zorluk eklemek için listedeki göreve dokun.</p>
-    </form>`;
+    <details class="card add" data-open="add" ${openAreas.has('add') ? 'open' : ''}><summary><span>Yeni görev</span></summary>${taskForm(null)}</details>`;
 }
 
 function branch(a) {
@@ -287,6 +319,7 @@ function render() {
   ['hedef', 'alan', 'ilerleme', 'odul'].forEach(v => { $('#v-' + v).hidden = v !== view; });
   renderStats();
   ({ hedef: renderHedef, alan: renderAlan, ilerleme: renderIlerleme, odul: renderOdul })[view]();
+  document.querySelectorAll('form.tf').forEach(syncForm);
 }
 
 // Görevi ya da tek adımını (sid) tamamla / geri al; jeton, seri ödülü ve seviye mesajı.
@@ -324,10 +357,16 @@ document.addEventListener('click', e => {
   else if ('edit' in d) { editId = editId === d.edit ? null : d.edit; render(); }
   else if ('addstep' in d) {
     const box = b.form.querySelector('.stps');
-    box.insertAdjacentHTML('beforeend', stepInput(null, !!box.dataset.week));
+    box.insertAdjacentHTML('beforeend', stepInput(null));
     box.lastElementChild.querySelector('input[name=sn]').focus();
   }
   else if ('rmstep' in d) b.closest('.stp').remove();
+  else if ('cyc' in d) { // adımın günü: Gün yok → Pzt → … → Paz → Gün yok
+    const h = b.previousElementSibling, n = ((+h.value || 0) + 1) % 8;
+    h.value = n || ''; b.textContent = n ? HM.WD[n] : 'Gün yok'; b.setAttribute('aria-label', 'Adımın günü: ' + (n ? HM.WD[n] : 'yok'));
+  }
+  else if (d.n) { const i = b.form.elements.every; i.value = Math.min(30, Math.max(1, (Math.round(+i.value) || 1) + +d.n)); syncForm(b.form); }
+  else if (d.q) { const el = b.form.elements; el.fr.value = 'int'; el.every.value = parseInt(d.q); el.unit.value = d.q.slice(-1); syncForm(b.form); }
   else if (d.del) confirmTap(b, () => { S.tasks = S.tasks.filter(x => x.id !== d.del); commit('Silindi'); });
   else if (d.delarea) {
     if (S.tasks.some(t => t.area === d.delarea) || kids(d.delarea).length) return toast('Önce içindeki işleri ve bölümleri sil');
@@ -362,42 +401,30 @@ document.addEventListener('submit', e => {
   }
   const name = String(v.name || v.title || '').trim();
   if (!name) return;
-  if (kind === 'task') {
-    const k = v.kind, today = HM.dayKey();
-    let period = k, due = null;
-    if (['today', 'tomorrow', 'date', 'none'].includes(k)) {
-      period = 'once';
-      due = k === 'today' ? today : k === 'tomorrow' ? HM.shiftDay(today, 1) : k === 'date' ? v.date : null;
+  if (kind === 'task' || kind === 'edit') {
+    const r = readFreq(f); if (typeof r === 'string') return toast(r);
+    const fd = new FormData(f), ids = fd.getAll('sid'), sdays = fd.getAll('sday'), wk = r.period === 'week';
+    // Adımın günü sadece haftalık görevde tutulur.
+    const steps = fd.getAll('sn').map((n, i) => ({ id: ids[i] || HM.uid(), name: n.trim(), day: (wk && +sdays[i]) || 0 })).filter(x => x.name)
+      .map(x => x.day ? x : { id: x.id, name: x.name });
+    const area = S.areas.some(a => a.id === v.area) ? v.area : '', lvl = HM.LVL[v.lvl] ? +v.lvl : 1;
+    if (kind === 'task') {
+      if (f.closest('.add')) S.lastArea = area;
+      const task = Object.assign({ id: HM.uid(), title: name, area, lvl, done: null, created: Date.now() }, r), pg = HM.goalPages(S, task);
+      if (steps.length) task.steps = steps;
+      S.tasks.push(task);
+      if (pg) HM.syncPages(S, KT.load().books); // bugün zaten okuduysan hemen işaretlensin
+      commit(r.due ? 'Eklendi · ' + HM.dueLabel(r.due) : pg ? `Eklendi · okudukça dolar (${pg} sayfa)` : 'Eklendi');
+    } else {
+      const t = S.tasks.find(x => x.id === f.dataset.id); if (!t) return;
+      setFreq(t, r);
+      if (steps.length) t.steps = steps; else { delete t.steps; delete t.sd; }
+      // Bu dönem zaten bitmiş göreve adım eklenirse adımlar da bitmiş sayılır (jeton ikinci kez verilmez).
+      if (t.steps && HM.isDone(t)) t.sd = { k: t.done, ids: t.steps.map(x => x.id) };
+      t.title = name; t.lvl = lvl; t.area = area;
+      editId = null;
+      commit('Kaydedildi');
     }
-    if (!HM.COINS[period]) return;
-    if (due !== null && !/^\d{4}-\d{2}-\d{2}$/.test(due)) return toast('Bir tarih seç');
-    const area = S.areas.some(a => a.id === v.area) ? v.area : '';
-    if (f.classList.contains('add')) S.lastArea = area;
-    const lvl = HM.LVL[v.lvl] ? +v.lvl : 1;
-    const task = { id: HM.uid(), title: name, area, period, due, lvl, done: null, created: Date.now() }, pg = HM.goalPages(S, task);
-    S.tasks.push(task);
-    if (pg) HM.syncPages(S, KT.load().books); // bugün zaten okuduysan hemen işaretlensin
-    commit(due ? 'Eklendi · ' + HM.dueLabel(due, today) : pg ? `Eklendi · okudukça dolar (${pg} sayfa)` : 'Eklendi');
-  } else if (kind === 'edit') {
-    const t = S.tasks.find(x => x.id === f.dataset.id); if (!t) return;
-    const fd = new FormData(f);
-    if (t.period === 'day') {
-      const days = fd.getAll('days').map(Number), every = Math.round(+v.every);
-      if (v.freq === 'days' && !days.length) return toast('En az bir gün seç');
-      if (v.freq === 'every' && !(every >= 2 && every <= 30)) return toast('2 ile 30 gün arası yaz');
-      delete t.days; delete t.every;
-      if (v.freq === 'days') t.days = days;
-      if (v.freq === 'every') t.every = every;
-    }
-    const ids = fd.getAll('sid'), sdays = fd.getAll('sday');
-    const steps = fd.getAll('sn').map((n, i) => ({ id: ids[i] || HM.uid(), name: n.trim(), day: +sdays[i] || undefined })).filter(x => x.name);
-    if (steps.length) t.steps = steps.map(x => x.day ? x : { id: x.id, name: x.name }); else { delete t.steps; delete t.sd; }
-    // Bu dönem zaten bitmiş göreve adım eklenirse adımlar da bitmiş sayılır (jeton ikinci kez verilmez).
-    if (t.steps && HM.isDone(t)) t.sd = { k: t.done, ids: t.steps.map(x => x.id) };
-    t.title = name; t.lvl = HM.LVL[v.lvl] ? +v.lvl : 1;
-    if (S.areas.some(a => a.id === v.area) || v.area === '') t.area = v.area;
-    editId = null;
-    commit('Kaydedildi');
   } else if (kind === 'sub' || kind === 'top') {
     const parent = kind === 'sub' ? f.dataset.parent : null;
     S.areas.push({ id: HM.uid(), name, parent });
@@ -409,16 +436,18 @@ document.addEventListener('submit', e => {
     S.rewards.push({ id: HM.uid(), name, cost });
     commit('Ödül eklendi');
   }
-  if (view === 'hedef' && kind === 'task') $('form.add input[name=title]').focus(); // art arda ekleme için
+  if (view === 'hedef' && kind === 'task') { const i = $('details.add input[name=title]'); if (i) i.focus(); } // art arda ekleme için
 });
 
-// "Başka gün…" seçilince tarih kutusu görünsün.
-document.addEventListener('change', e => {
-  if (e.target.name === 'freq') { e.target.form.querySelectorAll('[data-fr]').forEach(x => { x.hidden = x.dataset.fr !== e.target.value; }); return; }
-  if (e.target.name !== 'kind') return;
-  const d = e.target.form.querySelector('input[name=date]');
-  if (d) { d.hidden = e.target.value !== 'date'; d.required = !d.hidden; }
-});
+// Görev kartında seçim değişince açık ayar ve özet satırı güncellensin.
+const onForm = e => {
+  const f = e.target.form; if (!f || !f.classList.contains('tf')) return;
+  // Her günden Aralıklı'ya geçince "1 günde bir" (her gün) kalmasın, 3 günde bir önerilsin.
+  if (e.target.name === 'fr' && e.target.value === 'int' && f.elements.unit.value === 'g' && +f.elements.every.value === 1) f.elements.every.value = 3;
+  syncForm(f);
+};
+document.addEventListener('change', onForm);
+document.addEventListener('input', onForm);
 // Açık bırakılan bölümler yeniden çizimde açık kalsın.
 document.addEventListener('toggle', e => {
   const id = e.target.dataset && e.target.dataset.open; if (!id) return;

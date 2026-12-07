@@ -192,13 +192,13 @@
     return k ? k[0] : 'genel';
   }
 
-  // Süs dükkânı (fiyatlar denge ajanının önerisi). sky: gökyüzünde, roof: çatılarda; geri kalanı kaldırımda.
+  // Süs dükkânı (fiyatlar denge ajanının önerisi, Aralık 2026'da 10 ile çarpıldı: bkz. HM.priceX10). sky: gökyüzünde, roof: çatılarda; geri kalanı kaldırımda.
   const SHOP = [
-    ['saksi', 'Çiçek saksısı', 30], ['tarh', 'Kaldırım çiçekleri', 50], ['posta', 'Posta kutusu', 60], ['kusevi', 'Kuş evi', 70],
-    ['kelebek', 'Kelebekler', 80], ['bisiklet', 'Bisiklet', 90], ['kedi', 'Kedi', 100], ['kopek', 'Köpek', 110], ['bank', 'Bank', 120],
-    ['fener', 'Sokak feneri', 140], ['piknik', 'Piknik masası', 160], ['agac', 'Ağaç', 180], ['cesme', 'Çeşme', 220],
-    ['kiraz', 'Çiçekli kiraz ağacı', 250], ['yumak', 'Dev yün yumağı heykeli', 280], ['makara', 'Dev makara ve iğne', 300],
-    ['zar', 'Dev zar heykeli', 320], ['isiklar', 'Fener zinciri', 400, 'roof'], ['balon', 'Sıcak hava balonu', 500, 'sky']
+    ['saksi', 'Çiçek saksısı', 300], ['tarh', 'Kaldırım çiçekleri', 500], ['posta', 'Posta kutusu', 600], ['kusevi', 'Kuş evi', 700],
+    ['kelebek', 'Kelebekler', 800], ['bisiklet', 'Bisiklet', 900], ['kedi', 'Kedi', 1000], ['kopek', 'Köpek', 1100], ['bank', 'Bank', 1200],
+    ['fener', 'Sokak feneri', 1400], ['piknik', 'Piknik masası', 1600], ['agac', 'Ağaç', 1800], ['cesme', 'Çeşme', 2200],
+    ['kiraz', 'Çiçekli kiraz ağacı', 2500], ['yumak', 'Dev yün yumağı heykeli', 2800], ['makara', 'Dev makara ve iğne', 3000],
+    ['zar', 'Dev zar heykeli', 3200], ['isiklar', 'Fener zinciri', 4000, 'roof'], ['balon', 'Sıcak hava balonu', 5000, 'sky']
   ].map(([id, name, price, place]) => ({ id, name, price, place: place || 'ground' }));
 
   // Kaldırım süsleri: (x, gy) -> rect'ler, gy kaldırım çizgisi; genişlik ~12

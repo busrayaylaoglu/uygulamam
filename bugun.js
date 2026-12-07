@@ -10,7 +10,7 @@
     // Sayfa hedefi okunan sayfayla dolar; sayfası Hedeflerim'de girilir.
     const pg = HM.goalPages(S, t), pp = pg ? HM.readPages(books, t.period) : 0;
     const steps = t.steps || [], sn = d ? steps.length : steps.filter(x => HM.stepDone(t, x.id)).length;
-    const when = (pg ? `${pp} / ${pg} sayfa` : t.period === 'day' ? HM.freqLabel(t) : ({ week: 'haftalık', month: 'aylık' })[t.period] || HM.dueLabel(t.due, today))
+    const when = (pg ? `${pp} / ${pg} sayfa` : t.period !== 'once' ? HM.freqLabel(t) : HM.dueLabel(t.due, today))
       + (steps.length ? ` · ${sn}/${steps.length} adım` : '');
     return `<div class="task ${d ? 'done' : ''}">
       <button type="button" class="chk" data-bt="${t.id}" aria-pressed="${d}" aria-label="${pg ? 'Sayfa gir' : d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
@@ -39,7 +39,7 @@
     const el = document.getElementById('bugun'); if (!el) return;
     const S = HM.load(), today = HM.dayKey(), books = KT.load().books;
     // Hedefler'in "Bugün" sekmesiyle aynı liste: bugün günü olan günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
-    const list = per !== 'day' ? S.tasks.filter(t => t.period === per)
+    const list = per !== 'day' ? S.tasks.filter(t => t.period === per && HM.dueToday(S, t))
       : S.tasks.filter(t => (t.period === 'day' && HM.dueToday(S, t)) || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
     const dn = list.filter(t => HM.isDone(t)).length, steps = per === 'day' ? HM.stepsToday(S) : [];
     const weekly = window.HG && HG.isDue(HG.load(), today) ? `<a class="bugun-h" href="haftalik.html">${ic('star', 16)} Haftalık gözden geçirme zamanı ›</a>` : '';

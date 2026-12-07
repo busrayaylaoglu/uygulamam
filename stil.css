@@ -47,16 +47,30 @@ form.rd select{flex:1 1 100%;min-width:0}
 .task .tl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .task.step{padding:6px 0 6px 46px;border-top:0}
 .task.step .chk{width:26px;height:26px;font-size:.8rem}
-form.edit{margin:0 0 12px 46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
-form.edit>input,form.edit select{margin:4px 0}
-.wdays{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-.wdays label{display:flex;align-items:center;gap:4px;font-size:.85rem}
-.wdays input{width:20px;height:20px}
+/* Görev kartı (ekleme ve düzenleme): seçenekler düğme gibi, tek dokunuşla seçilir; açılır liste yok */
+form.edit{margin:0 0 12px;padding:10px 8px;border:1px solid var(--line);border-radius:10px}
+form.tf>input{margin:4px 0}
+form.tf .lbl{margin:12px 0 4px}
+form.tf [hidden]{display:none}
+.sgm{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.sgm label{flex:1 1 auto;position:relative}
+.wdays{display:flex;gap:4px;margin:8px 0}
+.wdays label{flex:1;position:relative;min-width:0}
+.sgm input,.wdays input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.sgm span,.wdays span{display:block;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px;font-size:.85rem;cursor:pointer;white-space:nowrap;background:var(--bg)}
+.wdays span{padding:9px 0;border-radius:999px;font-size:.78rem}
+.sgm input:checked+span,.wdays input:checked+span{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.sgm input:focus-visible+span,.wdays input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.every{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px}
+.every input[type=number]{width:52px;flex:none;text-align:center;padding:8px 4px}
+.every button{width:38px;padding:8px 0;flex:none}
+.every .sgm{flex:1 1 150px;margin:0}
+.sum{font-size:.85rem;color:var(--acc-t);border:1px dashed var(--line);border-radius:10px;padding:6px 10px;margin:10px 0 0}
 .stp{display:flex;gap:6px;align-items:center;margin:4px 0}
 .stp input[name=sn]{flex:1;min-width:0}
-.stp select{width:auto}
-form.edit .row{margin-top:8px}
-form.edit [hidden]{display:none}
+.stp .dy{flex:none;padding:8px 10px;font-size:.8rem;white-space:nowrap}
+form.tf:not(.wk) .dy{display:none}
+form.tf .row{margin-top:10px}
 header.top{display:flex;flex-direction:column;gap:2px;padding:4px 0 4px}
 .back{text-decoration:none;font-weight:500}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
