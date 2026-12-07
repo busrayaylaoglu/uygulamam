@@ -42,6 +42,21 @@ form.inline input{flex:1}
 form.rd,p.rd{margin:0 0 10px 46px}
 form.rd{flex-wrap:wrap}
 form.rd select{flex:1 1 100%;min-width:0}
+/* Görevin adı dokununca düzenleme kartını açar; adımlar ve kart görevin adıyla aynı hizada */
+.task .tl{all:unset;flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}
+.task .tl:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.task.step{padding:6px 0 6px 46px;border-top:0}
+.task.step .chk{width:26px;height:26px;font-size:.8rem}
+form.edit{margin:0 0 12px 46px;padding:10px 12px;border:1px solid var(--line);border-radius:10px}
+form.edit>input,form.edit select{margin:4px 0}
+.wdays{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.wdays label{display:flex;align-items:center;gap:4px;font-size:.85rem}
+.wdays input{width:20px;height:20px}
+.stp{display:flex;gap:6px;align-items:center;margin:4px 0}
+.stp input[name=sn]{flex:1;min-width:0}
+.stp select{width:auto}
+form.edit .row{margin-top:8px}
+form.edit [hidden]{display:none}
 header.top{display:flex;flex-direction:column;gap:2px;padding:4px 0 4px}
 .back{text-decoration:none;font-weight:500}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}

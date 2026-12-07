@@ -59,4 +59,12 @@ assert.deepEqual(s.proj, [{ id: 'p1', name: 'Kazak', sira: 20, parca: 0, adim: 0
 // Hafta bittikten sonra (pazartesi) bütün 7 gün sayılır
 assert.equal(HG.summary(S, [], {}, '2026-11-30', '2026-12-07').weak.find(x => x.id === 'su').of, 7);
 
+// Belli günlerdeki ve N günde birlik hedef sadece kendi günlerinden sayılır; adım satırları iş değil ama jetonu sayılır
+S.tasks.push({ id: 'pc', title: 'Pzt-Çar', period: 'day', days: [1, 3] }, { id: 'iki', title: 'İki günde bir', period: 'day', every: 2 });
+S.hist.push({ d: '2026-11-30', t: 'pc', a: '', c: 10 }, { d: '2026-12-01', t: 'iki', a: '', c: 3, s: 'x' });
+const s2 = HG.summary(S, [], {}, '2026-11-30', '2026-12-03');
+assert.deepEqual(s2.weak.map(x => [x.id, x.n, x.of]), [['iki', 0, 2], ['yuru', 1, 4], ['pc', 1, 2]]);
+assert.equal(s2.done, 7);
+assert.equal(s2.coins, 83);
+
 console.log('Tüm testler geçti');

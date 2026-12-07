@@ -63,7 +63,11 @@ const APP = 'uygulamam';
 
 function render() {
   const S = HM.load(), now = Date.now(), L = HM.level(S.xp);
-  const daily = S.tasks.filter(t => t.period === 'day'), dn = daily.filter(t => HM.isDone(t, now)).length;
+  // Bugün günü gelmiş günlük hedefler. Dinlenme günü de tam gün sayılsın diye açılışta seri senkronlanır.
+  // shortcut: uygulama o gün hiç açılmazsa dinlenme günü seriye yazılmaz (haftada bir eksik gün zaten affedilir).
+  const f0 = S.full.join(); HM.syncFull(S, now);
+  if (S.full.join() !== f0) try { HM.save(S); } catch (e) { /* bir sonraki kayıtta yazılır */ }
+  const daily = S.tasks.filter(t => t.period === 'day' && HM.dueToday(S, t, now)), dn = daily.filter(t => HM.isDone(t, now)).length;
   $('#hello').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#stats').innerHTML = `<div class="stat">${PX('coin', 22)}<b>${S.coins}</b><span>jeton</span></div>
     <div class="stat">${PX('flame', 22)}<b>${HM.streak(S.full, HM.dayKey(now))}</b><span>gün seri</span></div>

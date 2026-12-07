@@ -9,10 +9,20 @@
     const d = HM.isDone(t), late = !d && t.due && t.due < today;
     // Sayfa hedefi okunan sayfayla dolar; sayfası Hedeflerim'de girilir.
     const pg = HM.goalPages(S, t), pp = pg ? HM.readPages(books, t.period) : 0;
-    const when = pg ? `${pp} / ${pg} sayfa` : ({ day: 'günlük', week: 'haftalık', month: 'aylık' })[t.period] || HM.dueLabel(t.due, today);
+    const steps = t.steps || [], sn = d ? steps.length : steps.filter(x => HM.stepDone(t, x.id)).length;
+    const when = (pg ? `${pp} / ${pg} sayfa` : t.period === 'day' ? HM.freqLabel(t) : ({ week: 'haftalık', month: 'aylık' })[t.period] || HM.dueLabel(t.due, today))
+      + (steps.length ? ` · ${sn}/${steps.length} adım` : '');
     return `<div class="task ${d ? 'done' : ''}">
       <button type="button" class="chk" data-bt="${t.id}" aria-pressed="${d}" aria-label="${pg ? 'Sayfa gir' : d ? 'Geri al' : 'Tamamla'}: ${esc(t.title)}">${d ? '✓' : ''}</button>
-      <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(when)} · ${HM.COINS[t.period]} jeton</small>${pg ? `<div class="meter"><div style="width:${Math.min(100, pp / pg * 100)}%"></div></div>` : ''}</div></div>`;
+      <div class="tt"><div>${esc(t.title)}</div><small class="${late ? 'late' : ''}">${esc(when)} · ${HM.coinsOf(t)} jeton</small>${pg ? `<div class="meter"><div style="width:${Math.min(100, pp / pg * 100)}%"></div></div>` : ''}</div></div>`;
+  }
+
+  // Haftalık görevin bugüne ayrılmış adımı: "Görev › Adım".
+  function stepRow(x) {
+    const d = HM.stepDone(x.task, x.st.id) || HM.isDone(x.task), name = x.task.title + ' › ' + x.st.name;
+    return `<div class="task ${d ? 'done' : ''}">
+      <button type="button" class="chk" data-bt="${x.task.id}" data-bs="${x.st.id}" aria-pressed="${d}" aria-label="${d ? 'Geri al' : 'Tamamla'}: ${esc(name)}">${d ? '✓' : ''}</button>
+      <div class="tt"><div>${esc(name)}</div><small class="${x.late ? 'late' : ''}">${HM.WD[x.st.day]} · ${HM.share(x.task, x.task.steps.indexOf(x.st))} jeton</small></div></div>`;
   }
 
   function projectLine() {
@@ -28,15 +38,15 @@
   window.renderBugun = function () {
     const el = document.getElementById('bugun'); if (!el) return;
     const S = HM.load(), today = HM.dayKey(), books = KT.load().books;
-    // Hedefler'in "Bugün" sekmesiyle aynı liste: günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
+    // Hedefler'in "Bugün" sekmesiyle aynı liste: bugün günü olan günlük hedefler + bugüne tarihli işler + bitmemiş gecikenler.
     const list = per !== 'day' ? S.tasks.filter(t => t.period === per)
-      : S.tasks.filter(t => t.period === 'day' || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
-    const dn = list.filter(t => HM.isDone(t)).length;
+      : S.tasks.filter(t => (t.period === 'day' && HM.dueToday(S, t)) || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
+    const dn = list.filter(t => HM.isDone(t)).length, steps = per === 'day' ? HM.stepsToday(S) : [];
     const weekly = window.HG && HG.isDue(HG.load(), today) ? `<a class="bugun-h" href="haftalik.html">${ic('star', 16)} Haftalık gözden geçirme zamanı ›</a>` : '';
     el.innerHTML = `<div class="ah"><h2>${PER[per]}</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
       <div class="seg">${Object.entries(PER).map(([k, l]) => `<button type="button" data-bper="${k}" class="${k === per ? 'on' : ''}" aria-pressed="${k === per}">${l}</button>`).join('')}</div>
-      ${weekly}${list.length ? list.map(t => taskRow(t, today, S, books)).join('') + (dn === list.length ? `<p class="muted">${DONE[per]} her şey tamam! ${ic('flame', 16)}</p>` : '')
-        : `<p class="muted">${PER[per]} için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>`}
+      ${weekly}${steps.map(stepRow).join('')}${list.length ? list.map(t => taskRow(t, today, S, books)).join('') + (dn === list.length ? `<p class="muted">${DONE[per]} her şey tamam! ${ic('flame', 16)}</p>` : '')
+        : steps.length ? '' : `<p class="muted">${PER[per]} için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>`}
       ${projectLine()}
       <a class="btn bugun-o" href="odak.html">${ic('candle', 18)} Odak bloğu başlat</a>`;
   };
@@ -46,7 +56,7 @@
     const b = e.target.closest('button[data-bt]'); if (!b) return;
     const S = HM.load(), t = S.tasks.find(x => x.id === b.dataset.bt); if (!t) return;
     if (HM.goalPages(S, t)) { location.href = 'hedefler.html'; return; } // sayfa hedefi okunan sayfayla dolar, sayfa orada girilir
-    HM.toggle(S, t);
+    if (b.dataset.bs) HM.toggleStep(S, t, b.dataset.bs); else HM.toggle(S, t);
     HM.syncFull(S);
     try { HM.save(S); } catch (_) { alert('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
     // Ana sayfanın kendi render'ı jeton ve seri kutularını da yeniler, sonra bu kartı çizer.

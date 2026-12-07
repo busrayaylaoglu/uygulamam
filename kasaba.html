@@ -47,7 +47,7 @@ function render() {
   $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * scale)}" height="${Math.round(sc.H * scale)}" `);
 
   // Oda listesi: aşama ve sonraki aşamaya kalan iş
-  const st = OY.areaStats(S.hist, today);
+  const st = OY.areaStats(HM.jobs(S.hist), today);
   const line = (id, name, s, unit) => {
     const n = s ? s.n : 0, stage = OY.stageOf(n), need = OY.nextNeed(n);
     const dim = s && s.last && OY.daysBetween(s.last, today) >= OY.DIM_DAYS;

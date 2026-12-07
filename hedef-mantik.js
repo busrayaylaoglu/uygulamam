@@ -42,35 +42,110 @@
   const STREAK_BONUS = [[7, 25], [30, 100]];
   const streakBonus = n => STREAK_BONUS.reduce((s, [d, c]) => s + (n >= d ? c : 0), 0);
 
-  // Bugünün bütün günlük hedefleri bittiyse bugünü "tam gün" say; değilse çıkar. Geçmiş günler değişmez.
+  // Zorluk: Kolay ×0.5, Orta ×1, Zor ×2, Çok zor ×3. Eski görevlerde lvl yok, Orta sayılır.
+  const LVL = ['Kolay', 'Orta', 'Zor', 'Çok zor'], MULT = [0.5, 1, 2, 3];
+  const coinsOf = task => Math.round(COINS[task.period] * (MULT[task.lvl] || 1));
+  // Adımlı görevde her adım jetonun payını alır; artan jeton ilk adımlara dağılır, toplam görevin jetonu kadar.
+  const share = (task, i) => { const c = coinsOf(task), n = task.steps.length; return i < 0 ? 0 : Math.floor(c / n) + (i < c % n ? 1 : 0); };
+  const hasSteps = task => !!(task.steps && task.steps.length);
+  // Bu dönemde bitirilen adımlar. Dönem değişince (yeni gün, hafta, ay) liste boş sayılır.
+  const stepIds = (task, t) => (task.sd && task.sd.k === periodKey(task.period, t) ? task.sd.ids : []);
+  const stepDone = (task, id, t) => stepIds(task, t).includes(id);
+
+  const wd = k => (new Date(k + 'T12:00:00').getDay() + 6) % 7 + 1; // 1 pazartesi … 7 pazar
+  const WD = ['', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  // Görevin `before` gününden önce en son tamamlandığı gün (adım satırları sayılmaz), yoksa ''.
+  function lastDone(S, task, before) {
+    let m = '';
+    for (const h of S.hist || []) if (h.t === task.id && !h.s && h.d < before && h.d > m) m = h.d;
+    return m;
+  }
+  // Günlük görevin sıradaki günü: haftanın seçili günleri ya da son yapıldığı günden N gün sonra.
+  // Bugün yapıldıysa ya da zamanı geçtiyse bugün. Haftalık, aylık ve tek seferlikte hep bugün.
+  function nextDue(S, task, t) {
+    const k = dayKey(t);
+    if (task.period !== 'day' || isDone(task, t)) return k;
+    if (task.days && task.days.length) { for (let i = 0; i < 7; i++) { const d = shiftDay(k, i); if (task.days.includes(wd(d))) return d; } }
+    if (task.every > 1) { const L = lastDone(S, task, k), n = L ? shiftDay(L, task.every) : k; return n > k ? n : k; }
+    return k;
+  }
+  const dueToday = (S, task, t) => nextDue(S, task, t) === dayKey(t);
+  const freqLabel = task => task.days && task.days.length ? task.days.slice().sort().map(d => WD[d]).join(', ')
+    : task.every > 1 ? task.every + ' günde bir' : 'günlük';
+
+  // Bugünün zamanı gelmiş bütün günlük hedefleri bittiyse bugünü "tam gün" say; değilse çıkar. Geçmiş günler değişmez.
+  // Günlük hedef var ama bugün hiçbirinin günü değilse dinlenme günüdür, tam gün sayılır.
   // Seri eşiği geçilirse ödül eklenir; bugün tam gün olmaktan çıkarsa geri alınır. Verilen ödülü döndürür.
   function syncFull(S, t) {
-    const k = dayKey(t), daily = S.tasks.filter(x => x.period === 'day');
+    const k = dayKey(t), all = S.tasks.filter(x => x.period === 'day'), daily = all.filter(x => dueToday(S, x, t));
     const b0 = streakBonus(streak(S.full, k));
     S.full = S.full.filter(d => d !== k);
-    if (daily.length && daily.every(x => isDone(x, t))) S.full.push(k);
+    if (daily.length ? daily.every(x => isDone(x, t)) : all.length) S.full.push(k);
     const b = streakBonus(streak(S.full, k)) - b0;
     S.coins += b; S.xp += b;
     return b;
   }
 
+  // Jeton ekle ve geçmişe satır yaz (s: adım id'si). Geri alınca o satır silinir, jetonu satırdaki kadar geri gider;
+  // satır yoksa (geçmişten önceki iş) `fb` kadar.
+  function earn(S, task, t, c, s) {
+    const ts = t === undefined ? Date.now() : +t, h = { d: dayKey(ts), ts, t: task.id, a: task.area || '', p: task.period, c };
+    if (s) h.s = s;
+    S.coins += c; S.xp += c; S.hist.push(h);
+  }
+  function unearn(S, task, s, fb) {
+    let i = S.hist.length - 1;
+    while (i >= 0 && !(S.hist[i].t === task.id && (S.hist[i].s || '') === (s || ''))) i--;
+    const c = i >= 0 ? S.hist.splice(i, 1)[0].c : fb;
+    S.coins -= c; S.xp -= c;
+  }
+  const curSd = (task, t) => { const k = periodKey(task.period, t); if (!task.sd || task.sd.k !== k) task.sd = { k, ids: [] }; return task.sd; };
+
   // Tamamla / geri al. Geri alınca jeton da geri gider, böylece aç-kapa ile jeton kasılamaz.
   // Her tamamlama geçmişe bir satır yazar (takvim, rozetler ve kasaba bundan beslenir); geri alınca satır silinir.
+  // Adımlı görevde kalan bütün adımları bitirir ya da bu dönemin bütün adımlarını geri alır.
   function toggle(S, task, t) {
-    const c = COINS[task.period];
     S.hist = S.hist || [];
-    if (isDone(task, t)) {
-      task.done = null; S.coins -= c; S.xp -= c;
-      const i = S.hist.map(h => h.t).lastIndexOf(task.id);
-      if (i >= 0) S.hist.splice(i, 1);
-    } else {
-      task.done = periodKey(task.period, t); S.coins += c; S.xp += c;
-      const ts = t === undefined ? Date.now() : +t;
-      S.hist.push({ d: dayKey(ts), ts, t: task.id, a: task.area || '', p: task.period, c });
-    }
+    if (hasSteps(task)) {
+      const sd = curSd(task, t);
+      if (isDone(task, t)) {
+        task.done = null; unearn(S, task, '', 0);
+        sd.ids.forEach(id => unearn(S, task, id, share(task, task.steps.findIndex(x => x.id === id))));
+        sd.ids = [];
+      } else {
+        task.steps.forEach((x, i) => { if (!sd.ids.includes(x.id)) { sd.ids.push(x.id); earn(S, task, t, share(task, i), x.id); } });
+        task.done = sd.k; earn(S, task, t, 0);
+      }
+    } else if (isDone(task, t)) { task.done = null; unearn(S, task, '', coinsOf(task)); }
+    else { task.done = periodKey(task.period, t); earn(S, task, t, coinsOf(task)); }
     syncFull(S, t);
     return isDone(task, t);
   }
+  // Tek adımı tamamla / geri al. Son adım bitince görev de tamamlanır (geçmişe jetonsuz bir satır); bir adım geri alınınca görev de geri alınır.
+  function toggleStep(S, task, sid, t) {
+    const i = (task.steps || []).findIndex(x => x.id === sid);
+    if (i < 0) return false;
+    S.hist = S.hist || [];
+    const sd = curSd(task, t);
+    if (sd.ids.includes(sid)) {
+      if (isDone(task, t)) { task.done = null; unearn(S, task, '', 0); }
+      sd.ids = sd.ids.filter(x => x !== sid); unearn(S, task, sid, share(task, i));
+    } else {
+      sd.ids.push(sid); earn(S, task, t, share(task, i), sid);
+      if (!isDone(task, t) && task.steps.every(x => sd.ids.includes(x.id))) { task.done = sd.k; earn(S, task, t, 0); }
+    }
+    syncFull(S, t);
+    return sd.ids.includes(sid);
+  }
+  // Haftalık görevin bugün yapılacak adımları: günü bugün olanlar ve günü geçip bitmemiş olanlar.
+  function stepsToday(S, t) {
+    const k = dayKey(t), w = wd(k), out = [];
+    for (const task of S.tasks) if (task.period === 'week' && hasSteps(task))
+      for (const st of task.steps) if (st.day && (st.day === w || (st.day < w && !stepDone(task, st.id, t)))) out.push({ task, st, late: st.day < w });
+    return out;
+  }
+  // Takvim, rozet, kasaba ve özet sayımları için: adım satırları ayrı iş sayılmaz.
+  const jobs = hist => (hist || []).filter(h => !h.s);
 
   // Sayfa hedefi: Kitap okuma alanındaki tekrarlı hedefin adındaki sayfa sayısı ("Günde 10 sayfa oku" → 10), yoksa 0.
   function goalPages(S, task) {
@@ -105,10 +180,10 @@
     return p ? p.name + ' › ' + a.name : a.name;
   }
 
-  // Alanın (ve alt bölümlerinin) tekrarlı hedeflerinden kaçı bu dönem bitti. Tek seferlik işler sayılmaz.
+  // Alanın (ve alt bölümlerinin) tekrarlı hedeflerinden kaçı bu dönem bitti. Tek seferlik işler ve bugün günü olmayanlar sayılmaz.
   function areaProgress(S, id, t) {
     const ids = new Set([id, ...S.areas.filter(a => a.parent === id).map(a => a.id)]);
-    const ts = S.tasks.filter(x => ids.has(x.area) && x.period !== 'once');
+    const ts = S.tasks.filter(x => ids.has(x.area) && x.period !== 'once' && dueToday(S, x, t));
     return { done: ts.filter(x => isDone(x, t)).length, total: ts.length };
   }
 
@@ -141,8 +216,13 @@
     S.areas.push({ id: uid(), name: 'Kitap okuma', parent: k.id, key: 'kitap' });
     return true;
   }
-  // Geçmiş satırının adı: hedefin adı, okuma günüyse sayfa sayısı.
-  const histTitle = (tasks, h) => h.p === 'kitap' ? `Kitap: ${h.n} sayfa okundu` : (tasks.find(t => t.id === h.t) || { title: 'silinmiş iş' }).title;
+  // Geçmiş satırının adı: hedefin adı (adımsa "Görev › Adım"), okuma günüyse sayfa sayısı.
+  function histTitle(tasks, h) {
+    if (h.p === 'kitap') return `Kitap: ${h.n} sayfa okundu`;
+    const t = tasks.find(x => x.id === h.t);
+    if (!t) return 'silinmiş iş';
+    return h.s ? t.title + ' › ' + ((t.steps || []).find(x => x.id === h.s) || { name: 'silinmiş adım' }).name : t.title;
+  }
 
   function load() {
     try {
@@ -158,7 +238,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const HM = { COINS, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, goalPages, readPages, syncPages, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
+  const HM = { COINS, LVL, MULT, coinsOf, share, hasSteps, stepDone, wd, WD, lastDone, nextDue, dueToday, freqLabel, toggleStep, stepsToday, jobs, dayKey, shiftDay, weekOf, periodKey, isDone, streak, level, STREAK_BONUS, streakBonus, syncFull, toggle, goalPages, readPages, syncPages, dm, dueLabel, areaPath, areaProgress, uid, esc, addKitap, histTitle, seed, load, save };
   g.HM = HM;
   if (typeof module !== 'undefined') module.exports = HM;
 })(typeof window !== 'undefined' ? window : globalThis);

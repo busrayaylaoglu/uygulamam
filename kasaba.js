@@ -439,7 +439,8 @@
   // scene() için bağlam: Hedeflerim kaydı (S) ve OY.readModules() çıktısından.
   function ctxFor(S, mods, now) {
     const HM = g.HM, today = HM.dayKey(now), last = m => Object.keys(m).sort().pop() || '';
-    return { areas: S.areas, hist: S.hist || [], today, hour: new Date(now).getHours(), streak: HM.streak(S.full, today), deco: S.deco || [],
+    // Adım satırları ayrı iş sayılmaz.
+    return { areas: S.areas, hist: HM.jobs(S.hist), today, hour: new Date(now).getHours(), streak: HM.streak(S.full, today), deco: S.deco || [],
       odak: { n: mods.odakSessions, last: last(mods.odakByDay), byDay: mods.odakByDay }, hafiza: { n: mods.hafizaSessions, last: last(mods.hafizaByDay), byDay: mods.hafizaByDay } };
   }
 

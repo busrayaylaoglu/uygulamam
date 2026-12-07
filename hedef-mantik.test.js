@@ -97,4 +97,69 @@ assert.equal(HM.isDone(P.tasks[0], T), false, 'sayfa geri alınınca hedef de ge
 assert.equal(P.coins, 0);
 assert.equal(P.hist.length, 0);
 
+// Zorluk: Kolay ×0.5, Orta (varsayılan) ×1, Zor ×2, Çok zor ×3
+assert.equal(HM.coinsOf({ period: 'day' }), 10);
+assert.equal(HM.coinsOf({ period: 'day', lvl: 0 }), 5);
+assert.equal(HM.coinsOf({ period: 'week', lvl: 3 }), 120);
+const L = { tasks: [{ id: 'z', period: 'day', lvl: 2, done: null }], areas: [], full: [], coins: 0, xp: 0, hist: [] };
+HM.toggle(L, L.tasks[0], T);
+assert.equal(L.coins, 20);
+L.tasks[0].lvl = 0; // sonradan kolaylaştırılsa da geri alınca kazanılan kadar geri gider
+HM.toggle(L, L.tasks[0], T);
+assert.equal(L.coins, 0);
+
+// Takvim: haftanın belli günleri ve N günde bir (4 Aralık 2026 cuma = 5)
+assert.equal(HM.wd('2026-12-04'), 5);
+assert.equal(HM.wd('2026-12-06'), 7);
+const D = { tasks: [], areas: [], full: [], coins: 0, xp: 0, hist: [] };
+const pzt = { id: 'p', period: 'day', days: [1, 3], done: null }, cum = { id: 'c', period: 'day', days: [5], done: null };
+assert.equal(HM.nextDue(D, pzt, T), '2026-12-07', 'cuma: sıradaki pazartesi');
+assert.equal(HM.dueToday(D, cum, T), true);
+const uc = { id: 'u', period: 'day', every: 3, done: null };
+assert.equal(HM.dueToday(D, uc, T), true, 'hiç yapılmadıysa bugün');
+D.tasks.push(pzt, uc);
+HM.toggle(D, uc, T);
+assert.deepEqual(D.full, ['2026-12-04'], 'pazartesi görevi bugün sayılmaz');
+const T1 = T + 86400e3, T3 = T + 3 * 86400e3;
+assert.equal(HM.dueToday(D, uc, T1), false);
+assert.equal(HM.nextDue(D, uc, T1), '2026-12-07', 'son yapıldığı günden 3 gün sonra');
+assert.equal(HM.dueToday(D, uc, T3), true);
+HM.syncFull(D, T1);
+assert.ok(D.full.includes('2026-12-05'), 'hiçbir görevin günü değilse dinlenme günü tam sayılır');
+HM.syncFull(D, T3);
+assert.ok(!D.full.includes('2026-12-07'), 'pazartesi iki görev de bekliyor');
+assert.equal(HM.freqLabel(pzt), 'Pzt, Çar');
+assert.equal(HM.freqLabel(uc), '3 günde bir');
+const ar = { areas: [{ id: 'x' }], tasks: [{ id: 'q', area: 'x', period: 'day', days: [1], done: null }, { id: 'r', area: 'x', period: 'day', done: null }], hist: [] };
+assert.equal(HM.areaProgress(ar, 'x', T).total, 1, 'günü olmayan görev alan ilerlemesine sayılmaz');
+
+// Adımlar: her adım jetonun payını alır, son adım görevi bitirir
+const A = { tasks: [], areas: [], full: [], coins: 0, xp: 0, hist: [] };
+const ev = { id: 'ev', title: 'Ev temizliği', period: 'week', lvl: 1, done: null, steps: [{ id: 's1', name: 'Topla', day: 1 }, { id: 's2', name: 'Sil' }, { id: 's3', name: 'Süpür', day: 5 }] };
+A.tasks.push(ev);
+assert.deepEqual([0, 1, 2].map(i => HM.share(ev, i)), [14, 13, 13], 'toplam 40');
+assert.equal(HM.toggleStep(A, ev, 's2', T), true);
+assert.equal(A.coins, 13);
+assert.equal(HM.isDone(ev, T), false);
+assert.deepEqual(HM.stepsToday(A, T).map(x => x.st.id), ['s1', 's3'], 'cuma: pazartesi adımı gecikmiş, cuma adımı bugün');
+assert.equal(HM.stepsToday(A, T)[0].late, true);
+HM.toggleStep(A, ev, 's1', T);
+HM.toggleStep(A, ev, 's3', T);
+assert.equal(HM.isDone(ev, T), true, 'son adımla görev biter');
+assert.equal(A.coins, 40);
+assert.deepEqual(HM.stepsToday(A, T).map(x => x.st.id), ['s3'], 'bugünün adımı bitince de görünür, gecikmiş olan gider');
+assert.equal(HM.jobs(A.hist).length, 1, 'adımlar ayrı iş sayılmaz');
+assert.equal(HM.histTitle(A.tasks, A.hist[0]), 'Ev temizliği › Sil');
+HM.toggleStep(A, ev, 's1', T);
+assert.equal(HM.isDone(ev, T), false, 'bir adım geri alınınca görev de geri alınır');
+assert.equal(A.coins, 26);
+assert.equal(HM.jobs(A.hist).length, 0);
+HM.toggle(A, ev, T);
+assert.equal(A.coins, 40, 'ana kutu kalan adımları bitirir');
+HM.toggle(A, ev, T);
+assert.equal(A.coins, 0, 'ana kutu geri alınca bütün adımlar geri gider');
+assert.deepEqual(A.hist, []);
+HM.toggleStep(A, ev, 's1', T);
+assert.equal(HM.stepDone(ev, 's1', T + 7 * 86400e3), false, 'yeni haftada adımlar sıfırlanır');
+
 console.log('Tüm testler geçti');

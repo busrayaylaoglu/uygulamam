@@ -490,8 +490,8 @@ function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAud
 document.addEventListener('pointerdown',unlockAudio,{passive:true});
 function beep(){try{if(!actx)return;const a=actx,o=a.createOscillator(),g=a.createGain();o.frequency.value=660;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.2,a.currentTime);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+1.2);o.start();o.stop(a.currentTime+1.2);}catch(e){}try{navigator.vibrate&&navigator.vibrate(300);}catch(e){}}
 function fmt(s){s=Math.max(0,Math.ceil(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
-// Hedeflerim'den bugün yapılacaklar: bitmemiş günlük hedefler ve bugüne/geçmişe tarihli açık işler.
-function todayTasks(){try{const H=HM.load(),t=HM.dayKey();return H.tasks.filter(x=>x.period==='day'?!HM.isDone(x):x.period==='once'&&x.due&&x.due<=t&&!x.done);}catch(e){return[];}}
+// Hedeflerim'den bugün yapılacaklar: bugün günü olan bitmemiş günlük hedefler ve bugüne/geçmişe tarihli açık işler.
+function todayTasks(){try{const H=HM.load(),t=HM.dayKey();return H.tasks.filter(x=>x.period==='day'?HM.dueToday(H,x)&&!HM.isDone(x):x.period==='once'&&x.due&&x.due<=t&&!x.done);}catch(e){return[];}}
 function pickHtml(){const ts=todayTasks();if(!ts.length)return'';
   return `<select id="taskPick" style="margin-bottom:8px" aria-label="Hedeflerimden seç"><option value="">Hedeflerimden seç…</option>${ts.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select>`;}
 let pickedId='';
@@ -499,7 +499,7 @@ let pickedId='';
 function completePicked(){
   try{const H=HM.load(),t=H.tasks.find(x=>x.id===pickedId);if(!t)return'';
     if(!HM.isDone(t)){HM.toggle(H,t);HM.save(H);}
-    return `✓ “${esc(t.title)}” Hedeflerim'de tamamlandı · +${HM.COINS[t.period]} jeton`;}catch(e){return'';}
+    return `✓ “${esc(t.title)}” Hedeflerim'de tamamlandı · +${HM.coinsOf(t)} jeton`;}catch(e){return'';}
 }
 function nextStep(rs){
   clearInterval(timer);timer=null;started=0;overtime=false;
