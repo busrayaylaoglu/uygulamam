@@ -36,16 +36,18 @@ const by = b => b.author ? ' · ' + esc(b.author) : '';
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 // Kitapları kaydeder; days verilirse o günlerin okuma jetonu Hedefler'de düzeltilir. Kazanılan jetonu mesaja ekler.
+// Hedeflerim'deki sayfa hedefi her kayıtta okunan sayfaya göre işaretlenir ya da geri alınır: kitap silinince de.
+// (Silinen kitabın okuma jetonu geri alınmaz; sadece sayfa hedefinin işareti ve jetonu güncellenir.)
 function commit(m, days) {
   try { KT.save(K); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
-  let g = 0;
-  if (days && days.length) {
-    const S = HM.load(), c0 = S.coins;
-    for (const d of new Set(days)) KT.syncHist(S, K.books, d);
-    // Hedeflerim'deki sayfa hedefi bu sayfayla dolduysa kendiliğinden işaretlenir; geri alınınca o da geri alınır.
-    if (HM.syncPages(S, K.books).some(t => HM.isDone(t))) m = (m ? m + ' · ' : '') + 'sayfa hedefi tamam';
+  const S = HM.load(), c0 = S.coins;
+  for (const d of new Set(days || [])) KT.syncHist(S, K.books, d);
+  const ch = HM.syncPages(S, K.books);
+  if (ch.some(t => HM.isDone(t))) m = (m ? m + ' · ' : '') + 'sayfa hedefi tamam';
+  else if (ch.length) m = (m ? m + ' · ' : '') + 'sayfa hedefi geri alındı';
+  const g = S.coins - c0;
+  if ((days && days.length) || ch.length) {
     HM.syncFull(S);
-    g = S.coins - c0;
     try { HM.save(S); } catch (e) { /* jeton yazılamasa da sayfalar kayıtlı */ }
   }
   if (g) m = (m ? m + ' · ' : '') + (g > 0 ? '+' : '−') + Math.abs(g) + ' jeton';
