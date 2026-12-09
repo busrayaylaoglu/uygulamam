@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Kararsızlık Zarı</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+</head>
+<body class="t-zar">
+<div class="wrap">
+  <header class="top px pxhead t-zar"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="zar"></span>Kararsızlık Zarı</h1></header>
+  <main id="app"></main>
+  <div class="card" id="hist" hidden></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="zar-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+let Z = ZR.load(), done = null, tt, spinning = false;
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+function store() { try { ZR.save(Z); return true; } catch (e) { Z = ZR.load(); toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return false; } }
+const rejList = (e, skip) => ZR.rejected(e, skip).map(x => `${esc(x.o)}${x.n > 1 ? ` <small>×${x.n}</small>` : ''}`).join(', ');
+const title = e => esc(e.q || e.opts.join(' / '));
+
+function render() {
+  const c = Z.cur;
+  if (c) {
+    const rl = rejList(c);
+    $('#app').innerHTML = `<div class="card">
+      <h3>${title(c)}</h3>
+      <ul class="zr-opts">${c.opts.map((o, i) => `<li class="${c.rej[i] ? 'rej' : ''}">${esc(o)}${c.rej[i] ? ` <small>✗${c.rej[i]}</small>` : ''}</li>`).join('')}</ul>
+      <div class="zr-die" id="die" aria-live="polite">${c.last === null ? '?' : esc(c.opts[c.last])}</div>
+      ${c.last === null ? `<button class="primary zr-wide" data-act="roll" type="button">Zarı at</button>`
+      : `<p class="muted zr-c">Zar böyle dedi. İçinden ne geçti?</p>
+        <div class="row zr-btns"><button class="primary" data-act="ok" type="button">Tamam, bu olsun</button><button data-act="roll" type="button">Hayır, tekrar at</button></div>`}
+      ${rl ? `<p class="muted">Zara rağmen reddettiklerin: ${rl}</p>` : ''}
+      <p class="zr-c"><button class="link" data-act="quit" type="button">Vazgeç</button></p>
+    </div>`;
+  } else if (done) {
+    const p = done.opts[done.pick], rl = rejList(done, done.pick), back = done.rej[done.pick];
+    $('#app').innerHTML = `<div class="card zr-res">
+      ${rl ? `<p class="muted">Zara rağmen reddettiklerin</p><p>${rl}</p><p class="muted">Aslında istediğin buymuş:</p>`
+      : back ? '<p class="muted">Seçtiğin:</p>' : '<p class="muted">İlk atışta kabul ettin. Zar da sen de aynı şeyi istemişsiniz:</p>'}
+      <p class="zr-pick">${esc(p)}</p>
+      ${back ? `<p class="muted">${esc(p)} ${back} kez gelmişti, ${back > 1 ? 'hepsinde' : 'o zaman'} reddetmiştin. Sonunda ona döndün.</p>` : ''}
+      <button class="primary zr-wide" data-act="new" type="button">Yeni karar</button>
+    </div>`;
+  } else {
+    $('#app').innerHTML = `<form class="card" data-form="start">
+      <h3>Neye karar veremiyorsun?</h3>
+      <input type="text" name="q" maxlength="100" placeholder="Örn. Akşam ne yesem? (isteğe bağlı)" aria-label="Soru">
+      <label class="lbl" for="opts">Seçenekler: her satıra bir tane (en çok ${ZR.MAX_OPT})</label>
+      <textarea id="opts" name="opts" rows="4" placeholder="Makarna&#10;Pizza&#10;Çorba"></textarea>
+      <p class="muted">Zar ne derse desin; gelen sonucu reddedip yeniden atabilirsin. Neleri reddettiğini sayıp sana aslında ne istediğini söyleyeceğim.</p>
+      <button class="primary zr-wide" type="submit">Zarı at</button>
+    </form>`;
+  }
+  const H = Z.hist.slice(0, 10);
+  $('#hist').hidden = !H.length;
+  $('#hist').innerHTML = `<h3>Önceki kararların</h3><ul class="gc-list">${H.map(e => {
+    const rl = rejList(e, e.pick);
+    return `<li><b>${title(e)}</b><p>Seçtiğin: ${esc(e.opts[e.pick])}${rl ? ` · Reddettiklerin: ${rl}` : ''}</p>
+      <small class="muted">${new Date(e.ts).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' })}</small></li>`;
+  }).join('')}</ul>`;
+}
+
+// Zar dönerken seçenekler hızla değişir, sonra sonuçta durur. Azaltılmış hareket açıksa hemen gösterir.
+function spin() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return render();
+  spinning = true; render();
+  document.querySelectorAll('#app button').forEach(b => { b.disabled = true; });
+  const die = $('#die'), O = Z.cur.opts; let k = 0;
+  die.classList.add('spin');
+  const iv = setInterval(() => {
+    if (++k < 10) { die.textContent = O[k % O.length]; return; }
+    clearInterval(iv); spinning = false; render();
+  }, 70);
+}
+
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.elements, opts = ZR.parseOpts(f.opts.value);
+  if (opts.length < 2) return toast('En az iki seçenek yaz');
+  ZR.start(Z, f.q.value, opts); ZR.roll(Z, Math.random());
+  if (store()) spin();
+});
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a || spinning) return;
+  const act = a.dataset.act;
+  if (act === 'roll') { ZR.roll(Z, Math.random()); if (store()) spin(); else render(); }
+  else if (act === 'ok') { const h = ZR.accept(Z, Date.now()); if (store()) done = h; render(); }
+  else if (act === 'quit') { if (confirm('Bu karar bırakılsın mı? Geçmişe yazılmaz.')) { Z.cur = null; store(); render(); } }
+  else if (act === 'new') { done = null; render(); }
+});
+// Başka sekmede değiştiyse açılışta güncel hâli göster; yazılmakta olan seçenekler silinmesin diye form doluyken yeniden çizilmez.
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || spinning || ($('#opts') && ($('#opts').value || $('[name=q]').value))) return;
+  Z = ZR.load(); render();
+});
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

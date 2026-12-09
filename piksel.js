@@ -41,6 +41,8 @@
     dice: ['.uuuuuu.', 'uwwwwwwu', 'uwxwwxwu', 'uwwwwwwu', 'uwwwwwwu', 'uwxwwxwu', 'uwwwwwwu', '.uuuuuu.'],
     // Tırnak işareti (Günün Cümlesi)
     quote: ['........', '.uu..uu.', 'uuu.uuu.', 'uuu.uuu.', '.uu..uu.', '..u...u.', '.u...u..', '........'],
+    // Soru işaretli zar (Kararsızlık Zarı)
+    zar: ['.mmmmmm.', 'mwwwwwwm', 'mwwmmwwm', 'mwwwwmwm', 'mwwwmwwm', 'mwwwwwwm', 'mwwwmwwm', '.mmmmmm.'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   // Karışım görünümünde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
@@ -58,6 +60,7 @@
     cart: '<path d="M3 4h2l2.5 11h10L20 7H6.5"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/>',
     quote: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     tv: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>',
+    zar: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.8 9.6a2.3 2.3 0 1 1 3.3 2.1c-.7.3-1.1.9-1.1 1.6v.4"/><circle cx="12" cy="16.6" r=".5"/>',
     dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/></g>'
   };
   function PX(name, size) {

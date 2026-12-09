@@ -31,6 +31,7 @@
     <a class="px tile t-kitap" href="kitaplar.html"><span data-px="shelf"></span><h2>Kitaplarım</h2><small id="kitapNote"></small></a>
     <a class="px tile t-film" href="izle.html"><span data-px="tv"></span><h2>Film ve Dizilerim</h2><small id="izleNote"></small></a>
     <a class="px tile wide t-oyun" href="masa.html"><span data-px="dice"></span><h2>Masa Oyunlarım</h2><small id="oyunNote"></small></a>
+    <a class="px tile wide t-zar" href="zar.html"><span data-px="zar"></span><h2>Kararsızlık Zarı</h2><small id="zarNote"></small></a>
     <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
     <a class="px tile wide t-cumle" href="cumle.html"><span data-px="quote"></span><h2>Günün Cümlesi</h2><small id="cumleNote"></small></a>
   </nav>
@@ -51,6 +52,7 @@
 <script src="kitap-mantik.js"></script>
 <script src="notlar-mantik.js"></script>
 <script src="cumle-mantik.js"></script>
+<script src="zar-mantik.js"></script>
 <script src="alisveris-mantik.js"></script>
 <script src="masa-mantik.js"></script>
 <script src="izle-mantik.js"></script>
@@ -86,6 +88,8 @@ function render() {
   $('#kitapNote').textContent = kb ? `${kb.title} · ${KT.left(kb)} sayfa kaldı` : 'Okuduğun kitaplar ve sayfalar';
   const GN = GC.load();
   $('#cumleNote').textContent = GN.d[HM.dayKey(now)] ? 'Bugün yazıldı ✓' : 'Bugün yazılmadı';
+  const ZC = ZR.load().cur;
+  $('#zarNote').textContent = ZC ? `Karar bekliyor: ${ZC.q || ZC.opts.join(' / ')}` : 'Karar veremediğinde zar at';
   const NN = NT.load();
   $('#notNote').textContent = NN.notes.length ? `${NN.notes.length} not` + (NN.groups.length ? ` · ${NN.groups.length} grup` : '') : 'Kendi notların';
   const MG = MO.load(), lp = MG.plays.reduce((a, p) => !a || p.d > a.d || (p.d === a.d && p.ts > a.ts) ? p : a, null), lg = lp && MG.games.find(x => x.id === lp.g);
