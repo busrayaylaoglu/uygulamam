@@ -362,6 +362,17 @@ body.t-oyun #tabs button{padding:8px 4px;font-size:.85rem}
 body.t-film{--acc:#cf8e8e;--acc-ink:#3a1c1c;--acc-t:#9a4f4f;--soft:#f5e3e2}
 @media (prefers-color-scheme:dark){body.t-film{--acc-t:#e0aaaa;--soft:#2e2020}}
 body.t-film #tabs button{padding:8px 4px;font-size:.85rem}
+/* Günün Cümlesi */
+.t-cumle{--tc:#9fa8d4;--ti:#1b2140}
+body.t-cumle{--acc:#9fa8d4;--acc-ink:#1b2140;--acc-t:#4d5894;--soft:#e6e8f5}
+@media (prefers-color-scheme:dark){body.t-cumle{--acc-t:#b8bfe3;--soft:#20233a}}
+.gc-q{font-size:1.15rem;line-height:1.45;margin:8px 0;padding:10px 12px;border-left:4px solid var(--acc);background:var(--soft);overflow-wrap:anywhere}
+.gc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px}
+.gc-list{list-style:none;margin:8px 0;padding:0}
+.gc-list li{padding:8px 0}
+.gc-list li+li{border-top:1px solid var(--line)}
+.gc-list p{margin:2px 0 0;overflow-wrap:anywhere}
+#pick{margin-top:6px}
 .sez button{min-width:40px;padding:6px 10px}
 .ed{margin:4px 0}
 .sc tfoot td,.sc tfoot th{font-weight:700;font-size:1.05rem}

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Günün Cümlesi</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+</head>
+<body class="t-cumle">
+<div class="wrap">
+  <header class="top px pxhead t-cumle"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="quote"></span>Günün Cümlesi</h1></header>
+  <main id="app"></main>
+  <div class="card">
+    <h3>Başka bir güne bak</h3>
+    <input type="date" id="pick" aria-label="Gün seç">
+    <div id="picked"></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="cumle-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+let C = GC.load(), tt;
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
+const dt = day => new Date(+day.slice(0, 4), +day.slice(5, 7) - 1, +day.slice(8));
+const dm = day => dt(day).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' });
+const long = day => `${dm(day)} ${day.slice(0, 4)}, ${dt(day).toLocaleDateString('tr-TR', { weekday: 'long' })}`;
+const list = (E, none) => E.length ? `<ul class="gc-list">${E.map(e => `<li><b>${e.y}${e.feb29 ? ' · 29 Şubat' : ''}</b><p>${esc(e.t)}</p></li>`).join('')}</ul>`
+  : `<p class="muted">${none}</p>`;
+
+function render() {
+  const day = HM.dayKey(), mine = C.d[day], ta = $('#app textarea'), draft = ta ? ta.value : '';
+  const past = GC.onDay(C, day).filter(e => e.day < day), n = Object.keys(C.d).length;
+  $('#app').innerHTML = `<div class="card">
+      <p class="muted">${long(day)}</p>
+      ${mine ? `<p class="gc-q">${esc(mine.t)}</p><p class="muted">Bugünün cümlesi yazıldı. Yarın 05:00'ten sonra yenisini yazabilirsin.</p>`
+      : `<form data-form="add"><textarea name="t" rows="3" maxlength="${GC.MAX}" placeholder="Bugünün cümlesi…" aria-label="Bugünün cümlesi">${esc(draft)}</textarea>
+        <div class="gc-foot"><small class="muted" id="cnt"></small><button class="primary" type="submit">Kaydet</button></div></form>`}
+    </div>
+    <div class="card"><h3>Önceki yıllarda ${dm(day)}</h3>
+      ${list(past, mine ? 'Seneye bugün, bu cümle burada görünecek.' : 'Henüz önceki yıllardan cümle yok. Seneye bugün, bugünkü cümlen burada görünecek.')}
+      ${n ? `<p class="muted">Toplam ${n} cümle</p>` : ''}</div>`;
+  count();
+  if (!$('#pick').value) $('#pick').value = day;
+  showPicked();
+}
+function count() { const ta = $('#app textarea'); if (ta) $('#cnt').textContent = `${ta.value.length}/${GC.MAX}`; }
+function showPicked() {
+  const v = $('#pick').value;
+  $('#picked').innerHTML = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `<h3>${dm(v)}</h3>` + list(GC.onDay(C, v), 'Bu güne ait cümle yok.') : '';
+}
+
+document.addEventListener('input', e => { if (e.target.matches('#app textarea')) count(); });
+$('#pick').addEventListener('change', showPicked);
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = GC.clean(e.target.elements.t.value), day = HM.dayKey();
+  if (!t) return toast('Önce cümleni yaz');
+  if (!confirm(`${dm(day)} cümlen:\n\n“${t}”\n\nBu cümle bir daha silinemez ve değiştirilemez. Kaydedilsin mi?`)) return;
+  C = GC.load(); // başka sekmede yazılmışsa ilk cümle korunur
+  if (!GC.add(C, day, t, Date.now())) { toast('Bugünün cümlesi zaten yazılmış'); return render(); }
+  try { GC.save(C); } catch (err) { C = GC.load(); return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+  $('#app textarea').value = '';
+  toast('Kaydedildi'); render();
+});
+// Yazılan metin silinmesin: kutu odaktayken yeniden çizilmez. Gün 05:00'te değiştiyse açılışta yeni güne geçer.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('textarea')) { C = GC.load(); render(); } });
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
