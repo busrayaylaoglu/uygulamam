@@ -387,6 +387,7 @@ body.t-zar{--acc:#d6a0c4;--acc-ink:#3a1a30;--acc-t:#9a4f82;--soft:#f6e6f0}
 .zr-opts{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;padding:0}
 .zr-opts li{padding:4px 12px;border-radius:999px;background:var(--soft);font-size:.9rem;overflow-wrap:anywhere}
 .zr-opts li.rej{text-decoration:line-through;opacity:.7}
+.zr-opts li.rej small{display:inline-block;margin-left:2px}
 .zr-die{display:flex;align-items:center;justify-content:center;min-height:110px;margin:8px auto 12px;max-width:320px;padding:12px;border:3px solid var(--acc);border-radius:22px;background:var(--soft);font-size:1.6rem;font-weight:700;text-align:center;overflow-wrap:anywhere}
 .zr-die.spin{animation:zr-sh .14s linear infinite}
 @keyframes zr-sh{0%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}100%{transform:rotate(-4deg)}}
