@@ -351,6 +351,9 @@ function renderProj(p) {
       <select name="type" aria-label="Kutu türü">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>
       <input name="name" type="text" maxlength="60" autocomplete="off" placeholder="Adı (ör. Sağ kol)" aria-label="Kutu adı">
       <button class="primary" type="submit">Ekle</button></form>
+    <div class="card">${det('metin-ekle', '📋 Metinden ekle', `<form class="add" data-form="add-metin"><label class="lbl">Claude'un verdiği bir ya da birkaç kutuyu yapıştır (SIRA SAYACI, TUR SAYACI, PARÇA × AŞAMA TABLOSU, ADET LİSTESİ, YAPILACAKLAR). Her biri yeni kutu olarak dolu açılır, var olan kutulara dokunulmaz.
+      <textarea name="text" rows="8" maxlength="50000" required placeholder="SIRA SAYACI &quot;Sağ kol&quot;  (parçaya bağla: Sağ kol)&#10;Başlangıç ilmeği: 48&#10;Bölüm 1: Lastik · 1–20 · hep aynı&#10;…"></textarea></label>
+      <button class="primary" type="submit">Kutuları ekle</button></form>`)}</div>
     <div class="card"><h3>Proje</h3>
       <form class="inline" data-form="rename-p"><input name="name" type="text" required maxlength="60" value="${esc(p.name)}" aria-label="Proje adı"><button type="submit">Adını değiştir</button></form>
       <label class="lbl">Türü <select data-num="grp">${Object.entries(GROUPS).map(([k, [ic, l]]) => `<option value="${k}" ${grpOf(p) === k ? 'selected' : ''}>${ic} ${l}</option>`).join('')}</select></label>
@@ -578,6 +581,16 @@ document.addEventListener('submit', e => {
     if (!B[v.type]) return;
     const nb = B[v.type](name); p.blocks.push(nb); tab = tabOf(nb);
     return commit('Kutu eklendi: ' + TABS[tab] + ' sekmesinde');
+  }
+  if (kind === 'add-metin') {
+    const R = PM.parseRecord(v.text);
+    if (!R.blocks.length) return toast('Kutu başlığı bulunamadı (ör. SIRA SAYACI "Sağ kol")');
+    const nb = [], w = [...R.warn];
+    if (R.fields.length || R.notes.length) w.push('Proje kartı ve notlar burada eklenmez; Bilgiler sekmesinden yaz');
+    w.push(...PM.applyRecord(nb, { ...R, fields: [], notes: [] }, B, uid, p.blocks));
+    p.blocks.push(...nb); tab = 'calis'; f.reset();
+    notice = w.length ? { p: p.id, w } : null;
+    return commit(nb.length + ' kutu eklendi' + (w.length ? ' · ' + w.length + ' uyarı' : ''));
   }
   if (kind === 'add-c') {
     const r = k && (k.rows || []).find(x => x.id === f.dataset.i); if (!r) return;

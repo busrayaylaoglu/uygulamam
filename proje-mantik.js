@@ -72,14 +72,22 @@
 
   // Toplu ekleme: her satır bir kayıt. Baştaki "- ", "• ", "3. " gibi liste işaretleri atılır.
   // tablo: "Ad · not", adet: "Ad · adet" (adet yoksa 1), liste: satırın tamamı. En çok 200 satır.
+  // Biten işler: tabloda son bölüm "Örüldü ✓, Bloklandı —" ise hücre durumu olur (cells: [[sütun, '✓' | '—']]),
+  // listede satırın başında ya da sonunda ✓ varsa adım yapılmış (done) sayılır.
+  const DONE = /^[✓✔]\s*|\s*[✓✔]$/;
   function parseLines(text, mode) {
     const out = [];
     for (const raw of String(text).split(/\r?\n/)) {
       const t = raw.trim().replace(/^(?:[-•*]|\d+[.)])\s+/, '').trim(); if (!t) continue;
-      if (mode === 'liste') { out.push({ name: t.slice(0, 120) }); continue; }
-      const i = t.indexOf('·'), name = (i < 0 ? t : t.slice(0, i)).trim().slice(0, 60), rest = i < 0 ? '' : t.slice(i + 1).trim();
+      if (mode === 'liste') { const d = DONE.test(t), n = t.replace(DONE, '').trim(); if (n) out.push(d ? { name: n.slice(0, 120), done: true } : { name: n.slice(0, 120) }); continue; }
+      const i = t.indexOf('·'), name = (i < 0 ? t : t.slice(0, i)).trim().slice(0, 60);
+      let rest = i < 0 ? '' : t.slice(i + 1).trim();
       if (!name) continue;
-      if (mode === 'tablo') out.push({ name, note: rest.slice(0, 80) });
+      if (mode === 'tablo') {
+        const segs = rest.split('·'), last = segs[segs.length - 1].split(',').map(x => x.trim().match(/^(.+?)\s*([✓✔—])$/));
+        if (rest && last.every(Boolean)) { rest = segs.slice(0, -1).join('·').trim(); out.push({ name, note: rest.slice(0, 80), cells: last.map(m => [m[1], m[2] === '—' ? '—' : '✓']) }); }
+        else out.push({ name, note: rest.slice(0, 80) });
+      }
       else { const n = parseInt(rest, 10); out.push({ name, n: n >= 1 ? Math.min(n, 10000) : 1 }); }
     }
     return out.slice(0, 200);
@@ -168,7 +176,13 @@
     }
     R.name = R.name.slice(0, 60); R.mat = R.mat.slice(0, 5000); R.note = R.note.slice(0, 5000);
     R.blocks = R.blocks.map(b => {
-      const o = { type: b.type, title: b.title, part: b.part }, L = b.lines.filter(x => !isDots(x));
+      const o = { type: b.type, title: b.title, part: b.part };
+      // Yarıda kalan sayaç: "Şu anki sıra: 66" / "Şu anki tur: 12".
+      const L = b.lines.filter(x => {
+        const m = x.match(/^\s*şu\s*anki\s*(?:sıra|tur)\s*:\s*(\d+)/i);
+        if (m) o.row = Math.max(1, Math.min(5000, +m[1]));
+        return !m && !isDots(x);
+      });
       if (b.type === 'tablo') {
         const c = L.find(x => /^\s*sütunlar/i.test(x)) || '';
         // "Sütunlar: (şablondakiler) + eklenecek: Renk, Astar" ya da "Sütunlar: Kesildi, Dikildi"
@@ -197,7 +211,9 @@
 
   // Kaydı şablonun kutularına uygular (blocks yerinde değişir). Aynı türde ve aynı adlı kutu doldurulur, yoksa yeni kutu açılır;
   // tablo için adı tutmasa da şablonun boştaki tablosu kullanılır. B: kutu yapıcıları, uid: kimlik üreticisi. Uyarıları döner.
-  function applyRecord(blocks, R, B, uid) {
+  // others: var olan projeye eklerken projenin kutuları; blocks boş verilir ki hiçbir kutunun üstüne yazılmasın,
+  // "parçaya bağla" ise others'taki tablolarda da aranır.
+  function applyRecord(blocks, R, B, uid, others = []) {
     const warn = [], used = new Set(), links = [];
     const pick = (r, type = r.type, title = r.title) => {
       const free = blocks.filter(x => x.type === type && !used.has(x));
@@ -212,11 +228,18 @@
       const b = pick(r);
       if (r.type === 'tablo') {
         for (const c of r.cols) if (!b.cols.some(x => low(x.name) === low(c))) b.cols.push({ id: uid(), name: c });
-        if (r.rows.length) b.rows = r.rows.map(x => ({ id: uid(), name: x.name, note: x.note, done: [], na: [] }));
+        if (r.rows.length) b.rows = r.rows.map(x => {
+          const row = { id: uid(), name: x.name, note: x.note, done: [], na: [] };
+          for (const [cn, st] of x.cells || []) {
+            const c = b.cols.find(y => low(y.name) === low(cn));
+            if (c) row[st === '—' ? 'na' : 'done'].push(c.id); else warn.push(`${b.title}: ${x.name} · "${cn}" sütunu yok`);
+          }
+          return row;
+        });
       } else if (r.type === 'adet' && r.items.length) b.items = r.items.map(x => ({ id: uid(), name: x.name, target: x.n, done: 0 }));
-      else if (r.type === 'liste' && r.items.length) b.items = r.items.map(x => ({ id: uid(), name: x.name, done: false }));
-      else if (r.type === 'tur') { b.spiral = r.spiral; b.rounds = r.rounds.map(x => ({ id: uid(), ...x })); }
-      else if (r.type === 'sayac') { b.base = r.base || 0; b.sections = r.sections.map(s => ({ id: uid(), ...s })); }
+      else if (r.type === 'liste' && r.items.length) b.items = r.items.map(x => ({ id: uid(), name: x.name, done: !!x.done }));
+      else if (r.type === 'tur') { b.spiral = r.spiral; b.rounds = r.rounds.map(x => ({ id: uid(), ...x })); if (r.row) b.row = Math.min(r.row, b.rounds.length + 1); }
+      else if (r.type === 'sayac') { b.base = r.base || 0; b.sections = r.sections.map(s => ({ id: uid(), ...s })); if (r.row) b.row = r.row; }
       if (r.part) links.push([b, r.part]);
     }
     if (R.fields.length) {
@@ -232,7 +255,7 @@
     }
     // Sayaçlar tablolardan önce yazılmış olabilir; parçaya bağlama en sonda.
     for (const [b, name] of links) {
-      const t = blocks.find(x => x.type === 'tablo' && x.rows.some(r => low(r.name) === low(name)));
+      const t = [...blocks, ...others].find(x => x.type === 'tablo' && x.rows.some(r => low(r.name) === low(name)));
       if (t) b.part = t.id + '/' + t.rows.find(r => low(r.name) === low(name)).id;
       else warn.push(`${b.title}: "${name}" parçası bulunamadı, sayaç Çalış sekmesinde`);
     }

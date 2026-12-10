@@ -276,4 +276,25 @@ assert.equal(bl.find(b => b.type === 'notlar').notes[0].text, 'Kolu 1,5 cm kısa
 assert.ok(bl.find(b => b.title === 'Ponponlar'));
 const bos = []; PM.applyRecord(bos, PM.parseRecord('PROJE\nProje adı: X\nPARÇA × AŞAMA TABLOSU "Kesim"\nSütunlar: Kesildi, Dikildi\nÖn'), { ...Bk, tablo: t => ({ ...Bk.tablo(t), cols: [{ id: 'v', name: 'Bitti' }] }) }, id);
 assert.deepEqual(bos[0].cols.map(c => c.name), ['Kesildi', 'Dikildi'], 'şablonsuz yeni tabloda varsayılan Bitti sütunu kalmaz');
+
+// Biten işler: tablo hücre durumu, sayacın şu anki sırası, yapılmış adım
+assert.deepEqual(PM.parseLines('Sol kol · 48 ilmek · Örüldü ✓, Bloklandı ✓\nSağ kol · Örüldü ✓, Yıkandı —\nÖn · a, b', 'tablo'), [
+  { name: 'Sol kol', note: '48 ilmek', cells: [['Örüldü', '✓'], ['Bloklandı', '✓']] },
+  { name: 'Sağ kol', note: '', cells: [['Örüldü', '✓'], ['Yıkandı', '—']] },
+  { name: 'Ön', note: 'a, b' }]);
+assert.deepEqual(PM.parseLines('✓ Omuzları birleştir\nKolları tak ✓\nYakayı ör', 'liste'), [{ name: 'Omuzları birleştir', done: true }, { name: 'Kolları tak', done: true }, { name: 'Yakayı ör' }]);
+const yarim = PM.parseRecord(`PROJE\nProje adı: Y\nPARÇA × AŞAMA TABLOSU "Parçalar"\nSütunlar: Örüldü, Bloklandı\nSol kol · Örüldü ✓, Bloklandı —, Uçtu ✓\nSağ kol
+SIRA SAYACI "Sağ kol"  (parçaya bağla: Sağ kol)\nŞu anki sıra: 66\nBölüm 1: Gövde · 1–90 · hep aynı
+TUR SAYACI "Kafa"\nŞu anki tur: 9\n1: 6 sık (6)\n2: 12 (12)\nYAPILACAKLAR "Birleştirme"\n✓ Omuzlar\nYaka`);
+assert.equal(yarim.blocks[1].row, 66); assert.equal(yarim.blocks[2].rounds.length, 2, '"Şu anki tur" tur sayılmaz');
+const yb = []; const yw = PM.applyRecord(yb, yarim, Bk, id);
+assert.deepEqual([yb[0].rows[0].done, yb[0].rows[0].na], [[yb[0].cols[0].id], [yb[0].cols[1].id]]);
+assert.equal(yw.length, 1); assert.match(yw[0], /Uçtu.*sütunu yok/);
+assert.equal(yb[1].row, 66); assert.equal(yb[2].row, 3, 'şu anki tur tur sayısını en çok 1 aşar');
+assert.deepEqual(yb[3].items.map(x => x.done), [true, false]);
+
+// Var olan projeye metinden ekle: hiçbir kutunun üstüne yazılmaz, parça var olan tabloda bulunur.
+const proj = [{ ...Bk.tablo('Parçalar'), rows: [{ id: 'sk', name: 'Sağ kol', note: '', done: [], na: [] }] }, { ...Bk.sayac('Sağ kol'), sections: [{ id: 'eski' }] }];
+const ek = []; PM.applyRecord(ek, PM.parseRecord('SIRA SAYACI "Sağ kol"  (parçaya bağla: Sağ kol)\nBölüm 1: Gövde · 1–90 · hep aynı'), Bk, id, proj);
+assert.equal(ek.length, 1); assert.equal(ek[0].part, proj[0].id + '/sk'); assert.deepEqual(proj[1].sections, [{ id: 'eski' }]);
 console.log('Tüm testler geçti');
