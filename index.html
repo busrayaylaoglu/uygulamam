@@ -32,8 +32,11 @@
     <a class="px tile t-film" href="izle.html"><span data-px="tv"></span><h2>Film ve Dizilerim</h2><small id="izleNote"></small></a>
     <a class="px tile wide t-oyun" href="masa.html"><span data-px="dice"></span><h2>Masa Oyunlarım</h2><small id="oyunNote"></small></a>
     <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
-    <a class="px tile t-zar" href="zar.html"><span data-px="zar"></span><h2>Kararsızlık Zarı</h2><small id="zarNote"></small></a>
-    <a class="px tile t-cumle" href="cumle.html"><span data-px="quote"></span><h2>Günün Cümlesi</h2><small id="cumleNote"></small></a>
+    <div class="trio">
+      <a class="px tile sm t-zar" href="zar.html"><span data-px="zar" data-size="20"></span><h2>Kararsızlık Zarı</h2><small id="zarNote"></small></a>
+      <a class="px tile sm t-cumle" href="cumle.html"><span data-px="quote" data-size="20"></span><h2>Günün Cümlesi</h2><small id="cumleNote"></small></a>
+      <a class="px tile sm t-kapsul" href="kapsul.html"><span data-px="kapsul" data-size="20"></span><h2>Zaman Kapsülü</h2><small id="kapsulNote"></small></a>
+    </div>
   </nav>
 
   <div class="card">
@@ -47,12 +50,17 @@
     <p class="muted" id="bmsg" role="status"></p>
   </div>
 </div>
+<div class="kp-pop" id="kpPop" hidden role="dialog" aria-modal="true" aria-labelledby="kpT">
+  <div class="card kp-found"><span class="kp-ic" data-px="kapsul" data-size="48"></span><h2 id="kpT"></h2><p id="kpP"></p>
+    <div class="row"><a class="btn primary" id="kpOpen" href="kapsul.html#ac">Aç</a><button type="button" id="kpLater">Sonra</button></div></div>
+</div>
 <script src="hedef-mantik.js"></script>
 <script src="proje-mantik.js"></script>
 <script src="kitap-mantik.js"></script>
 <script src="notlar-mantik.js"></script>
 <script src="cumle-mantik.js"></script>
 <script src="zar-mantik.js"></script>
+<script src="kapsul-mantik.js"></script>
 <script src="alisveris-mantik.js"></script>
 <script src="masa-mantik.js"></script>
 <script src="izle-mantik.js"></script>
@@ -64,6 +72,11 @@
 <script>
 const $ = s => document.querySelector(s);
 const APP = 'uygulamam';
+
+let kpLater = false;
+const kpClose = () => { kpLater = true; $('#kpPop').hidden = true; };
+$('#kpLater').onclick = kpClose;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#kpPop').hidden) kpClose(); });
 
 function render() {
   const S = HM.load(), now = Date.now(), L = HM.level(S.xp);
@@ -89,7 +102,15 @@ function render() {
   const GN = GC.load();
   $('#cumleNote').textContent = GN.d[HM.dayKey(now)] ? 'Bugün yazıldı ✓' : 'Bugün yazılmadı';
   const ZC = ZR.load().cur;
-  $('#zarNote').textContent = ZC ? `Karar bekliyor: ${ZC.q || ZC.opts.join(' / ')}` : 'Karar veremediğinde zar at';
+  $('#zarNote').textContent = ZC ? 'Karar bekliyor' : 'Zar at';
+  // Zamanı gelen kapsül varsa büyük bildirim çıkar (Sonra denirse uygulama kapanıp açılana kadar bir daha çıkmaz).
+  const KK = KP.load(), kd = KP.due(KK, now).length, kw = KP.waiting(KK, now);
+  $('#kapsulNote').textContent = kd ? 'Kapsül bulundu!' : kw ? `${kw} kapsül bekliyor` : 'Geleceğe mektup';
+  if (kd && !kpLater) {
+    $('#kpT').textContent = kd > 1 ? `${kd} zaman kapsülü bulundu!` : 'Bir zaman kapsülü bulundu!';
+    $('#kpP').textContent = `Geçmişteki senden ${kd > 1 ? 'mektuplar' : 'bir mektup'} var.`;
+    if ($('#kpPop').hidden) { $('#kpPop').hidden = false; $('#kpOpen').focus(); }
+  }
   const NN = NT.load();
   $('#notNote').textContent = NN.notes.length ? `${NN.notes.length} not` + (NN.groups.length ? ` · ${NN.groups.length} grup` : '') : 'Kendi notların';
   const MG = MO.load(), lp = MG.plays.reduce((a, p) => !a || p.d > a.d || (p.d === a.d && p.ts > a.ts) ? p : a, null), lg = lp && MG.games.find(x => x.id === lp.g);
@@ -135,8 +156,8 @@ $('#imp').onchange = async e => {
   if (!b || b.app !== APP || !b.data || typeof b.data !== 'object' || Object.values(b.data).some(v => typeof v !== 'string'))
     return msg('Bu bir Uygulamam yedeği değil.');
   const when = new Date(b.ts).toLocaleString('tr-TR');
-  if (!confirm(`${when} tarihli yedek yüklensin mi?\nBu cihazdaki aynı verilerin üzerine yazılır (günün cümleleri birleşir, hiçbiri silinmez).`)) return;
-  try { for (const [k, v] of Object.entries(b.data)) localStorage.setItem(k, k === GC.KEY ? GC.mergeRaw(localStorage.getItem(k), v) : v); }
+  if (!confirm(`${when} tarihli yedek yüklensin mi?\nBu cihazdaki aynı verilerin üzerine yazılır (günün cümleleri ve zaman kapsülleri birleşir, hiçbiri silinmez).`)) return;
+  try { for (const [k, v] of Object.entries(b.data)) localStorage.setItem(k, k === GC.KEY ? GC.mergeRaw(localStorage.getItem(k), v) : k === KP.KEY ? KP.mergeRaw(localStorage.getItem(k), v) : v); }
   catch (_) { return msg('Yedek yüklenemedi: cihazda yer kalmamış olabilir.'); }
   msg('Yedek yüklendi.'); render();
 };

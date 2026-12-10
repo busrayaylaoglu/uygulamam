@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Uygulamam">
+<meta name="theme-color" content="#f6f3ee">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<title>Zaman Kapsülü</title>
+<link rel="stylesheet" href="stil.css">
+<link rel="stylesheet" href="tema.css">
+<script src="tema.js"></script>
+</head>
+<body class="t-kapsul">
+<div class="wrap">
+  <header class="top px pxhead t-kapsul"><a href="index.html" class="back">‹ Ana sayfa</a><h1><span data-px="kapsul"></span>Zaman Kapsülü</h1></header>
+  <div id="found"></div>
+  <form class="card tf" id="write">
+    <h3>Geleceğe mektup yaz</h3>
+    <p class="muted">Mektubun kapsüle konur ve bir yıl içinde rastgele bir gün karşına çıkar. Ne zaman açılacağını bilmeyeceksin.</p>
+    <div class="sgm" role="radiogroup" aria-label="Nasıl hissediyorsun (isteğe bağlı)">
+      <label><input type="radio" name="mood" value="kotu"><span>Kötü hissediyorum</span></label>
+      <label><input type="radio" name="mood" value="iyi"><span>İyi hissediyorum</span></label>
+    </div>
+    <textarea name="t" rows="8" maxlength="5000" placeholder="Sevgili gelecekteki ben…" aria-label="Mektup"></textarea>
+    <button class="primary zr-wide" type="submit">Kapsüle koy</button>
+  </form>
+  <div class="card" id="wait"></div>
+  <div id="list"></div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="hedef-mantik.js"></script>
+<script src="kapsul-mantik.js"></script>
+<script src="piksel.js"></script>
+<script>
+const $ = s => document.querySelector(s), esc = HM.esc;
+let K = KP.load(), fresh = new Set(), tt;
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2600); }
+const date = ts => new Date(ts).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const item = c => `<li>
+      <b>Yazıldı: ${date(c.ts)}</b>${c.mood ? `<br><span class="pill">${KP.MOODS[c.mood]}</span>` : ''}
+      <p class="kp-t">${esc(c.t)}</p>
+      ${fresh.has(c.id) ? '' : `<small class="muted">Bulundu: ${date(c.op)}</small>`}</li>`;
+
+function render() {
+  const now = Date.now(), D = KP.due(K, now), n = KP.waiting(K, now), O = KP.opened(K);
+  const F = O.filter(c => fresh.has(c.id)), R = O.filter(c => !fresh.has(c.id));
+  // Zamanı gelen varsa "bulundu" kartı; az önce açılanlar en üstte, okunmak üzere.
+  $('#found').innerHTML = (D.length ? `<div class="card kp-found"><span class="kp-ic">${PX('kapsul', 48)}</span>
+    <h2>${D.length > 1 ? `${D.length} zaman kapsülü bulundu!` : 'Bir zaman kapsülü bulundu!'}</h2>
+    <p>Geçmişteki senden ${D.length > 1 ? 'mektuplar' : 'bir mektup'} var.</p>
+    <button class="primary zr-wide" data-act="open" type="button">Aç</button></div>` : '')
+    + (F.length ? `<div class="card kp-open"><h3>Geçmişten gelen ${F.length > 1 ? 'mektuplar' : 'mektup'}</h3><ul class="gc-list">${F.map(item).join('')}</ul></div>` : '');
+  $('#wait').innerHTML = n ? `<p><b>${n}</b> kapsül toprağın altında bekliyor.</p><p class="muted">Hangisinin ne zaman çıkacağı sürpriz.</p>`
+    : '<p class="muted">Bekleyen kapsül yok.</p>';
+  $('#list').innerHTML = R.length ? `<div class="card"><h3>Önceden bulunan kapsüller</h3><ul class="gc-list">${R.map(item).join('')}</ul></div>` : '';
+}
+
+function openNow() {
+  K = KP.load();
+  const D = KP.open(K, Date.now());
+  try { KP.save(K); } catch (err) { K = KP.load(); return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+  D.forEach(c => fresh.add(c.id));
+  render(); scrollTo(0, 0);
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-act=open]')) openNow(); });
+$('#write').addEventListener('submit', e => {
+  e.preventDefault();
+  const f = e.target.elements, t = f.t.value.trim();
+  if (!t) return toast('Önce mektubunu yaz');
+  if (!confirm('Mektup kapsüle konsun mu?\n\nAçılana kadar okuyamazsın, değiştiremezsin ve ne zaman açılacağını bilmeyeceksin.')) return;
+  K = KP.load(); // başka sekmede yazılan kapsüller kaybolmasın
+  KP.add(K, t, f.mood.value, Date.now(), Math.random());
+  try { KP.save(K); } catch (err) { K = KP.load(); return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
+  e.target.reset();
+  toast('Kapsül gömüldü. Bir gün karşına çıkacak.'); render();
+});
+// Yazılmakta olan mektup silinmesin: form yeniden çizilmez, sadece listeler yenilenir.
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { K = KP.load(); render(); } });
+render();
+// Ana sayfadaki bildirimden "Aç" ile gelindiyse kapsül hemen açılır.
+if (location.hash === '#ac') { history.replaceState(null, '', location.pathname); openNow(); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>

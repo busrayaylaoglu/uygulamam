@@ -396,3 +396,27 @@ body.t-zar{--acc:#d6a0c4;--acc-ink:#3a1a30;--acc-t:#9a4f82;--soft:#f6e6f0}
 .zr-btns{justify-content:center}
 .zr-res{text-align:center}
 .zr-pick{font-size:1.8rem;font-weight:700;color:var(--acc-t);margin:4px 0 12px;overflow-wrap:anywhere}
+/* Ana sayfada üç küçük kutucuk yan yana */
+.mods .trio{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tile.sm{padding:10px 8px;min-width:0}
+.tile.sm h2{font-size:.9rem;hyphens:auto;overflow-wrap:anywhere}
+.tile.sm small{font-size:.72rem}
+/* Zaman Kapsülü */
+.t-kapsul{--tc:#e3c66f;--ti:#3a3010}
+body.t-kapsul{--acc:#e3c66f;--acc-ink:#3a3010;--acc-t:#8a6d14;--soft:#f7efd4}
+@media (prefers-color-scheme:dark){body.t-kapsul{--acc-t:#ecd48a;--soft:#2d2918}}
+.kp-found{text-align:center}
+.kp-found h2{margin-top:8px}
+.kp-found .row{justify-content:center}
+@media (prefers-reduced-motion:no-preference){.kp-found{animation:kp-in .5s ease-out}}
+@keyframes kp-in{from{transform:scale(.85);opacity:0}to{transform:none;opacity:1}}
+.kp-pop{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.55)}
+.kp-pop[hidden]{display:none}
+.kp-pop .card{width:100%;max-width:360px}
+.kp-t{white-space:pre-wrap;overflow-wrap:anywhere}
+.kp-open{border:3px solid #e3c66f}
+.kp-found{padding:28px 20px}
+.kp-found h2{font-size:1.5rem}
+.kp-pop .row{flex-wrap:nowrap}
+.kp-pop .row>*{flex:1;text-align:center;text-decoration:none}
+.kp-pop .btn.primary{background:#e3c66f;border-color:#e3c66f;color:#3a3010}

@@ -56,3 +56,10 @@ html[data-tema] :is(.wrap>.card,.tile,header.pxhead)::before{content:"";position
 html[data-tema] .wrap>.card:nth-child(even)::before{background:#F4C7A1;transform:rotate(2deg);left:30%}
 html[data-tema] .mods .tile:nth-child(odd){transform:rotate(-.7deg)}
 html[data-tema] .mods .tile:nth-child(even){transform:rotate(.7deg)}
+/* Küçük kutucuklar (ana sayfada üçlü sıra) */
+html[data-tema] .tile.sm>[data-px]{width:34px;height:34px}
+html[data-tema] .tile.sm h2{font-size:1.15rem;margin-top:6px}
+html[data-tema] .tile.sm::before{width:40px;height:13px;margin-left:-20px}
+html[data-tema] .kp-ic{display:inline-flex;align-items:center;justify-content:center;width:88px;height:88px;border-radius:50%;background:#e3c66f;border:2px solid var(--pxl);color:#3A2818}
+html[data-tema] .kp-found h2{font-size:2.3rem}
+html[data-tema] .kp-open{border:3px solid #e3c66f}

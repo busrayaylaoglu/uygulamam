@@ -43,6 +43,8 @@
     quote: ['........', '.uu..uu.', 'uuu.uuu.', 'uuu.uuu.', '.uu..uu.', '..u...u.', '.u...u..', '........'],
     // Altı noktalı zar (Kararsızlık Zarı)
     zar: ['.mmmmmm.', 'mwwwwwwm', 'mwxwwxwm', 'mwwwwwwm', 'mwxwwxwm', 'mwwwwwwm', 'mwxwwxwm', '.mmmmmm.'],
+    // Kum saati (Zaman Kapsülü)
+    kapsul: ['dddddddd', '.dyyyyd.', '..dyyd..', '...dd...', '...dd...', '..d..d..', '.dyyyyd.', 'dddddddd'],
     hammer: ['.zzzz...', 'zzzzzz..', '.zzzz...', '...nn...', '....nn..', '.....nn.', '......nn', '.......n']
   };
   // Karışım görünümünde (tema.js) bu ikonlar çizgi ikon olur; listede olmayanlar (rozetler) piksel kalır
@@ -61,6 +63,7 @@
     quote: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>',
     tv: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>',
     zar: '<rect x="4" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="9" cy="8.5" r="1.3"/><circle cx="15" cy="8.5" r="1.3"/><circle cx="9" cy="12" r="1.3"/><circle cx="15" cy="12" r="1.3"/><circle cx="9" cy="15.5" r="1.3"/><circle cx="15" cy="15.5" r="1.3"/></g>',
+    kapsul: '<path d="M6 3h12M6 21h12M8 3v3c0 2.5 4 4 4 6s-4 3.5-4 6v3M16 3v3c0 2.5-4 4-4 6s4 3.5 4 6v3"/><path d="M10 19h4"/>',
     dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><g fill="currentColor" stroke="none"><circle cx="9" cy="9" r="1.4"/><circle cx="15" cy="9" r="1.4"/><circle cx="9" cy="15" r="1.4"/><circle cx="15" cy="15" r="1.4"/></g>'
   };
   function PX(name, size) {
