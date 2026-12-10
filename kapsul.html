@@ -19,16 +19,12 @@
   <div id="found"></div>
   <form class="card tf" id="write">
     <h3>Geleceğe mektup yaz</h3>
+    <div id="list"></div>
     <p class="muted">Mektubun kapsüle konur ve bir yıl içinde rastgele bir gün karşına çıkar. Ne zaman açılacağını bilmeyeceksin.</p>
-    <div class="sgm" role="radiogroup" aria-label="Nasıl hissediyorsun (isteğe bağlı)">
-      <label><input type="radio" name="mood" value="kotu"><span>Kötü hissediyorum</span></label>
-      <label><input type="radio" name="mood" value="iyi"><span>İyi hissediyorum</span></label>
-    </div>
     <textarea name="t" rows="8" maxlength="5000" placeholder="Sevgili gelecekteki ben…" aria-label="Mektup"></textarea>
     <button class="primary zr-wide" type="submit">Kapsüle koy</button>
   </form>
   <div class="card" id="wait"></div>
-  <div id="list"></div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 <script src="hedef-mantik.js"></script>
@@ -42,7 +38,7 @@ function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('o
 const date = ts => new Date(ts).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 const item = c => `<li>
-      <b>Yazıldı: ${date(c.ts)}</b>${c.mood ? `<br><span class="pill">${KP.MOODS[c.mood]}</span>` : ''}
+      <b>Yazıldı: ${date(c.ts)}</b>
       <p class="kp-t">${esc(c.t)}</p>
       ${fresh.has(c.id) ? '' : `<small class="muted">Bulundu: ${date(c.op)}</small>`}</li>`;
 
@@ -57,7 +53,9 @@ function render() {
     + (F.length ? `<div class="card kp-open"><h3>Geçmişten gelen ${F.length > 1 ? 'mektuplar' : 'mektup'}</h3><ul class="gc-list">${F.map(item).join('')}</ul></div>` : '');
   $('#wait').innerHTML = n ? `<p><b>${n}</b> kapsül toprağın altında bekliyor.</p><p class="muted">Hangisinin ne zaman çıkacağı sürpriz.</p>`
     : '<p class="muted">Bekleyen kapsül yok.</p>';
-  $('#list').innerHTML = R.length ? `<div class="card"><h3>Önceden bulunan kapsüller</h3><ul class="gc-list">${R.map(item).join('')}</ul></div>` : '';
+  // Açılmış mektuplar yazma kartının başlığının altında, açılır kapanır (yeniden çizilince açık/kapalı hâli korunur).
+  const was = $('#list details');
+  $('#list').innerHTML = R.length ? `<details${was && was.open ? ' open' : ''}><summary><span>Açılan mektuplar</span><small>${R.length}</small></summary><ul class="gc-list">${R.map(item).join('')}</ul></details>` : '';
 }
 
 function openNow() {
@@ -74,7 +72,7 @@ $('#write').addEventListener('submit', e => {
   if (!t) return toast('Önce mektubunu yaz');
   if (!confirm('Mektup kapsüle konsun mu?\n\nAçılana kadar okuyamazsın, değiştiremezsin ve ne zaman açılacağını bilmeyeceksin.')) return;
   K = KP.load(); // başka sekmede yazılan kapsüller kaybolmasın
-  KP.add(K, t, f.mood.value, Date.now(), Math.random());
+  KP.add(K, t, Date.now(), Math.random());
   try { KP.save(K); } catch (err) { K = KP.load(); return toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
   e.target.reset();
   toast('Kapsül gömüldü. Bir gün karşına çıkacak.'); render();

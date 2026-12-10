@@ -1,20 +1,18 @@
 // Zaman Kapsülü modülünün saf hesapları. Tarayıcıda window.KP olur, Node'da test için module.exports.
-// Kayıt: { v: 1, caps: [{ id, t: mektup, mood: '' | 'kotu' | 'iyi', ts: yazıldığı an, at: açılacağı an, op: bulunduğu an ya da 0 }] }.
+// Kayıt: { v: 1, caps: [{ id, t: mektup, ts: yazıldığı an, at: açılacağı an, op: bulunduğu an ya da 0 }] }.
 // Açılış anı her mektup için ayrı ve rastgele seçilir; bu yüzden mektuplar yazılış sırasıyla gelmeyebilir.
 // Ekranda açılış anı hiç gösterilmez. Mektup silinmez ve değişmez: bu dosyada onu yapan bir işlev yok.
 (function (g) {
   const KEY = 'kapsul-v1', MAX = 5000, DAY = 864e5;
   // Açılış: yazıldıktan en erken 14 gün, en geç 365 gün sonra.
   const MIN_D = 14, MAX_D = 365;
-  const MOODS = { kotu: 'Kötü hissediyordun', iyi: 'İyi hissediyordun' };
   const empty = () => ({ v: 1, caps: [] });
 
   // Mektubu kapsüle koyar. rnd 0–1 arası: açılış anını seçer.
-  function add(K, text, mood, ts, rnd) {
+  function add(K, text, ts, rnd) {
     const t = String(text || '').replace(/\r\n?/g, '\n').trim().slice(0, MAX);
     if (!t) return null;
-    const c = { id: ts.toString(36) + '-' + Math.random().toString(36).slice(2, 8), t, mood: MOODS[mood] ? mood : '',
-      ts, at: ts + Math.round((MIN_D + rnd * (MAX_D - MIN_D)) * DAY), op: 0 };
+    const c = { id: ts.toString(36) + '-' + Math.random().toString(36).slice(2, 8), t, ts, at: ts + Math.round((MIN_D + rnd * (MAX_D - MIN_D)) * DAY), op: 0 };
     K.caps.push(c);
     return c;
   }
@@ -47,7 +45,7 @@
   const load = () => parse(localStorage.getItem(KEY));
   const save = K => localStorage.setItem(KEY, JSON.stringify(K));
 
-  const KP = { KEY, MAX, DAY, MIN_D, MAX_D, MOODS, add, due, open, waiting, opened, parse, mergeRaw, load, save };
+  const KP = { KEY, MAX, DAY, MIN_D, MAX_D, add, due, open, waiting, opened, parse, mergeRaw, load, save };
   g.KP = KP;
   if (typeof module !== 'undefined') module.exports = KP;
 })(typeof window !== 'undefined' ? window : globalThis);
