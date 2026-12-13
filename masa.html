@@ -74,7 +74,7 @@ function setup(st, k) {
     `<button type="button" data-act="cnt" data-k="${k}" data-n="${n}" class="${n === st.n ? 'on' : ''}" aria-pressed="${n === st.n}">${n}</button>`).join('')}</div>`;
   for (let i = 0; i < st.n; i++) h += `<div class="prow">
     <input type="text" data-k="${k}" data-f="pn" data-i="${i}" list="kisiler" maxlength="40" autocomplete="off" placeholder="${i + 1}. oyuncu" aria-label="${i + 1}. oyuncunun adı" value="${esc(st.names[i] || '')}">
-    ${full ? `<input type="number" inputmode="numeric" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
+    ${full ? `<input type="number" class="num" data-k="${k}" data-f="ps" data-i="${i}" placeholder="Puan" aria-label="${i + 1}. oyuncunun puanı (isteğe bağlı)" value="${esc(st.s[i] ?? '')}">` : ''}
     ${full && !coop ? `<label class="win" title="Kazandı"><input type="checkbox" data-k="${k}" data-f="pw" data-i="${i}"${st.win[i] ? ' checked' : ''}> 🏆</label>` : ''}</div>`;
   // Bilinen oyuncular tek dokunuşla seçilsin (yazmadan).
   // Liste büyüyünce en sık oynanan 8 kişi ve seçili olanlar görünür, gerisi "+ N kişi daha" ile açılır.
@@ -171,7 +171,7 @@ function viewSheet() {
     <button type="button" class="sm" data-act="sedit">Oyunu ya da oyuncuları değiştir</button>
     <div class="tw"><table class="sc"><thead><tr><th></th>${sh.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
       <tbody>${MO.rows(sh, cats).map((x, ci) => `<tr><th${MO.isMinus(x.c) ? ' class="late"' : ''}>${esc(x.label)}</th>${sh.names.map((n, pi) =>
-        `<td><input type="number" inputmode="numeric" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][x.k] ?? '')}" aria-label="${esc(n)}: ${esc(x.label)}"></td>`).join('')}</tr>`).join('')}</tbody>
+        `<td><input type="number" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][x.k] ?? '')}" aria-label="${esc(n)}: ${esc(x.label)}"></td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr><th>Toplam</th>${T.map((t, i) => `<td id="t${i}" class="${W.includes(i) ? 'lead' : ''}">${t}</td>`).join('')}</tr></tfoot></table></div>
     ${cats.some(MO.isMinus) ? '<p class="hint muted">Kırmızı kategoriler toplamdan düşülür.</p>' : ''}
     <div class="fb"><button type="button" class="sm" data-act="round">＋ Tur ekle</button>${(sh.r || 1) > 1 ? '<button type="button" class="link" data-act="unround">Son turu sil</button>' : ''}</div>

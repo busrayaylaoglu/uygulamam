@@ -7,7 +7,7 @@
   const KEY = 'masa-oyunlari-v1';
   const key = s => String(s).trim().toLocaleLowerCase('tr');
 
-  // Adı "-" ya da "−" ile başlayan kategori ceza puanıdır: toplamdan düşülür (telefonun sayı klavyesinde eksi yok).
+  // Adı "-" ya da "−" ile başlayan kategori ceza puanıdır: toplamdan düşülür (ceza eksi yazılmadan da düşsün).
   const isMinus = c => /^\s*[-−]/.test(c);
   const catsOf = game => game && game.cats && game.cats.length ? game.cats : ['Puan'];
   const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
