@@ -170,10 +170,12 @@ function viewSheet() {
   return `<div class="card"><div class="ah"><h2>${esc(gm.name)}</h2><span class="pill">${gm.coop ? 'Coop' : 'Rekabetçi'}</span></div>
     <button type="button" class="sm" data-act="sedit">Oyunu ya da oyuncuları değiştir</button>
     <div class="tw"><table class="sc"><thead><tr><th></th>${sh.names.map(n => `<th>${esc(n)}</th>`).join('')}</tr></thead>
-      <tbody>${cats.map((c, ci) => `<tr><th${MO.isMinus(c) ? ' class="late"' : ''}>${esc(c)}</th>${sh.names.map((n, pi) =>
-        `<td><input type="number" inputmode="numeric" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][c] ?? '')}" aria-label="${esc(n)}: ${esc(c)}"></td>`).join('')}</tr>`).join('')}</tbody>
+      <tbody>${MO.rows(sh, cats).map((x, ci) => `<tr><th${MO.isMinus(x.c) ? ' class="late"' : ''}>${esc(x.label)}</th>${sh.names.map((n, pi) =>
+        `<td><input type="number" inputmode="numeric" data-sc="${pi}" data-c="${ci}" value="${esc(sh.v[pi][x.k] ?? '')}" aria-label="${esc(n)}: ${esc(x.label)}"></td>`).join('')}</tr>`).join('')}</tbody>
       <tfoot><tr><th>Toplam</th>${T.map((t, i) => `<td id="t${i}" class="${W.includes(i) ? 'lead' : ''}">${t}</td>`).join('')}</tr></tfoot></table></div>
     ${cats.some(MO.isMinus) ? '<p class="hint muted">Kırmızı kategoriler toplamdan düşülür.</p>' : ''}
+    <div class="fb"><button type="button" class="sm" data-act="round">＋ Tur ekle</button>${(sh.r || 1) > 1 ? '<button type="button" class="link" data-act="unround">Son turu sil</button>' : ''}</div>
+    ${(sh.r || 1) > 1 ? '' : '<p class="hint muted">Kaç tur süreceği belli olmayan oyunlarda her turun puanını yeni bir tura yaz; toplam kendiliğinden çıkar.</p>'}
     <button type="button" class="primary wide clr" data-act="finish">Bitir ve kaydet</button>
     <details${gm.cats && gm.cats.length ? '' : ' open'}><summary><span>Puan kategorileri</span></summary>
       <form class="add" data-form="cats"><label class="lbl">Her satıra bir tane. Düşülen puanı - ile başlat (ör. - Kalan kartlar). ${esc(gm.name)} için saklanır, sonraki oyunlarda hazır gelir.
@@ -211,7 +213,7 @@ function render() {
 function track(e) {
   const el = e.target;
   if (el.dataset.sc !== undefined && M.sheet) {
-    const c = MO.catsOf(gameOf(M.sheet.g))[+el.dataset.c], row = M.sheet.v[+el.dataset.sc];
+    const c = MO.rows(M.sheet, MO.catsOf(gameOf(M.sheet.g)))[+el.dataset.c].k, row = M.sheet.v[+el.dataset.sc];
     if (el.value === '') delete row[c]; else row[c] = Number(el.value);
     try { MO.save(M); } catch (_) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); }
     return sheetTotals();
@@ -260,6 +262,11 @@ document.addEventListener('click', e => {
   else if (a === 'pdel') confirmTap(b, () => { M.plays = M.plays.filter(p => p.id !== b.dataset.p); commit('Kayıt silindi'); });
   else if (a === 'sedit') { P = { ...blank(), g: M.sheet.g, n: M.sheet.names.length, names: [...M.sheet.names] }; sheetEdit = true; render(); }
   else if (a === 'sedit-no') { sheetEdit = false; P = blank(); render(); }
+  else if (a === 'round') {
+    M.sheet.r = (M.sheet.r || 1) + 1;
+    if (commit()) { const R = MO.rows(M.sheet, MO.catsOf(gameOf(M.sheet.g))); $(`[data-sc="0"][data-c="${R.findIndex(x => x.t === M.sheet.r)}"]`).focus(); }
+  }
+  else if (a === 'unround') confirmTap(b, () => { MO.dropRound(M.sheet, MO.catsOf(gameOf(M.sheet.g))); commit('Son tur silindi'); });
   else if (a === 'sdel') confirmTap(b, () => { M.sheet = null; sheetEdit = false; if (F.fromSheet) F = blank(); commit('Tablo silindi'); });
   else if (a === 'finish') {
     // Tablo kayıt formuna geçer; oyun kaydedilince kapanır. O zamana kadar geri dönüp puanı düzeltmek mümkün.
@@ -294,7 +301,7 @@ document.addEventListener('submit', e => {
     if (sheetEdit && M.sheet) {
       // Puanları oyuncuya ada göre taşı: aynı isim varsa skoru koru, yeniyse boş.
       const old = M.sheet;
-      M.sheet = { g: r.game.id, names: r.names, v: r.names.map(n => { const i = old.names.findIndex(o => MO.key(o) === MO.key(n)); return i >= 0 ? old.v[i] : {}; }) };
+      M.sheet = { g: r.game.id, names: r.names, r: old.r, v: r.names.map(n => { const i = old.names.findIndex(o => MO.key(o) === MO.key(n)); return i >= 0 ? old.v[i] : {}; }) };
       sheetEdit = false; P = blank(); return commit('Tablo güncellendi');
     }
     M.sheet = { g: r.game.id, names: r.names, v: r.names.map(() => ({})) };

@@ -2,7 +2,7 @@
 // Kayıt: { v: 1,
 //   games: [{ id, name, coop, min, max, owned, cats: [puan kategorisi] }]  owned: false = başkasında oynadığım
 //   plays: [{ id, g: oyun id'si, d: gün, p: [{ n: ad, s: puan ya da null }], w: coop ise true/false, rekabetçiyse kazananların adları }]
-//   sheet: açık puan tablosu ya da null: { g, names: [], v: [{ kategori: puan }] (oyuncu başına) } }
+//   sheet: açık puan tablosu ya da null: { g, names: [], v: [{ satır anahtarı: puan }] (oyuncu başına), r: tur sayısı (yoksa 1) } }
 (function (g) {
   const KEY = 'masa-oyunlari-v1';
   const key = s => String(s).trim().toLocaleLowerCase('tr');
@@ -11,8 +11,21 @@
   const isMinus = c => /^\s*[-−]/.test(c);
   const catsOf = game => game && game.cats && game.cats.length ? game.cats : ['Puan'];
   const num = v => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
-  // Oyuncu başına toplam puan.
-  const totals = (sheet, cats) => sheet.v.map(row => cats.reduce((s, c) => s + (isMinus(c) ? -Math.abs(num(row[c])) : num(row[c])), 0));
+  // Tablonun satırları: her tur için her kategori. 1. turun anahtarı kategorinin adı (tursuz eski tablolar aynen okunur).
+  function rows(sheet, cats) {
+    const R = [], n = sheet.r || 1;
+    for (let t = 1; t <= n; t++) for (const c of cats) R.push({ k: t === 1 ? c : `${t}. tur · ${c}`, c, t,
+      label: n === 1 ? c : cats.length === 1 ? `${t}. tur` : `${t}. tur · ${c}` });
+    return R;
+  }
+  // Oyuncu başına toplam puan (bütün turlar).
+  const totals = (sheet, cats) => { const R = rows(sheet, cats); return sheet.v.map(row => R.reduce((s, x) => s + (isMinus(x.c) ? -Math.abs(num(row[x.k])) : num(row[x.k])), 0)); };
+  // Son turu puanlarıyla birlikte siler (yanlışlıkla eklenen tur için).
+  function dropRound(sheet, cats) {
+    if ((sheet.r || 1) < 2) return;
+    for (const x of rows(sheet, cats)) if (x.t === sheet.r) for (const row of sheet.v) delete row[x.k];
+    sheet.r--;
+  }
   // En yüksek toplamı yapanların sırası (beraberlikte birden fazla).
   const leaders = T => { const m = Math.max(...T); return T.length ? T.map((t, i) => t === m ? i : -1).filter(i => i >= 0) : []; };
 
@@ -69,7 +82,7 @@
   }
   function save(M) { localStorage.setItem(KEY, JSON.stringify(M)); }
 
-  const MO = { key, isMinus, catsOf, totals, leaders, gameStats, names, stats, delGame, findGame, fresh, load, save };
+  const MO = { key, isMinus, catsOf, rows, totals, dropRound, leaders, gameStats, names, stats, delGame, findGame, fresh, load, save };
   g.MO = MO;
   if (typeof module !== 'undefined') module.exports = MO;
 })(typeof window !== 'undefined' ? window : globalThis);

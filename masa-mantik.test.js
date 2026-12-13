@@ -6,6 +6,16 @@ const cats = ['Kuşlar', 'Yumurta', '- Kalan kart'];
 const sheet = { g: 'w', names: ['Ben', 'Ali', 'Ayşe'], v: [{ 'Kuşlar': 30, 'Yumurta': '5', '- Kalan kart': 2 }, { 'Kuşlar': 25, '- Kalan kart': -1 }, { 'Kuşlar': 35, 'Yumurta': -2 }] };
 assert.deepEqual(MO.totals(sheet, cats), [33, 24, 33]);
 assert.deepEqual(MO.leaders([33, 24, 33]), [0, 2], 'beraberlikte iki kazanan');
+
+// Turlar: 1. tur eski anahtarla, sonrakiler "N. tur · kategori" anahtarıyla toplanır; ceza her turda düşer.
+const tur = { g: 'x', names: ['Ben', 'Ali'], r: 3, v: [{ 'Puan': 10, '2. tur · Puan': 5, '3. tur · Puan': '7' }, { 'Puan': 3 }] };
+assert.deepEqual(MO.rows(tur, ['Puan']).map(x => x.label), ['1. tur', '2. tur', '3. tur'], 'tek kategoride satır adı sadece tur');
+assert.deepEqual(MO.totals(tur, ['Puan']), [22, 3]);
+assert.deepEqual(MO.totals({ r: 2, v: [{ 'A': 4, '- B': 1, '2. tur · A': 6, '2. tur · - B': 2 }] }, ['A', '- B']), [7]);
+MO.dropRound(tur, ['Puan']);
+assert.deepEqual([tur.r, MO.totals(tur, ['Puan'])], [2, [15, 3]], 'son tur puanlarıyla silinir');
+MO.dropRound(tur, ['Puan']); MO.dropRound(tur, ['Puan']);
+assert.equal(tur.r, 1, 'ilk tur silinmez');
 assert.deepEqual(MO.leaders([]), []);
 assert.deepEqual(MO.catsOf({ cats: [] }), ['Puan'], 'kategorisi olmayan oyunda tek satır');
 assert.ok(MO.isMinus('−Ceza') && !MO.isMinus('Kuşlar'));
