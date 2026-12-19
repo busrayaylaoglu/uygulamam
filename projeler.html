@@ -452,11 +452,11 @@ const chartCard = m => {
 };
 // Turdaki bir ilmek satırı; tür değişince gereksiz kutular CSS ile gizlenir (data-s).
 const opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('');
-const ST_L = { ...PM.ST, yt: 'trabzan yaprağı', yc: 'çift tr. yaprağı' };
+const ST_L = { ...PM.ST, yt: 'trabzan yaprağı', yc: 'çift tr. yaprağı', yf: 'fıstık (puf)', yp: 'patlamış mısır', pk: 'piko' };
 const AT_L = { ilmek: 'ayrı ayrı ilmeklere', tek: 'hepsi tek ilmeğe', bosluk: 'sıradaki boşluğa', ayni: 'öncekiyle aynı yere', halka: 'sihirli halkaya' };
 const stRow = i => `<div class="ilm" data-s="${i.s}"><input name="in" type="number" inputmode="numeric" min="1" max="200" value="${i.n}" aria-label="Adet"><select name="is" aria-label="İlmek türü">${opts(ST_L, i.s)}</select>
     <button type="button" class="x" data-act="ilmdel" aria-label="İlmek satırını sil">×</button>
-    <label class="lbl ic">Kaç ilmek birlikte <input name="ic" type="number" inputmode="numeric" min="2" max="9" value="${i.c || 3}"></label>
+    <label class="lbl ic">İçinde kaç ilmek / zincir <input name="ic" type="number" inputmode="numeric" min="2" max="9" value="${i.c || 3}"></label>
     <select name="ia" aria-label="Nereye">${opts(AT_L, i.at || 'ilmek')}</select><label class="chkl"><input name="ik" type="checkbox" ${i.k ? 'checked' : ''}> Köşe</label></div>`;
 function roundForm(k, m) {
   const e = m.rounds.find(r => r.id === editRound), L = m.rounds[m.rounds.length - 1];
@@ -713,8 +713,8 @@ document.addEventListener('submit', e => {
     for (const row of f.querySelectorAll('.ilm')) {
       const g = n => row.querySelector(`[name=${n}]`), s = g('is').value, n = int(g('in').value, 1, 200), c = int(g('ic').value, 2, 9);
       if (n === null) return toast('İlmek adedi 1 ile 200 arasında olmalı');
-      if (PM.isLeaf(s) && c === null) return toast('Yaprakta 2 ile 9 arası ilmek birlikte kapatılır');
-      items.push({ s, n, ...(PM.isLeaf(s) && { c }), ...(s !== 'zn' && { at: g('ia').value }), ...(g('ik').checked && { k: true }) });
+      if (PM.MULTI[s] && c === null) return toast('Yaprak, fıstık, patlamış mısır ve pikoda 2 ile 9 arası ilmek olabilir');
+      items.push({ s, n, ...(PM.MULTI[s] && { c }), ...(!PM.isFree(s) && { at: g('ia').value }), ...(g('ik').checked && { k: true }) });
     }
     const rep = int(v.rep || 1, 1, 200), n = int(v.n || 0, 0, 5000), ch = int(v.ch || 0, 0, 10), text = String(v.text || '').trim();
     if (rep === null) return toast('Tekrar 1 ile 200 arasında olmalı');
@@ -803,7 +803,7 @@ document.addEventListener('submit', e => {
 // Sayı kutuları: hedef adet, şu anki sıra, başlangıç ilmeği.
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
-  if (el.name === 'is') el.closest('.ilm').dataset.s = el.value;
+  if (el.name === 'is') { const row = el.closest('.ilm'), M = PM.MULTI[el.value]; row.dataset.s = el.value; if (M) row.querySelector('[name=ic]').value = M[3]; }
   if (!d.num) return;
   if (d.num === 'grp') { const p = cur(); if (p && GROUPS[el.value]) { p.group = el.value; commit('Kaydedildi'); } return; }
   const p = cur(), k = p && p.blocks.find(x => x.id === d.b); if (!k) return;

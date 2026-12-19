@@ -151,32 +151,36 @@
   // ---------- Motifler ----------
   // Motif: { name, hook, size, src, done (örülen adet), row (0: şu an örülmüyor), step, rounds }.
   // Tur: { color, cn (rengin adı), rep (kaç kez), items, ch (başlangıç zinciri, ilk ilmeğin yerine geçer), ss (kaydırma ilmekle kapat), n (elle yazılan tur sonu), text (not) }.
-  // İlmek satırı: { s: tür, n: adet, c: yaprakta kaç ilmek birlikte, at: nereye, k: köşe }. Zincirin yeri (at) olmaz.
-  const ST = { zn: 'zincir', ky: 'kaydırma ilmek', sk: 'sık iğne', tr: 'trabzan', ct: 'çift trabzan', yt: 'trabzan', yc: 'çift trabzan' };
+  // İlmek satırı: { s: tür, n: adet, c: MULTI türlerinde içinde kaç ilmek, at: nereye, k: köşe }. Zincir ve pikonun yeri (at) olmaz.
+  const ST = { zn: 'zincir', ky: 'kaydırma ilmek', sk: 'sık iğne', ht: 'yarım trabzan', tr: 'trabzan', ct: 'çift trabzan' };
+  // Birkaç ilmekten oluşanlar: [ad, içindeki ilmek, sonek, alışılmış sayı]
+  const MULTI = { yt: ['yaprak', 'trabzan', ' birlikte', 3], yc: ['yaprak', 'çift trabzan', ' birlikte', 3], yf: ['fıstık', 'yarım trabzan', ' birlikte', 3], yp: ['patlamış mısır', 'trabzan', '', 5], pk: ['piko', 'zincir', '', 3] };
   const AT = { halka: 'halkaya', ilmek: 'ayrı ilmeklere', tek: 'tek ilmeğe', bosluk: 'boşluğa', ayni: 'aynı yere' };
-  const isLeaf = s => s === 'yt' || s === 'yc';
+  const isFree = s => s === 'zn' || s === 'pk';
+  const inner = i => i.c + ' ' + MULTI[i.s][1] + MULTI[i.s][2];
   const COLORS = { beyaz: '#ffffff', krem: '#f3e6c8', 'sarı': '#f2c230', hardal: '#c9962b', turuncu: '#ee8434', somon: '#f29c85', 'kırmızı': '#cf3434', bordo: '#7d2238', pembe: '#ee92b4',
     mor: '#7d55a8', lila: '#b79bd6', mavi: '#4a86c8', lacivert: '#27406e', turkuaz: '#3fb0ac', mint: '#a5d8c0', 'yeşil': '#5b9a5b', haki: '#858a4b', kahverengi: '#805636', bej: '#d8c3a0', gri: '#9a9a9a', siyah: '#2a2a2a' };
   const HEX = /^#[0-9a-f]{6}$/i, MAX_ST = 1000; // bir turda en çok ilmek + zincir; şema çizimi telefonu yormasın
   const colorOf = name => COLORS[low(name)] || null;
 
   const roundSize = r => r.items.reduce((t, i) => t + i.n, 0) * r.rep;
-  // Tur sonu ilmek: elle yazıldıysa o, yoksa ilmeklerden hesap (zincir ve kaydırma ilmek sayılmaz).
-  const roundSum = r => r.items.reduce((t, i) => t + (i.s === 'zn' || i.s === 'ky' ? 0 : i.n), 0) * r.rep;
+  // Tur sonu ilmek: elle yazıldıysa o, yoksa ilmeklerden hesap (zincir, piko ve kaydırma ilmek sayılmaz).
+  const roundSum = r => r.items.reduce((t, i) => t + (isFree(i.s) || i.s === 'ky' ? 0 : i.n), 0) * r.rep;
   const roundN = r => r.n || roundSum(r) || null;
-  const itemText = i => `${i.n} ${isLeaf(i.s) ? `yaprak (${i.c} ${ST[i.s]} birlikte)` : ST[i.s]}${i.s === 'zn' ? '' : ' ' + AT[i.at]}${i.k ? ' (köşe)' : ''}`;
+  const itemText = i => `${i.n} ${MULTI[i.s] ? `${MULTI[i.s][0]} (${inner(i)})` : ST[i.s]}${isFree(i.s) ? '' : ' ' + AT[i.at]}${i.k ? ' (köşe)' : ''}`;
   // parseRound'un geri okuyabildiği yazı.
   const roundText = r => [r.ch && `başlangıç ${r.ch} zincir (ilk ilmek sayılır)`, r.items.length && (r.rep > 1 ? r.rep + ' kez: ' : '') + r.items.map(itemText).join(' + '),
     r.ss && 'kaydırma ilmekle kapat'].filter(Boolean).join(' · ');
 
   function parseItem(t) {
-    const m = low(t).match(/^(\d+)\s*(?:yaprak\s*\(\s*(\d+)\s*(çift\s+)?trabzan\s+birlikte\s*\)|(zincir|kaydırma ilmek|sık iğne|çift trabzan|trabzan))\s*(.*)$/);
+    const m = low(t).replace(/\s+/g, ' ').match(/^(\d+) ?(yaprak|fıstık|patlamış mısır|piko|zincir|kaydırma ilmek|sık iğne|yarım trabzan|çift trabzan|trabzan)(?: ?\( ?(\d+) (yarım trabzan|çift trabzan|trabzan|zincir)(?: birlikte)? ?\))? ?(.*)$/);
     if (!m) return null;
-    const i = { s: m[2] ? (m[3] ? 'yc' : 'yt') : Object.keys(ST).find(k => ST[k] === m[4]), n: +m[1] };
-    const where = m[5].replace(/\(?köşe\)?/, '').trim(), at = Object.keys(AT).find(k => AT[k] === where);
-    if (i.n < 1 || i.n > 200 || (m[2] && (m[2] < 2 || m[2] > 9)) || (where && !at)) return null;
-    if (m[2]) i.c = +m[2];
-    if (i.s !== 'zn') i.at = at || 'ilmek';
+    // Parantez yazılmadıysa alışılmış sayı kullanılır; yaprakta hangi ilmek olduğu belli olmadığından parantez şart.
+    const s = Object.keys(ST).find(k => ST[k] === m[2] && !m[3]) || Object.keys(MULTI).find(k => MULTI[k][0] === m[2] && (m[3] ? MULTI[k][1] === m[4] : m[2] !== 'yaprak'));
+    const i = { s, n: +m[1] }, where = m[5].replace(/\(?köşe\)?/, '').trim(), at = Object.keys(AT).find(k => AT[k] === where);
+    if (!s || i.n < 1 || i.n > 200 || (where && !at)) return null;
+    if (MULTI[s]) { i.c = m[3] ? +m[3] : MULTI[s][3]; if (i.c < 2 || i.c > 9) return null; }
+    if (!isFree(s)) i.at = at || 'ilmek';
     if (/köşe/.test(m[5])) i.k = true;
     return i;
   }
@@ -207,15 +211,17 @@
 
   // ---------- Motif şeması ----------
   // Turun bütün ilmekleri sırayla: x (tur boyunca genişlikle yer), pl (kaçıncı yere yapıldığı), g (kaçıncı tekrar).
-  const H = { zn: 6, ky: 6, sk: 13, tr: 24, ct: 32, yt: 27, yc: 35 };
-  const wide = i => isLeaf(i.s) ? 7 + 6 * (i.c - 1) : i.s === 'ky' ? 8 : 10;
+  const H = { zn: 6, ky: 6, sk: 13, ht: 18, tr: 24, ct: 32, yt: 27, yc: 35, yf: 23, yp: 28, pk: 6 };
+  const bow = s => s === 'yf' || s === 'yp' ? 4 : 6; // kolların yana açılması
+  const ringR = c => 2 + c / 2; // pikonun zincir halkası
+  const wide = i => i.s === 'pk' ? 2 * ringR(i.c) + 3 : MULTI[i.s] ? 7 + bow(i.s) * (i.c - 1) : i.s === 'ky' ? 8 : 10;
   function layRound(r) {
     const E = []; let pl = -1, x = 0, was = -1;
     for (let g = 0; g < r.rep; g++) r.items.forEach((i, ii) => {
       const own = i.at === 'ilmek' || i.at === 'halka', join = i.at === 'ayni' && ii > 0 && pl >= 0;
-      if (i.s !== 'zn' && !own && !join) pl++;
+      if (!isFree(i.s) && !own && !join) pl++;
       for (let q = 0; q < i.n; q++) {
-        if (i.s !== 'zn' && own) pl++;
+        if (!isFree(i.s) && own) pl++;
         if (pl !== was) { x += 4; was = pl; } // yeni yere geçerken küçük boşluk
         const w = wide(i); E.push({ i, g, pl, x: x + w / 2 }); x += w;
       }
@@ -224,7 +230,7 @@
     const runs = [];
     E.forEach((e, n) => { if (e.i.k) { const p = E[n - 1]; p && p.i.k && p.g === e.g ? runs[runs.length - 1].push(e) : runs.push([e]); } });
     const corners = runs.map(q => {
-      const s = q.filter(e => e.i.s !== 'zn');
+      const s = q.filter(e => !isFree(e.i.s));
       return { x: (q[0].x + q[q.length - 1].x) / 2, pl: s.length ? (s[0].pl + s[s.length - 1].pl) / 2 : q[0].pl + .5 };
     });
     return { E, W: x, P: Math.max(1, pl + 1), corners: corners.length === 4 ? corners : null, nCorner: corners.length };
@@ -247,14 +253,20 @@
     const dx = t[0] - b[0], dy = t[1] - b[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
     const at = (k, o) => [b[0] + ux * k * L - uy * o, b[1] + uy * k * L + ux * o], s = p => f1(p[0]) + ' ' + f1(p[1]);
     const line = (k1, o1, k2, o2) => `M${s(at(k1, o1))}L${s(at(k2, o2))}`;
-    const leg = (o, n) => `M${s(b)}Q${s(at(.5, 2 * o))} ${s(t)}` + (n === 2 ? [.42, .58] : [.5]).map(k => line(k - 2 / L, o - 3, k + 2 / L, o + 3)).join('');
+    const leg = (o, n) => `M${s(b)}Q${s(at(.5, 2 * o))} ${s(t)}` + [[], [.5], [.42, .58]][n].map(k => line(k - 2 / L, o - 3, k + 2 / L, o + 3)).join('');
     const chain = o => Array.from({ length: ch }, (_, q) => { const k = (q + .5) / ch; return oval(at(k, o * 4 * k * (1 - k)), [dx, dy], L / ch / 2, 2.2); }).join('');
     if (i.s === 'zn') return { d: oval([(b[0] + t[0]) / 2, (b[1] + t[1]) / 2], [dx, dy], 4.5, 2.2), fill: '' };
     if (i.s === 'ky') return { d: '', fill: oval(at(.5, 0), [uy, -ux], 3.5, 2) };
-    if (isLeaf(i.s)) return { d: Array.from({ length: i.c }, (_, q) => { const o = (q - (i.c - 1) / 2) * 6; return ch && !q ? chain(o) : leg(o, i.s === 'yc' ? 2 : 1); }).join('') + line(1, -3, 1, 3), fill: '' };
+    if (i.s === 'pk') { // zincirler küçük bir halka olur
+      const R = ringR(i.c), c = at(.5, 0);
+      return { d: Array.from({ length: i.c }, (_, q) => { const a = 2 * Math.PI * q / i.c + Math.atan2(dy, dx), x = Math.cos(a), y = Math.sin(a); return oval([c[0] + R * x, c[1] + R * y], [-y, x], Math.min(3, R * Math.sin(Math.PI / i.c)), 1.5); }).join(''), fill: '' };
+    }
+    // Patlamış mısırın tepesi zincirle toplanır: düz çizgi yerine oval.
+    if (MULTI[i.s]) return { d: Array.from({ length: i.c }, (_, q) => { const o = (q - (i.c - 1) / 2) * bow(i.s); return ch && !q ? chain(o) : leg(o, { yc: 2, yf: 0 }[i.s] ?? 1); }).join('')
+      + (i.s === 'yp' ? oval(t, [uy, -ux], 5, 2) : line(1, -3, 1, 3)), fill: '' };
     if (ch) return { d: chain(0), fill: '' };
     if (i.s === 'sk') return { d: line(0, 0, 1, 0) + line(.5, -4, .5, 4), fill: '' };
-    return { d: leg(0, i.s === 'ct' ? 2 : 1) + line(1, -4, 1, 4), fill: '' };
+    return { d: leg(0, { ct: 2, ht: 0 }[i.s] ?? 1) + line(1, -4, 1, 4), fill: '' };
   }
   // Açık ip açık zeminde, koyu ip koyu zeminde kaybolmasın: alttaki kenar çizgisi (.u) sadece o temada görünür (stil.css).
   const ink = (d, fill, color) => {
@@ -269,7 +281,7 @@
   function motifChart(m, { mir = false, cur = 0 } = {}) {
     const R = m.rounds.map((r, i) => ({ r, no: i + 1 })).filter(q => q.r.items.length).map(q => ({ ...q, ...layRound(q.r) }));
     if (!R.length) return '';
-    const inGap = q => (q.r.items.find(i => i.s !== 'zn') || {}).at === 'bosluk';
+    const inGap = q => (q.r.items.find(i => !isFree(i.s)) || {}).at === 'bosluk';
     // Yuvarlak turların başlangıç açısı: ilmeğe yapılan tur alttakiyle hizalı, boşluğa yapılan yarım adım kayık.
     const fs = R.findIndex(q => q.corners), round = fs < 0 ? R : R.slice(0, fs);
     round.forEach((q, i) => { const p = R[i - 1]; q.ph = p ? p.ph + (inGap(q) ? .5 / p.P : 0) : 0; });
@@ -282,7 +294,7 @@
       const { E, W, P, corners: C } = q, sq = sq0 || !!C, h = Math.max(...E.map(e => H[e.i.s]));
       const r1 = Math.max(r0 + h + (sq0 || r0 > 8 ? 5 : 0), W / (sq ? 8 : 2 * Math.PI));
       const mid = pl => { const s = E.filter(e => e.pl === pl); return (s[0].x + s[s.length - 1].x) / 2; };
-      const start = E.find(e => e.i.s !== 'zn'), x0 = start ? mid(start.pl) : E[0].x, mids = new Map();
+      const start = E.find(e => !isFree(e.i.s)), x0 = start ? mid(start.pl) : E[0].x, mids = new Map();
       // Köşeler arasını orantılı dağıtır: v değeri köşe değerleri arasındaki yerine göre u olur.
       const map = (v, key, tot, v0) => {
         if (!C) return (q.ph || 0) + (v - v0) / tot;
@@ -294,6 +306,7 @@
       for (const e of E) {
         const u = top(e.x), t = ptAt(u, r1, sq, mir);
         if (e.i.s === 'zn') { d += symbol(e.i, ptAt(u - .002, r1, sq, mir), ptAt(u + .002, r1, sq, mir)).d; continue; }
+        if (e.i.s === 'pk') { d += symbol(e.i, ptAt(u, r1 + 2, sq, mir), ptAt(u, r1 + 2 + 2 * ringR(e.i.c), sq, mir)).d; continue; }
         if (!mids.has(e.pl)) mids.set(e.pl, mid(e.pl));
         // Aynı yere yapılan ilmeklerin dipleri birbirine yaklaşır; köşede çok uzayan ilmek kendi boyunda kesilir.
         let b = ptAt(map(e.pl, 'pl', P, 0) + (u - top(mids.get(e.pl))) * .35, r0 + (r0 > 8 ? 3 : 0), sq0, mir);
@@ -305,7 +318,7 @@
       if (q.r.ss) fill += oval(ptAt(us, r1, sq, mir), [1, 0], 3, 1.8);
       const [nx, ny] = ptAt(us, (r0 + r1) / 2, sq, mir);
       out += `<g data-r="${q.no}"${cur && cur !== q.no ? ' opacity=".28"' : ''}>${ink(d, fill, HEX.test(q.r.color) ? q.r.color : COLORS.lila)}<text x="${f1(nx)}" y="${f1(ny + 3)}">${q.no}</text></g>`;
-      r0 = r1; sq0 = sq; if (sq) q.ph = us;
+      r0 = r1 + Math.max(0, ...E.map(e => e.i.s === 'pk' ? 2 * ringR(e.i.c) + 2 : 0)); sq0 = sq; // piko turun dışına taşar if (sq) q.ph = us;
       const nx1 = R[R.indexOf(q) + 1]; if (nx1 && sq && !nx1.corners) nx1.ph = us;
     }
     const z = f1(r0 + 8);
@@ -316,7 +329,7 @@
     const K = new Map(), box = y => `<svg viewBox="-12 -20 24 40" aria-hidden="true">${y}</svg>`, gray = '#9a9a9a';
     K.set('halka', [box('<circle r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>'), 'sihirli halka']);
     const add = i => { const id = i.s + (i.c || ''), y = symbol(i, i.s === 'zn' ? [-1, 0] : [0, H[i.s] / 2], i.s === 'zn' ? [1, 0] : [0, -H[i.s] / 2]);
-      if (!K.has(id)) K.set(id, [box(ink(y.d, y.fill, gray)), isLeaf(i.s) ? `yaprak: ${i.c} ${ST[i.s]} birlikte` : ST[i.s]]); };
+      if (!K.has(id)) K.set(id, [box(ink(y.d, y.fill, gray)), MULTI[i.s] ? `${MULTI[i.s][0]}: ${inner(i)}` : ST[i.s]]); };
     for (const r of m.rounds) if (r.items.length) { if (r.ch) add({ s: 'zn' }); r.items.forEach(add); if (r.ss) add({ s: 'ky' }); }
     return [...K.values()];
   }
@@ -510,7 +523,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, ST, AT, isLeaf, HEX, MAX_ST, colorOf, roundSize, roundSum, roundN, roundText, parseRound, layRound, motifChart, chartKey, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, ST, MULTI, AT, isFree, HEX, MAX_ST, colorOf, roundSize, roundSum, roundN, roundText, parseRound, layRound, motifChart, chartKey, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

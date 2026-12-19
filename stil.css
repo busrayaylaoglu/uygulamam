@@ -210,8 +210,8 @@ input[type=color]{display:block;width:100%;height:44px;margin:6px 0;padding:4px;
 .ilm .ic input{width:64px}
 .ilm [name=ia]{grid-column:1/3}
 .ilm .chkl{font-size:.85rem}
-.ilm:not([data-s^=y]) .ic,.ilm[data-s=zn] [name=ia]{display:none}
-.ilm[data-s=zn] .chkl{grid-column:1/-1}
+.ilm:not([data-s^=y],[data-s=pk]) .ic,.ilm:is([data-s=zn],[data-s=pk]) [name=ia]{display:none}
+.ilm:is([data-s=zn],[data-s=pk]) .chkl{grid-column:1/-1}
 /* İlerleme: uçan jeton, takvim, rozetler */
 .fly{position:fixed;z-index:20;pointer-events:none;font-weight:700;color:var(--gold)}
 .hm{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto;padding:4px 2px;margin:8px 0}

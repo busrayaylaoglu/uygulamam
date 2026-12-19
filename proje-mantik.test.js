@@ -331,4 +331,13 @@ assert.deepEqual(num(PM.motifChart(pap)).map(([x, y]) => [-x, y]), num(ay), 'ayn
 assert.deepEqual(PM.chartKey(pap).map(x => x[1]), ['sihirli halka', 'zincir', 'trabzan', 'kaydırma ilmek', 'yaprak: 3 çift trabzan birlikte']);
 assert.equal(PM.motifChart({ rounds: [] }), ''); assert.equal(PM.motifChart({ rounds: [{ items: [], rep: 1, text: 'kenar' }] }), '');
 assert.ok(!/NaN/.test(PM.motifChart({ rounds: [PM.parseRound('Mavi · 6 zincir').r, PM.parseRound('4 kez: 3 trabzan boşluğa + 2 zincir (köşe)').r, PM.parseRound('40 sık iğne').r] })), 'sadece zincir, zincirden köşe, kareden sonra köşesiz tur');
+// Yarım trabzan, fıstık, patlamış mısır, piko: okunur, geri yazılır, çizilir; piko ilmek sayılmaz.
+const yeni = PM.parseRound('Mavi · 6 kez: 1 yarım trabzan boşluğa + 1 fıstık (4 yarım trabzan birlikte) tek ilmeğe + 1 patlamış mısır boşluğa + 1 piko (3 zincir) + 1 piko');
+assert.equal(yeni.bad, false);
+assert.deepEqual(yeni.r.items, [{ s: 'ht', n: 1, at: 'bosluk' }, { s: 'yf', n: 1, c: 4, at: 'tek' }, { s: 'yp', n: 1, c: 5, at: 'bosluk' }, { s: 'pk', n: 1, c: 3 }, { s: 'pk', n: 1, c: 3 }]);
+assert.equal(PM.roundSum(yeni.r), 18); assert.deepEqual(PM.parseRound(PM.roundText(yeni.r)).r.items, yeni.r.items);
+for (const t of ['1 yaprak boşluğa', '1 trabzan (3 zincir) boşluğa', '1 piko (12 zincir)', '1 piko boşlukta']) assert.equal(PM.parseRound('Mavi · ' + t).bad, true, t);
+const ym = { rounds: [PM.parseRound('Sarı · 12 yarım trabzan halkaya').r, yeni.r, PM.parseRound('36 sık iğne').r] };
+assert.ok(!/NaN|undefined/.test(PM.motifChart(ym)));
+assert.deepEqual(PM.chartKey(ym).map(x => x[1]), ['sihirli halka', 'yarım trabzan', 'fıstık: 4 yarım trabzan birlikte', 'patlamış mısır: 5 trabzan', 'piko: 3 zincir', 'sık iğne']);
 console.log('Tüm testler geçti');
