@@ -192,6 +192,26 @@ form.sec .seg button.on{background:var(--lila);border-color:var(--pxl);color:#24
 .panes>[data-pane][hidden]{display:block;visibility:hidden}
 .card.now h2,.card.now .muted,.card.now .go{color:var(--acc-ink)}
 .mv{padding:4px 10px}
+/* Motifler: tığ şeması, sembol açıklaması, turdaki ilmek satırları */
+.mchart{display:block;width:100%;max-width:460px;margin:8px auto;stroke-linecap:round;stroke-linejoin:round}
+.mchart text{font:700 8px system-ui,sans-serif;fill:var(--ink);stroke:var(--card);stroke-width:2.5px;paint-order:stroke;text-anchor:middle}
+:is(.mchart,.mkey) .lt{stroke:var(--ink)}
+@media (prefers-color-scheme:dark){:is(.mchart,.mkey) .lt{stroke:none}:is(.mchart,.mkey) .dk{stroke:var(--ink)}}
+.mkey{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 10px;margin:8px 0;padding:0;font-size:.88rem}
+.mkey li{display:flex;align-items:center;gap:6px}
+.mkey svg{width:24px;height:40px;flex:none}
+.sw{display:inline-block;width:.85em;height:.85em;margin-right:6px;border:1px solid var(--ink);border-radius:50%;vertical-align:-.05em}
+input[type=color]{display:block;width:100%;height:44px;margin:6px 0;padding:4px;border:2px solid var(--line);border-radius:10px;background:var(--bg)}
+.task.rnd{flex-wrap:wrap;justify-content:flex-end;gap:4px 12px}
+.rnd .tt{flex:1 0 100%}
+.ilm{display:grid;grid-template-columns:64px 1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+.ilm input,.ilm select{margin:0;padding-left:8px;padding-right:8px}
+.ilm .ic{grid-column:1/-1;display:flex;align-items:center;gap:8px;margin:0}
+.ilm .ic input{width:64px}
+.ilm [name=ia]{grid-column:1/3}
+.ilm .chkl{font-size:.85rem}
+.ilm:not([data-s^=y]) .ic,.ilm[data-s=zn] [name=ia]{display:none}
+.ilm[data-s=zn] .chkl{grid-column:1/-1}
 /* İlerleme: uçan jeton, takvim, rozetler */
 .fly{position:fixed;z-index:20;pointer-events:none;font-weight:700;color:var(--gold)}
 .hm{display:grid;grid-template-rows:repeat(7,12px);grid-auto-flow:column;grid-auto-columns:12px;gap:3px;overflow-x:auto;padding:4px 2px;margin:8px 0}

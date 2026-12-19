@@ -97,7 +97,7 @@
   // Claude'un uygulama belgesindeki "Cevap biçimi"yle verdiği kayıt: PROJE, PROJE KARTI, PARÇA × AŞAMA TABLOSU "Ad",
   // SIRA SAYACI "Ad", TUR SAYACI "Ad", ADET LİSTESİ "Ad", YAPILACAKLAR "Ad", BİR DAHAKİNE NOTLARI başlıkları.
   const HEADS = [['kart', /^PROJE KARTI\b/], ['proje', /^PROJE$/], ['tablo', /^PARÇA\s*[×xX]\s*AŞAMA TABLOSU/], ['sayac', /^SIRA SAYACI/],
-    ['tur', /^TUR SAYACI/], ['adet', /^ADET LİSTESİ/], ['liste', /^YAPILACAKLAR/], ['notlar', /^BİR DAHAKİNE NOTLARI/], ['atla', /^YAPILIS\.MD/]];
+    ['tur', /^TUR SAYACI/], ['adet', /^ADET LİSTESİ/], ['liste', /^YAPILACAKLAR/], ['motif', /^MOTİF(?=\s|$)/], ['notlar', /^BİR DAHAKİNE NOTLARI/], ['atla', /^YAPILIS\.MD/]];
   const low = s => String(s || '').trim().toLocaleLowerCase('tr');
   const isDots = t => /^[-•*\s]*(?:…|\.\.\.)?\s*$/.test(t);
   // "Ad: değer" satırını parantez dışındaki ilk ":" ten böler; alan adında "(10 cm: ilmek × sıra)" olabilir.
@@ -148,6 +148,179 @@
     return s;
   }
 
+  // ---------- Motifler ----------
+  // Motif: { name, hook, size, src, done (örülen adet), row (0: şu an örülmüyor), step, rounds }.
+  // Tur: { color, cn (rengin adı), rep (kaç kez), items, ch (başlangıç zinciri, ilk ilmeğin yerine geçer), ss (kaydırma ilmekle kapat), n (elle yazılan tur sonu), text (not) }.
+  // İlmek satırı: { s: tür, n: adet, c: yaprakta kaç ilmek birlikte, at: nereye, k: köşe }. Zincirin yeri (at) olmaz.
+  const ST = { zn: 'zincir', ky: 'kaydırma ilmek', sk: 'sık iğne', tr: 'trabzan', ct: 'çift trabzan', yt: 'trabzan', yc: 'çift trabzan' };
+  const AT = { halka: 'halkaya', ilmek: 'ayrı ilmeklere', tek: 'tek ilmeğe', bosluk: 'boşluğa', ayni: 'aynı yere' };
+  const isLeaf = s => s === 'yt' || s === 'yc';
+  const COLORS = { beyaz: '#ffffff', krem: '#f3e6c8', 'sarı': '#f2c230', hardal: '#c9962b', turuncu: '#ee8434', somon: '#f29c85', 'kırmızı': '#cf3434', bordo: '#7d2238', pembe: '#ee92b4',
+    mor: '#7d55a8', lila: '#b79bd6', mavi: '#4a86c8', lacivert: '#27406e', turkuaz: '#3fb0ac', mint: '#a5d8c0', 'yeşil': '#5b9a5b', haki: '#858a4b', kahverengi: '#805636', bej: '#d8c3a0', gri: '#9a9a9a', siyah: '#2a2a2a' };
+  const HEX = /^#[0-9a-f]{6}$/i, MAX_ST = 1000; // bir turda en çok ilmek + zincir; şema çizimi telefonu yormasın
+  const colorOf = name => COLORS[low(name)] || null;
+
+  const roundSize = r => r.items.reduce((t, i) => t + i.n, 0) * r.rep;
+  // Tur sonu ilmek: elle yazıldıysa o, yoksa ilmeklerden hesap (zincir ve kaydırma ilmek sayılmaz).
+  const roundSum = r => r.items.reduce((t, i) => t + (i.s === 'zn' || i.s === 'ky' ? 0 : i.n), 0) * r.rep;
+  const roundN = r => r.n || roundSum(r) || null;
+  const itemText = i => `${i.n} ${isLeaf(i.s) ? `yaprak (${i.c} ${ST[i.s]} birlikte)` : ST[i.s]}${i.s === 'zn' ? '' : ' ' + AT[i.at]}${i.k ? ' (köşe)' : ''}`;
+  // parseRound'un geri okuyabildiği yazı.
+  const roundText = r => [r.ch && `başlangıç ${r.ch} zincir (ilk ilmek sayılır)`, r.items.length && (r.rep > 1 ? r.rep + ' kez: ' : '') + r.items.map(itemText).join(' + '),
+    r.ss && 'kaydırma ilmekle kapat'].filter(Boolean).join(' · ');
+
+  function parseItem(t) {
+    const m = low(t).match(/^(\d+)\s*(?:yaprak\s*\(\s*(\d+)\s*(çift\s+)?trabzan\s+birlikte\s*\)|(zincir|kaydırma ilmek|sık iğne|çift trabzan|trabzan))\s*(.*)$/);
+    if (!m) return null;
+    const i = { s: m[2] ? (m[3] ? 'yc' : 'yt') : Object.keys(ST).find(k => ST[k] === m[4]), n: +m[1] };
+    const where = m[5].replace(/\(?köşe\)?/, '').trim(), at = Object.keys(AT).find(k => AT[k] === where);
+    if (i.n < 1 || i.n > 200 || (m[2] && (m[2] < 2 || m[2] > 9)) || (where && !at)) return null;
+    if (m[2]) i.c = +m[2];
+    if (i.s !== 'zn') i.at = at || 'ilmek';
+    if (/köşe/.test(m[5])) i.k = true;
+    return i;
+  }
+  // "Zemin #b79bd6 · başlangıç 3 zincir · 4 kez: 3 trabzan boşluğa (köşe) + 2 zincir (köşe) + … · kaydırma ilmekle kapat · tur sonu 48 · not: …"
+  // Okunamayan bölüm kaybolmaz: turun notuna yazılır, bad: true olur. Renk yazılmadıysa önceki turun rengi sürer.
+  function parseRound(t, prev) {
+    const r = { color: prev ? prev.color : COLORS.lila, cn: prev ? prev.cn : '', rep: 1, items: [], ch: 0, ss: false, n: 0, text: '' }, notes = [];
+    let bad = false;
+    t.split('·').map(x => x.trim()).filter(Boolean).forEach((seg, i) => {
+      const l = low(seg); let m;
+      if ((m = l.match(/^tur sonu\s*:?\s*(\d+)/))) r.n = Math.min(5000, +m[1]);
+      else if ((m = l.match(/^başlangıç\s*(?:zinciri)?\s*:?\s*(\d+)/))) r.ch = Math.min(10, +m[1]);
+      else if (/^kaydırma ilmekle/.test(l)) r.ss = true;
+      else if ((m = seg.match(/^not\s*:\s*(.*)$/i))) notes.push(m[1]);
+      else {
+        m = l.match(/^(\d+)\s*kez\s*:\s*(.*)$/);
+        const rep = m ? +m[1] : 1, items = (m ? m[2] : l).split('+').map(x => parseItem(x.trim()));
+        if (!r.items.length && items.every(Boolean) && items.length <= 30 && rep >= 1 && roundSize({ items, rep }) <= MAX_ST) { r.items = items; r.rep = rep; }
+        else if (i === 0 && !/\d/.test(l.replace(/#[0-9a-f]{6}/, ''))) {
+          const h = l.match(/#[0-9a-f]{6}/); r.cn = seg.replace(/#[0-9a-f]{6}/i, '').trim().slice(0, 30);
+          r.color = h ? h[0] : colorOf(r.cn) || r.color;
+        } else { notes.push(seg); bad = true; }
+      }
+    });
+    r.text = notes.join(' · ').slice(0, 300);
+    return { r, bad };
+  }
+
+  // ---------- Motif şeması ----------
+  // Turun bütün ilmekleri sırayla: x (tur boyunca genişlikle yer), pl (kaçıncı yere yapıldığı), g (kaçıncı tekrar).
+  const H = { zn: 6, ky: 6, sk: 13, tr: 24, ct: 32, yt: 27, yc: 35 };
+  const wide = i => isLeaf(i.s) ? 7 + 6 * (i.c - 1) : i.s === 'ky' ? 8 : 10;
+  function layRound(r) {
+    const E = []; let pl = -1, x = 0, was = -1;
+    for (let g = 0; g < r.rep; g++) r.items.forEach((i, ii) => {
+      const own = i.at === 'ilmek' || i.at === 'halka', join = i.at === 'ayni' && ii > 0 && pl >= 0;
+      if (i.s !== 'zn' && !own && !join) pl++;
+      for (let q = 0; q < i.n; q++) {
+        if (i.s !== 'zn' && own) pl++;
+        if (pl !== was) { x += 4; was = pl; } // yeni yere geçerken küçük boşluk
+        const w = wide(i); E.push({ i, g, pl, x: x + w / 2 }); x += w;
+      }
+    });
+    // Köşe: aynı tekrarda yan yana "köşe" işaretli ilmekler. Tam dört köşe varsa tur karedir.
+    const runs = [];
+    E.forEach((e, n) => { if (e.i.k) { const p = E[n - 1]; p && p.i.k && p.g === e.g ? runs[runs.length - 1].push(e) : runs.push([e]); } });
+    const corners = runs.map(q => {
+      const s = q.filter(e => e.i.s !== 'zn');
+      return { x: (q[0].x + q[q.length - 1].x) / 2, pl: s.length ? (s[0].pl + s[s.length - 1].pl) / 2 : q[0].pl + .5 };
+    });
+    return { E, W: x, P: Math.max(1, pl + 1), corners: corners.length === 4 ? corners : null, nCorner: corners.length };
+  }
+
+  // Turun çevresinde u (0–1) noktası; 0 üst orta, sağ elle örüldüğü gibi saat yönünün tersine. Karede r kenarın yarısıdır.
+  function ptAt(u, r, sq, mir) {
+    const M = mir ? -1 : 1;
+    if (!sq) return [-Math.sin(u * 2 * Math.PI) * r * M, -Math.cos(u * 2 * Math.PI) * r];
+    const q = (((u % 1) + 1) * 8 + 1) % 8, f = (q % 2 - 1) * r;
+    return [[-f, -r], [-r, f], [f, r], [r, -f]][Math.floor(q / 2)].map((v, i) => i ? v : v * M);
+  }
+  const f1 = v => Math.round(v * 10) / 10;
+  const oval = ([x, y], [dx, dy], a, b) => {
+    const l = Math.hypot(dx, dy) || 1, ex = dx / l * a, ey = dy / l * a, A = `A${f1(a)} ${f1(b)} ${f1(Math.atan2(dy, dx) * 180 / Math.PI)} 1 1 `;
+    return `M${f1(x - ex)} ${f1(y - ey)}${A}${f1(x + ex)} ${f1(y + ey)}${A}${f1(x - ex)} ${f1(y - ey)}Z`;
+  };
+  // Bir ilmeğin sembolü, dipten (b) tepeye (t). ch: bu ilmeğin (yaprakta ilk kolun) yerine geçen zincir sayısı. { d: çizgi, fill: dolu }
+  function symbol(i, b, t, ch) {
+    const dx = t[0] - b[0], dy = t[1] - b[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const at = (k, o) => [b[0] + ux * k * L - uy * o, b[1] + uy * k * L + ux * o], s = p => f1(p[0]) + ' ' + f1(p[1]);
+    const line = (k1, o1, k2, o2) => `M${s(at(k1, o1))}L${s(at(k2, o2))}`;
+    const leg = (o, n) => `M${s(b)}Q${s(at(.5, 2 * o))} ${s(t)}` + (n === 2 ? [.42, .58] : [.5]).map(k => line(k - 2 / L, o - 3, k + 2 / L, o + 3)).join('');
+    const chain = o => Array.from({ length: ch }, (_, q) => { const k = (q + .5) / ch; return oval(at(k, o * 4 * k * (1 - k)), [dx, dy], L / ch / 2, 2.2); }).join('');
+    if (i.s === 'zn') return { d: oval([(b[0] + t[0]) / 2, (b[1] + t[1]) / 2], [dx, dy], 4.5, 2.2), fill: '' };
+    if (i.s === 'ky') return { d: '', fill: oval(at(.5, 0), [uy, -ux], 3.5, 2) };
+    if (isLeaf(i.s)) return { d: Array.from({ length: i.c }, (_, q) => { const o = (q - (i.c - 1) / 2) * 6; return ch && !q ? chain(o) : leg(o, i.s === 'yc' ? 2 : 1); }).join('') + line(1, -3, 1, 3), fill: '' };
+    if (ch) return { d: chain(0), fill: '' };
+    if (i.s === 'sk') return { d: line(0, 0, 1, 0) + line(.5, -4, .5, 4), fill: '' };
+    return { d: leg(0, i.s === 'ct' ? 2 : 1) + line(1, -4, 1, 4), fill: '' };
+  }
+  // Açık ip açık zeminde, koyu ip koyu zeminde kaybolmasın: alttaki kenar çizgisi (.u) sadece o temada görünür (stil.css).
+  const ink = (d, fill, color) => {
+    const [r, g, b] = [1, 3, 5].map(k => parseInt(color.slice(k, k + 2), 16)), l = (r * 3 + g * 6 + b) / 2550, u = l > .68 ? 'lt' : l < .35 ? 'dk' : '';
+    return (u ? `<path class="u ${u}" d="${d}${fill}" fill="none" stroke-width="3.2"/>` : '')
+      + (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.7"/>` : '') + (fill ? `<path d="${fill}" fill="${color}"/>` : '');
+  };
+
+  // Motifin şeması (SVG yazısı). mir: solak için ayna. cur: vurgulanacak tur (1'den başlar), 0 ise hepsi aynı.
+  // İlmeği girilmemiş turlar (sadece not) çizilmez. Çizilecek tur yoksa ''.
+  // shortcut: bir kez kareye dönen motif hep kare çizilir; kareden yuvarlağa dönen motif gerekirse burası değişir.
+  function motifChart(m, { mir = false, cur = 0 } = {}) {
+    const R = m.rounds.map((r, i) => ({ r, no: i + 1 })).filter(q => q.r.items.length).map(q => ({ ...q, ...layRound(q.r) }));
+    if (!R.length) return '';
+    const inGap = q => (q.r.items.find(i => i.s !== 'zn') || {}).at === 'bosluk';
+    // Yuvarlak turların başlangıç açısı: ilmeğe yapılan tur alttakiyle hizalı, boşluğa yapılan yarım adım kayık.
+    const fs = R.findIndex(q => q.corners), round = fs < 0 ? R : R.slice(0, fs);
+    round.forEach((q, i) => { const p = R[i - 1]; q.ph = p ? p.ph + (inGap(q) ? .5 / p.P : 0) : 0; });
+    if (fs > 0) { // İçteki yuvarlağı, köşenin yapılacağı yer tam köşegene gelecek kadar döndür.
+      const p = R[fs - 1], d = (1 / 8 - p.ph - (inGap(R[fs]) ? .5 / p.P : 0)) % (1 / p.P);
+      round.forEach(q => { q.ph += d; });
+    }
+    let r0 = 8, sq0 = false, out = '';
+    for (const q of R) {
+      const { E, W, P, corners: C } = q, sq = sq0 || !!C, h = Math.max(...E.map(e => H[e.i.s]));
+      const r1 = Math.max(r0 + h + (sq0 || r0 > 8 ? 5 : 0), W / (sq ? 8 : 2 * Math.PI));
+      const mid = pl => { const s = E.filter(e => e.pl === pl); return (s[0].x + s[s.length - 1].x) / 2; };
+      const start = E.find(e => e.i.s !== 'zn'), x0 = start ? mid(start.pl) : E[0].x, mids = new Map();
+      // Köşeler arasını orantılı dağıtır: v değeri köşe değerleri arasındaki yerine göre u olur.
+      const map = (v, key, tot, v0) => {
+        if (!C) return (q.ph || 0) + (v - v0) / tot;
+        const c = C.map(z => z[key]); let i = -1; while (i < 3 && v >= c[i + 1]) i++;
+        const lo = i < 0 ? c[3] - tot : c[i], hi = i === 3 ? c[0] + tot : c[i + 1];
+        return (2 * i + 1) / 8 + (v - lo) / (hi - lo) / 4;
+      };
+      const top = x => map(x, 'x', W, x0); let d = '', fill = '';
+      for (const e of E) {
+        const u = top(e.x), t = ptAt(u, r1, sq, mir);
+        if (e.i.s === 'zn') { d += symbol(e.i, ptAt(u - .002, r1, sq, mir), ptAt(u + .002, r1, sq, mir)).d; continue; }
+        if (!mids.has(e.pl)) mids.set(e.pl, mid(e.pl));
+        // Aynı yere yapılan ilmeklerin dipleri birbirine yaklaşır; köşede çok uzayan ilmek kendi boyunda kesilir.
+        let b = ptAt(map(e.pl, 'pl', P, 0) + (u - top(mids.get(e.pl))) * .35, r0 + (r0 > 8 ? 3 : 0), sq0, mir);
+        const L = Math.hypot(t[0] - b[0], t[1] - b[1]), k = Math.min(1, H[e.i.s] * 1.3 / L);
+        b = [t[0] + (b[0] - t[0]) * k, t[1] + (b[1] - t[1]) * k];
+        const y = symbol(e.i, b, t, e === start ? q.r.ch : 0); d += y.d; fill += y.fill;
+      }
+      const us = top(E[0].x - wide(E[0].i) / 2 - 2);
+      if (q.r.ss) fill += oval(ptAt(us, r1, sq, mir), [1, 0], 3, 1.8);
+      const [nx, ny] = ptAt(us, (r0 + r1) / 2, sq, mir);
+      out += `<g data-r="${q.no}"${cur && cur !== q.no ? ' opacity=".28"' : ''}>${ink(d, fill, HEX.test(q.r.color) ? q.r.color : COLORS.lila)}<text x="${f1(nx)}" y="${f1(ny + 3)}">${q.no}</text></g>`;
+      r0 = r1; sq0 = sq; if (sq) q.ph = us;
+      const nx1 = R[R.indexOf(q) + 1]; if (nx1 && sq && !nx1.corners) nx1.ph = us;
+    }
+    const z = f1(r0 + 8);
+    return `<svg class="mchart" viewBox="${-z} ${-z} ${2 * z} ${2 * z}" role="img" aria-label="Tığ şeması, ${R.length} tur${mir ? ', solak için ayna' : ''}"><circle r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${out}</svg>`;
+  }
+  // Motifte geçen sembollerin açıklaması: [[svg, ad]].
+  function chartKey(m) {
+    const K = new Map(), box = y => `<svg viewBox="-12 -20 24 40" aria-hidden="true">${y}</svg>`, gray = '#9a9a9a';
+    K.set('halka', [box('<circle r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>'), 'sihirli halka']);
+    const add = i => { const id = i.s + (i.c || ''), y = symbol(i, i.s === 'zn' ? [-1, 0] : [0, H[i.s] / 2], i.s === 'zn' ? [1, 0] : [0, -H[i.s] / 2]);
+      if (!K.has(id)) K.set(id, [box(ink(y.d, y.fill, gray)), isLeaf(i.s) ? `yaprak: ${i.c} ${ST[i.s]} birlikte` : ST[i.s]]); };
+    for (const r of m.rounds) if (r.items.length) { if (r.ch) add({ s: 'zn' }); r.items.forEach(add); if (r.ss) add({ s: 'ky' }); }
+    return [...K.values()];
+  }
+
   // Kaydı düz veriye çevirir; id ve şablon bilgisi yok. warn: atlanan ya da okunamayan satırlar.
   function parseRecord(text) {
     const R = { tur: '', sablon: '', name: '', mat: '', note: '', fields: [], blocks: [], notes: [], warn: [] };
@@ -191,7 +364,20 @@
         o.rows = parseLines(L.filter(x => !/^\s*(sütunlar|satırlar)/i.test(x)).join('\n'), 'tablo');
       } else if (b.type === 'adet' || b.type === 'liste') o.items = parseLines(L.join('\n'), b.type);
       else if (b.type === 'tur') { o.spiral = b.spiral; o.rounds = parseRounds(L.join('\n')).slice(0, 1000); }
-      else if (b.type === 'sayac') {
+      else if (b.type === 'motif') {
+        Object.assign(o, { hook: '', size: '', src: '', done: 0, rounds: [] });
+        const F = { 'tığ no': 'hook', 'bitmiş boy': 'size', 'kaynak': 'src' };
+        for (const x of L) {
+          const kv = splitKV(x.trim().replace(/^[-•*]\s+/, '')), k = kv && low(kv[0]);
+          if (kv && isDots(kv[1])) continue;
+          if (F[k]) o[F[k]] = kv[1].slice(0, 300);
+          else if (k === 'örülen adet') o.done = Math.min(10000, parseInt(kv[1], 10) || 0);
+          else if (/^tur\s*\d+$/.test(k) && o.rounds.length < 100) {
+            const { r, bad } = parseRound(kv[1], o.rounds[o.rounds.length - 1]); o.rounds.push(r);
+            if (bad) R.warn.push(`${b.title || 'Motif'}: ${o.rounds.length}. turun bir kısmı okunamadı, turun notuna yazıldı`);
+          } else R.warn.push(`${b.title || 'Motif'}: "${x.trim().slice(0, 40)}" okunamadı`);
+        }
+      } else if (b.type === 'sayac') {
         o.sections = [];
         for (const x of L) {
           const m = x.match(/^\s*başlangıç\s*ilmeği\s*:\s*(\d+)/i);
@@ -225,6 +411,12 @@
       used.add(b); return b;
     };
     for (const r of R.blocks) {
+      if (r.type === 'motif') { // Motifler tek kutuda toplanır: varsa projenin kutusuna eklenir, var olan motife dokunulmaz.
+        const k = [...blocks, ...others].find(x => x.type === 'motif') || (blocks.push(B.motif()), blocks[blocks.length - 1]);
+        k.motifs.push({ id: uid(), name: r.title || 'Motif', hook: r.hook, size: r.size, src: r.src, done: r.done,
+          row: r.rounds.length && r.row ? Math.min(r.row, r.rounds.length) : 0, step: 0, rounds: r.rounds.map(x => ({ id: uid(), ...x })) });
+        continue;
+      }
       const b = pick(r);
       if (r.type === 'tablo') {
         for (const c of r.cols) if (!b.cols.some(x => low(x.name) === low(c))) b.cols.push({ id: uid(), name: c });
@@ -318,7 +510,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, ST, AT, isLeaf, HEX, MAX_ST, colorOf, roundSize, roundSum, roundN, roundText, parseRound, layRound, motifChart, chartKey, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

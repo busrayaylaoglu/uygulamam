@@ -297,4 +297,38 @@ assert.deepEqual(yb[3].items.map(x => x.done), [true, false]);
 const proj = [{ ...Bk.tablo('Parçalar'), rows: [{ id: 'sk', name: 'Sağ kol', note: '', done: [], na: [] }] }, { ...Bk.sayac('Sağ kol'), sections: [{ id: 'eski' }] }];
 const ek = []; PM.applyRecord(ek, PM.parseRecord('SIRA SAYACI "Sağ kol"  (parçaya bağla: Sağ kol)\nBölüm 1: Gövde · 1–90 · hep aynı'), Bk, id, proj);
 assert.equal(ek.length, 1); assert.equal(ek[0].part, proj[0].id + '/sk'); assert.deepEqual(proj[1].sections, [{ id: 'eski' }]);
+// Motif: papatya kare metinden okunur, tur sonları 12 / 12 / 48 / 60 çıkar, yazıya çevrilip geri okununca aynı kalır.
+const papatya = `MOTİF "Papatya kare"
+Tığ no: 4 mm
+Kaynak: https://ornek.com/papatya
+Bitmiş boy: …
+Örülen adet: 2
+Şu anki tur: 3
+Tur 1: Sarı · başlangıç 3 zincir · 12 trabzan halkaya · kaydırma ilmekle kapat · tur sonu 12
+Tur 2: Beyaz · başlangıç 4 zincir · 12 kez: 1 yaprak (3 çift trabzan birlikte) tek ilmeğe + 1 zincir · kaydırma ilmekle kapat
+Tur 3: Zemin #b79bd6 · başlangıç 3 zincir · 4 kez: 3 trabzan boşluğa (köşe) + 2 zincir (köşe) + 3 trabzan aynı yere (köşe) + 3 trabzan boşluğa + 3 trabzan boşluğa · kaydırma ilmekle kapat
+Tur 4: 4 kez: 3 trabzan boşluğa (köşe) + 2 zincir (köşe) + 3 trabzan aynı yere (köşe) + 3 trabzan boşluğa + 3 trabzan boşluğa + 3 trabzan boşluğa · not: kenar turu sonra`;
+const mR = PM.parseRecord(papatya), mB = []; assert.deepEqual(mR.warn, []);
+const Bm = { ...Bk, motif: t => ({ id: id(), type: 'motif', title: t || 'Motifler', motifs: [] }) };
+PM.applyRecord(mB, mR, Bm, id);
+const pap = mB[0].motifs[0];
+assert.deepEqual([pap.name, pap.hook, pap.src, pap.size, pap.done, pap.row], ['Papatya kare', '4 mm', 'https://ornek.com/papatya', '', 2, 3]);
+assert.deepEqual(pap.rounds.map(PM.roundN), [12, 12, 48, 60]);
+assert.deepEqual(pap.rounds.map(r => r.color), ['#f2c230', '#ffffff', '#b79bd6', '#b79bd6'], 'renk adı bilinir, yazılmazsa önceki sürer');
+assert.equal(pap.rounds[3].text, 'kenar turu sonra');
+for (const r of pap.rounds) { const { r: b, bad } = PM.parseRound(PM.roundText(r)); assert.equal(bad, false); assert.deepEqual([b.items, b.rep, b.ch, b.ss], [r.items, r.rep, r.ch, r.ss]); }
+PM.applyRecord([], PM.parseRecord('MOTİF "İkinci"\nTur 1: Mavi · 6 sık iğne halkaya'), Bm, id, mB);
+assert.deepEqual(mB[0].motifs.map(m => m.name), ['Papatya kare', 'İkinci'], 'motif var olan Motifler kutusuna eklenir');
+const kotu = PM.parseRecord('MOTİF "X"\nTur 1: Sarı · 5 uçan ilmek\nsaçma');
+assert.equal(kotu.warn.length, 2); assert.equal(kotu.blocks[0].rounds[0].text, '5 uçan ilmek', 'okunamayan kısım nota yazılır');
+// Şema: köşeler, ayna, vurgu
+assert.deepEqual(pap.rounds.map(r => PM.layRound(r).nCorner), [0, 0, 4, 4]);
+const cz = PM.motifChart(pap, { cur: 3 }), ay = PM.motifChart(pap, { mir: true });
+assert.equal(cz.match(/<g data-r/g).length, 4); assert.equal(cz.match(/opacity/g).length, 3, 'o anki tur dışındakiler soluk');
+assert.ok(!/NaN|undefined|Infinity/.test(cz + ay)); assert.notEqual(PM.motifChart(pap), ay);
+const num = s => [...s.matchAll(/<text x="(-?[\d.]+)" y="(-?[\d.]+)"/g)].map(m => [+m[1], +m[2]]);
+assert.deepEqual(num(PM.motifChart(pap)).map(([x, y]) => [-x, y]), num(ay), 'ayna sadece sağı solu değiştirir');
+assert.deepEqual(PM.chartKey(pap).map(x => x[1]), ['sihirli halka', 'zincir', 'trabzan', 'kaydırma ilmek', 'yaprak: 3 çift trabzan birlikte']);
+assert.equal(PM.motifChart({ rounds: [] }), ''); assert.equal(PM.motifChart({ rounds: [{ items: [], rep: 1, text: 'kenar' }] }), '');
+assert.ok(!/NaN/.test(PM.motifChart({ rounds: [PM.parseRound('Mavi · 6 zincir').r, PM.parseRound('4 kez: 3 trabzan boşluğa + 2 zincir (köşe)').r, PM.parseRound('40 sık iğne').r] })), 'sadece zincir, zincirden köşe, kareden sonra köşesiz tur');
 console.log('Tüm testler geçti');
