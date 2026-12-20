@@ -453,7 +453,7 @@ const chartCard = m => {
 // Turdaki bir ilmek satırı; tür değişince gereksiz kutular CSS ile gizlenir (data-s).
 const opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}" ${k === cur ? 'selected' : ''}>${l}</option>`).join('');
 const ST_L = { ...PM.ST, yt: 'trabzan yaprağı', yc: 'çift tr. yaprağı', yf: 'fıstık (puf)', yp: 'patlamış mısır', pk: 'piko' };
-const AT_L = { ilmek: 'ayrı ayrı ilmeklere', tek: 'hepsi tek ilmeğe', bosluk: 'sıradaki boşluğa', ayni: 'öncekiyle aynı yere', halka: 'sihirli halkaya' };
+const AT_L = { ilmek: 'ayrı ayrı ilmeklere', tek: 'hepsi tek ilmeğe', bosluk: 'sıradaki boşluğa', ayni: 'öncekiyle aynı yere', alt: 'bir alt turdaki ilmeğe (uzun)', iki: 'ayakları iki ayrı yere', halka: 'sihirli halkaya' };
 const stRow = i => `<div class="ilm" data-s="${i.s}"><input name="in" type="number" inputmode="numeric" min="1" max="200" value="${i.n}" aria-label="Adet"><select name="is" aria-label="İlmek türü">${opts(ST_L, i.s)}</select>
     <button type="button" class="x" data-act="ilmdel" aria-label="İlmek satırını sil">×</button>
     <label class="lbl ic">İçinde kaç ilmek / zincir <input name="ic" type="number" inputmode="numeric" min="2" max="9" value="${i.c || 3}"></label>
@@ -470,7 +470,7 @@ function roundForm(k, m) {
     <label class="lbl">Tur sonu ilmek <input name="n" type="number" inputmode="numeric" min="1" max="5000" placeholder="kendisi hesaplar" value="${r.n || ''}"></label>
     <label class="lbl">Başlangıç zinciri <input name="ch" type="number" inputmode="numeric" min="0" max="10" placeholder="yok" value="${r.ch || ''}"></label>
     <label class="chkl"><input name="ss" type="checkbox" ${r.ss ? 'checked' : ''}> Kaydırma ilmekle kapat</label></div>
-    <p class="muted hint">Başlangıç zinciri ilk ilmeğin yerine geçer, ilmeği ayrıca yaz. Dört yer "Köşe" işaretlenince şema kareye döner.</p>
+    <p class="muted hint">Başlangıç zinciri ilk ilmeğin yerine geçer, ilmeği ayrıca yaz. Dört yer "Köşe" işaretlenince şema kareye döner. Alttaki turda ilmek atlanıyorsa araya "ilmek atla" satırı koy; tur sonuna sayılmaz.</p>
     <label class="lbl">Not (isteğe bağlı) <input name="text" type="text" maxlength="300" autocomplete="off" value="${esc(r.text)}"></label>
     <button class="primary" type="submit">${e ? 'Turu kaydet' : 'Turu ekle'}</button>${e ? ` <button type="button" class="sm" data-act="rno" data-b="${k.id}">Vazgeç</button>` : ''}</form>`;
 }
@@ -714,7 +714,8 @@ document.addEventListener('submit', e => {
       const g = n => row.querySelector(`[name=${n}]`), s = g('is').value, n = int(g('in').value, 1, 200), c = int(g('ic').value, 2, 9);
       if (n === null) return toast('İlmek adedi 1 ile 200 arasında olmalı');
       if (PM.MULTI[s] && c === null) return toast('Yaprak, fıstık, patlamış mısır ve pikoda 2 ile 9 arası ilmek olabilir');
-      items.push({ s, n, ...(PM.MULTI[s] && { c }), ...(!PM.isFree(s) && { at: g('ia').value }), ...(g('ik').checked && { k: true }) });
+      if (!PM.isFree(s) && g('ia').value === 'iki' && !PM.canSplit(s)) return toast('İki ayrı yere sadece yaprak ve fıstık girer (birlikte kapatılanlar)');
+      items.push({ s, n, ...(PM.MULTI[s] && { c }), ...(!PM.isFree(s) && { at: g('ia').value }), ...(g('ik').checked && s !== 'atl' && { k: true }) });
     }
     const rep = int(v.rep || 1, 1, 200), n = int(v.n || 0, 0, 5000), ch = int(v.ch || 0, 0, 10), text = String(v.text || '').trim();
     if (rep === null) return toast('Tekrar 1 ile 200 arasında olmalı');

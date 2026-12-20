@@ -340,4 +340,32 @@ for (const t of ['1 yaprak boşluğa', '1 trabzan (3 zincir) boşluğa', '1 piko
 const ym = { rounds: [PM.parseRound('Sarı · 12 yarım trabzan halkaya').r, yeni.r, PM.parseRound('36 sık iğne').r] };
 assert.ok(!/NaN|undefined/.test(PM.motifChart(ym)));
 assert.deepEqual(PM.chartKey(ym).map(x => x[1]), ['sihirli halka', 'yarım trabzan', 'fıstık: 4 yarım trabzan birlikte', 'patlamış mısır: 5 trabzan', 'piko: 3 zincir', 'sık iğne']);
+// Menekşe kare: ilmek atlama, alt turdaki ilmeğe uzun sık iğne, ayakları iki ayrı yere giren yaprak.
+const menekse = PM.parseRecord(`MOTİF "Menekşe kare"
+Tur 1: Sarı · 8 sık iğne halkaya · kaydırma ilmekle kapat
+Tur 2: Lacivert · 4 kez: 5 trabzan tek ilmeğe + 4 zincir + 1 ilmek atla · kaydırma ilmekle kapat
+Tur 3: Mavi · 4 kez: 1 sık iğne alt turdaki ilmeğe + 4 zincir + 1 trabzan + 2 çift trabzan tek ilmeğe + 3 çift trabzan tek ilmeğe + 2 çift trabzan tek ilmeğe + 1 trabzan + 4 zincir
+Tur 4: Beyaz · 4 kez: 1 yaprak (2 trabzan birlikte) tek ilmeğe (köşe) + 2 zincir (köşe) + 1 yaprak (2 çift trabzan birlikte) aynı yere (köşe) + 2 zincir (köşe) + 1 yaprak (2 trabzan birlikte) aynı yere (köşe) + 6 zincir + 3 ilmek atla + 1 yaprak (2 trabzan birlikte) iki ayrı yere + 6 zincir + 3 ilmek atla
+Tur 5: 4 kez: 1 sık iğne (köşe) + 22 sık iğne`);
+assert.deepEqual(menekse.warn, []);
+const mk = { rounds: menekse.blocks[0].rounds };
+assert.deepEqual(mk.rounds.map(PM.roundN), [8, 20, 40, 16, 92], 'atlama sayılmaz');
+assert.deepEqual(mk.rounds[1].items[2], { s: 'atl', n: 1 });
+assert.deepEqual(mk.rounds[3].items[7], { s: 'yt', n: 1, c: 2, at: 'iki' });
+for (const r of mk.rounds) assert.deepEqual(PM.parseRound(PM.roundText(r)).r.items, r.items, PM.roundText(r));
+for (const t of ['1 trabzan iki ayrı yere', '1 patlamış mısır iki ayrı yere']) assert.equal(PM.parseRound('Mavi · ' + t).bad, true, t);
+assert.deepEqual(PM.layRound(mk.rounds[1]).skip, [1, 3, 5, 7]);
+const [, t2, t3, t4] = PM.layMotif(mk), near = (a, b) => Math.abs(a - b - Math.round(a - b)) < 1e-6;
+const ilm = q => q.E.filter(e => !PM.isFree(e.i.s)), up = (q, e) => q.top(e.x);
+// 2. tur atlanmayan sık iğnelere, 3. turun uzun ilmeği atlanana; 4. turun köşesi yaprağın 5. ilmeğinin, ayakları yaprağın son ve sonrakinin ilk ilmeğinin üstünde.
+assert.ok(near(t2.base(0), up(t2.p, ilm(t2.p)[0])) && near(t2.base(2), up(t2.p, ilm(t2.p)[2])));
+const y3 = ilm(t3), kose = ilm(t4)[0], ayr = ilm(t4).find(e => e.pl2 !== undefined), at3 = i => up(t3, y3[i]);
+assert.ok(y3[0].alt && Math.abs(up(t3, y3[0]) - t2.base(t2.skip[0])) < .01, 'uzun ilmek atlanan ilmeğin hizasında');
+const k = y3.findIndex(e => near(up(t3, e), t4.base(kose.pl)));
+assert.equal(k % 10, 5, 'köşe yaprağın ortasında');
+assert.ok(near(t4.base(ayr.pl), at3((k + 4) % 40)) && near(t4.base(ayr.pl2), at3((k + 6) % 40)), 'ayakların arasında uzun ilmek kalır');
+assert.ok(near(t4.top(t4.mid(kose.pl)), 1 / 8) && near(t4.base(kose.pl), 1 / 8), 'köşe köşegende, altındaki ilmek de');
+const mc = PM.motifChart(mk) + PM.motifChart(mk, { mir: true, cur: 4 });
+assert.ok(!/NaN|undefined|Infinity/.test(mc));
+assert.deepEqual(PM.chartKey(mk).map(x => x[1]).filter(l => /uzun|yaprak/.test(l)), ['uzun sık iğne (alt tura)', 'yaprak: 2 trabzan birlikte', 'yaprak: 2 çift trabzan birlikte']);
 console.log('Tüm testler geçti');
