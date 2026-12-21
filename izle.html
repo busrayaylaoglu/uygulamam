@@ -25,12 +25,14 @@
 <script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
-const TABS = [['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler']];
+const TABS = [['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler'], ['sira', 'Sıralar']];
 let Z = IZ.load(), tt, editId = null, epsEdit = null; // epsEdit: bölüm sayısı değiştirilen dizi
+let ordEdit = null, notice = null, undo = []; // sıralar: düzenlenen sıra, yapıştırma uyarıları, İzledim'den önceki hâller (sayfa kapanınca gider)
 let tab = Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
-function commit(m) {
+function commit(m, keepUndo) {
+  if (!keepUndo) undo = [];
   try { IZ.save(Z); } catch (e) { toast('Kaydedilemedi: cihazda yer kalmamış olabilir'); return; }
   if (m) toast(m);
   render();
@@ -122,19 +124,58 @@ function viewListe(L) {
     : '<div class="card"><p class="muted">İzlemek istediğin filmleri ve dizileri buraya yaz. İzleyince “İzledim”e dokun, Filmler’e geçsin; diziye başlayınca “Başladım”, Diziler’e geçsin.</p></div>');
 }
 
+// ---------- Sıralar ----------
+const epName = r => r.s ? `${esc(r.it.name)} ${r.s}. sezon ${r.e}. bölüm` : esc(r.it.name) + yr(r.it);
+function orderForm(o) {
+  return `<form class="add" data-form="sira"${o ? ` data-id="${o.id}"` : ''}>
+    <label class="lbl">${o ? 'Satırları değiştir, ekle ya da sil. İzlediklerin kaybolmaz.' : 'İlk satır sıranın adı, sonra izleme sırasıyla her satırda bir bölüm ya da film.'}
+    <textarea name="text" rows="${o ? 12 : 7}" required placeholder="SIRA: Chicago&#10;Chicago Fire 1x01&#10;Chicago P.D. 1x01&#10;Bir film adı (2001)">${o ? esc(IZ.orderText(Z, o)) : ''}</textarea></label>
+    ${o ? `<div class="fb"><button class="primary" type="submit">Kaydet</button><button type="button" data-act="ord-edit-no">Vazgeç</button>
+      <button type="button" class="link" data-act="ord-del" data-o="${o.id}">Sil</button></div>` : '<button class="primary" type="submit">Ekle</button>'}</form>`;
+}
+function orderCard(o) {
+  if (ordEdit === o.id) return `<div class="card"><h3>${esc(o.name)}</h3>${orderForm(o)}</div>`;
+  const rows = IZ.orderRows(Z, o), left = rows.filter(x => !x.on), done = rows.length - left.length;
+  const shows = [...new Set(rows.map(x => x.it))].filter(it => it.kind === 'dizi');
+  return `<div class="card"><div class="ah"><h3>${esc(o.name)}</h3><button type="button" class="sm" data-act="ord-edit" data-o="${o.id}" aria-label="Düzenle: ${esc(o.name)}">✎</button></div>
+    <p class="muted">${done} / ${rows.length} izlendi</p>
+    <div class="meter"><div style="width:${done / rows.length * 100}%"></div></div>
+    ${left.length ? `<p class="lbl">Sıradaki</p><h2>${epName(left[0])}</h2>${left[1] ? `<p class="muted">Sonra: ${epName(left[1])}</p>` : ''}` : '<p class="lbl">Sıra bitti 🎉</p>'}
+    <div class="fb">${left.length ? `<button type="button" class="primary" data-act="ord-next" data-o="${o.id}">İzledim</button>` : ''}
+      ${undo.length && undo[undo.length - 1].o === o.id ? '<button type="button" data-act="ord-undo">↶ Geri al</button>' : ''}</div>
+    ${shows.length ? `<p class="muted">${shows.map(it => `${esc(it.name)}: ${it.seen} / ${it.seasons} sezon`).join(' · ')}</p>` : ''}
+    <details><summary><span>Bütün sıra</span></summary>${rows.map(x => `<div class="task${x.on ? ' done' : x === left[0] ? ' cur' : ''}"><div class="tt"><div>${epName(x)}</div></div>${x.on ? '<small>izlendi</small>' : ''}</div>`).join('')}</details></div>`;
+}
+function viewSira() {
+  const os = Z.orders || [];
+  return (notice ? `<div class="card"><h3>Gözden geçir</h3><ul>${notice.map(x => `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="sm" data-act="ord-notice">Tamam</button></div>` : '')
+    + os.map(orderCard).join('')
+    + `<div class="card"><h3>📋 Sırayı metinden ekle</h3>
+      <p class="muted">İç içe giden diziler ya da film serileri için. Claude'a şöyle yazabilirsin: “One Chicago izleme sırasını yaz. İlk satır SIRA: Chicago olsun. Her satırda bir bölüm ya da film olsun; bölümler Chicago Fire 1x01, filmler Film adı (2001) biçiminde. Başka bir şey yazma.”</p>
+      ${orderForm()}<p class="muted">Aynı adla yeniden yapıştırırsan sıra yenilenir, izlediklerin kalır.</p></div>`;
+}
+
 function render() {
   $('#tabs').innerHTML = TABS.map(([v, t]) => `<button type="button" data-act="tab" data-v="${v}" class="${tab === v ? 'on' : ''}" aria-pressed="${tab === v}">${t}</button>`).join('');
   const L = IZ.lists(Z);
-  $('#app').innerHTML = tab === 'dizi' ? viewDizi(L) : tab === 'film' ? viewFilm(L) : viewListe(L);
+  $('#app').innerHTML = tab === 'dizi' ? viewDizi(L) : tab === 'film' ? viewFilm(L) : tab === 'sira' ? viewSira() : viewListe(L);
 }
 
 document.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const a = b.dataset.act, it = Z.items.find(x => x.id === b.dataset.id), today = HM.dayKey();
-  if (a === 'tab') { tab = b.dataset.v; editId = null; render(); scrollTo(0, 0); }
+  const o = (Z.orders || []).find(x => x.id === b.dataset.o);
+  if (a === 'tab') { tab = b.dataset.v; editId = ordEdit = null; render(); scrollTo(0, 0); }
   else if (a === 'edit') { editId = b.dataset.id; render(); }
   else if (a === 'edit-no') { editId = null; render(); }
+  else if (a === 'ord-notice') { notice = null; render(); }
+  else if (a === 'ord-edit') { ordEdit = b.dataset.o; render(); }
+  else if (a === 'ord-edit-no') { ordEdit = null; render(); }
+  else if (a === 'ord-undo') { const u = undo.pop(); if (u) { Z = JSON.parse(u.z); commit('Geri alındı', true); } }
+  else if (o && a === 'ord-next') { undo.push({ o: o.id, z: JSON.stringify(Z) }); const r = IZ.markNext(Z, o, today); commit(r ? `${r.it.name}${r.s ? ` ${r.s}. sezon ${r.e}. bölüm` : ''} izlendi` : '', true); }
+  else if (o && a === 'ord-del') confirmTap(b, () => { IZ.removeOrder(Z, o.id); ordEdit = null; commit('Sıra silindi'); });
   else if (!it) return;
+  else if (a === 'del' && IZ.inOrder(Z, it.id)) toast(`Bu, “${IZ.inOrder(Z, it.id).name}” sırasında. Önce onu sıradan çıkar.`);
   else if (a === 'sez') { IZ.tapSeason(it, Number(b.dataset.k), today); commit(it.st === 'bitti' ? `${it.name} bitti 🎉` : ''); }
   else if (a === 'ep') { const s0 = it.seen; IZ.tapEp(it, Number(b.dataset.k), today);
     commit(it.st === 'bitti' ? `${it.name} bitti 🎉` : it.seen > s0 ? `${s0 + 1}. sezon bitti` : ''); }
@@ -153,6 +194,15 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   const f = e.target, v = Object.fromEntries(new FormData(f)), today = HM.dayKey();
+  if (f.dataset.form === 'sira') {
+    const res = IZ.importOrders(Z, v.text, { uid: HM.uid, now: Date.now(), day: today, id: f.dataset.id });
+    if (!res.names.length) return toast('Okunamadı: ilk satır “SIRA: ad”, altında bölümler ya da filmler olmalı');
+    const some = (xs, t) => xs.slice(0, 15).map(x => `${t}: ${x}`).concat(xs.length > 15 ? [`${t}: ${xs.length - 15} tane daha`] : []);
+    notice = some(res.bad, 'Okunamayan satır').concat(some(res.gaps, 'Listede olmayan bölüm'));
+    if (!notice.length) notice = null;
+    ordEdit = null; scrollTo(0, 0);
+    return commit(`${res.names.join(', ')} kaydedildi`);
+  }
   if (f.dataset.form === 'eps') {
     const it = Z.items.find(x => x.id === f.dataset.id), n = int(v.n, 1, 999), s = it && IZ.curSeason(it); if (!s) return;
     if (n === null || Number.isNaN(n)) return toast('Bölüm sayısı 1 ile 999 arasında olmalı');
@@ -189,7 +239,7 @@ document.addEventListener('submit', e => {
   Z.items.push(it);
   commit(it.st === 'liste' ? 'İzlenecekler’e eklendi' : it.st === 'bitti' && kind === 'dizi' ? 'Bitirdiklerim’e eklendi' : 'Eklendi');
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { Z = IZ.load(); render(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !document.activeElement.matches('input,textarea,select')) { const n = IZ.load(); if (JSON.stringify(n) !== JSON.stringify(Z)) undo = []; Z = n; render(); } });
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 </script>

@@ -176,4 +176,71 @@ const before = JSON.stringify(it);
 IZ.tapEp(it, 1, '2026-12-05');
 assert.equal(JSON.stringify(it), before, 'bitmiş dizide tapEp değişiklik yapmaz');
 
+// --- sıralar ---
+{
+  let n = 0;
+  const opt = { uid: () => 'u' + ++n, now: 1, day: '2026-12-21' }, D = '2026-12-21';
+  const imp = (Z, t, o) => IZ.importOrders(Z, t, { ...opt, ...o });
+  const by = (Z, name) => Z.items.find(x => x.name === name);
+  const next = Z => { const r = IZ.orderRows(Z, Z.orders[0]).find(x => !x.on); return r && (r.s ? `${r.it.name} ${r.s}x${r.e}` : r.it.name); };
+
+  // okuma: biçimler, aralık, numara, okunamayan
+  const P = IZ.parseOrders('İşte liste:\n```\nSIRA: Karma\n- Fire 1x01 - Pilot\n**Fire S01E02**\nFire 1x03-05\nGaladan Sonra (2004) 1x01\n9. Bölge (2009)\nBaşlık\nFire 1x05-03\nFire 1x22-2x01\n```\nSıra: İki\n1. Dune (2021)\n2. Dune: Part Two (2024)');
+  assert.deepEqual(P.orders.map(o => o.name), ['Karma', 'İki']);
+  assert.deepEqual(P.orders[0].entries, [
+    { name: 'Fire', year: null, kind: 'dizi', s: 1, from: 1, to: 1 }, { name: 'Fire', year: null, kind: 'dizi', s: 1, from: 2, to: 2 },
+    { name: 'Fire', year: null, kind: 'dizi', s: 1, from: 3, to: 5 }, { name: 'Galadan Sonra', year: 2004, kind: 'dizi', s: 1, from: 1, to: 1 },
+    { name: '9. Bölge', year: 2009, kind: 'film' }]);
+  assert.deepEqual(P.orders[1].entries.map(e => e.name), ['Dune', 'Dune: Part Two'], 'satır numarası atılır');
+  assert.deepEqual(P.bad, ['İşte liste:', 'Başlık', 'Fire 1x05-03', 'Fire 1x22-2x01']);
+  assert.deepEqual(imp({ v: 1, items: [] }, 'Fire 1x01').names, [], 'SIRA satırı yoksa eklenmez');
+
+  // var olan dizinin sayacı kullanılır; işaretleyince sayaç ilerler
+  let Z = { v: 1, items: [mk({ id: 'f', name: 'Chicago Fire', year: null, seasons: 1, seen: 0, ep: 1, st: 'izliyor' })] };
+  const T = 'SIRA: Chicago\nChicago Fire 1x01-02\nChicago P.D. 1x01\nChicago Fire 1x03\nChicago PD 1x02';
+  imp(Z, T);
+  assert.equal(Z.items.length, 2, 'P.D. ile PD aynı kayıt');
+  assert.equal(next(Z), 'Chicago Fire 1x2');
+  IZ.markNext(Z, Z.orders[0], D); IZ.markNext(Z, Z.orders[0], D);
+  assert.deepEqual([by(Z, 'Chicago Fire').ep, by(Z, 'Chicago P.D.').ep, by(Z, 'Chicago P.D.').st], [2, 1, 'izliyor']);
+  IZ.markNext(Z, Z.orders[0], D);
+  assert.equal(by(Z, 'Chicago Fire').st, 'bitti');
+  // yeniden yapıştırma: sezon büyür, yeni bölüm izlenmemiş kalır, eskisi korunur
+  imp(Z, T + '\nChicago Fire 1x04\nChicago Fire 2x01');
+  assert.equal(Z.orders.length, 1);
+  const F = by(Z, 'Chicago Fire');
+  assert.deepEqual([F.seasons, F.seen, F.ep, F.st, F.eps], [2, 0, 3, 'izliyor', [4, 1]]);
+  assert.equal(next(Z), 'Chicago P.D. 1x2');
+  // düzenleme metni geri okununca sıra aynı kalır
+  const lines = JSON.stringify(Z.orders[0].lines);
+  imp(Z, IZ.orderText(Z, Z.orders[0]).replace('SIRA: Chicago', 'SIRA: One Chicago'), { id: Z.orders[0].id });
+  assert.deepEqual([Z.orders.length, Z.orders[0].name, JSON.stringify(Z.orders[0].lines)], [1, 'One Chicago', lines]);
+
+  // numara sırası dışındaki izleme sırası: atlanan bölümler izlendi sayılmaz
+  Z = { v: 1, items: [] };
+  const C = 'SIRA: Klon\nKlon 2x01\nKlon 1x02\nKlon 1x01';
+  imp(Z, C);
+  IZ.markNext(Z, Z.orders[0], D);
+  assert.deepEqual([by(Z, 'Klon').seen, next(Z)], [0, 'Klon 1x2']);
+  imp(Z, C);
+  assert.equal(next(Z), 'Klon 1x2', 'işaret yenilemede korunur');
+  IZ.markNext(Z, Z.orders[0], D); IZ.markNext(Z, Z.orders[0], D);
+  assert.deepEqual([by(Z, 'Klon').st, next(Z)], ['bitti', undefined]);
+  assert.equal(IZ.markNext(Z, Z.orders[0], D), null);
+
+  // eksik bölüm bildirilir, sezonun bölüm sayısı uydurulmaz
+  Z = { v: 1, items: [] };
+  assert.deepEqual(imp(Z, 'SIRA: X\nA 1x01\nA 1x03').gaps, ['A 1x02']);
+  assert.equal(IZ.epCount(by(Z, 'A'), 1), 0);
+
+  // film; silince yalnız sıranın eklediği ve başlanmamış kayıtlar gider
+  Z = { v: 1, items: [mk({ id: 'k', kind: 'film', name: 'İki Kule', year: 2002, seasons: null, st: 'liste' })] };
+  imp(Z, 'SIRA: Yüzük\nYüzük Kardeşliği (2001)\nİki Kule (2002)\nKralın Dönüşü (2003)');
+  IZ.markNext(Z, Z.orders[0], D);
+  assert.deepEqual([by(Z, 'Yüzük Kardeşliği').done, next(Z)], [D, 'İki Kule']);
+  assert.equal(IZ.inOrder(Z, 'k').name, 'Yüzük');
+  IZ.removeOrder(Z, Z.orders[0].id);
+  assert.deepEqual(Z.items.map(x => x.name), ['İki Kule', 'Yüzük Kardeşliği']);
+}
+
 console.log('izle-mantik: tamam');
