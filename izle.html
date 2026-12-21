@@ -28,8 +28,8 @@ const $ = s => document.querySelector(s), esc = HM.esc;
 const TABS = [['sira', 'Sıralar'], ['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler']];
 let Z = IZ.load(), tt, editId = null, epsEdit = null; // epsEdit: bölüm sayısı değiştirilen dizi
 let ordEdit = null, ordAdd = null, notice = null, undo = []; // sıralar: düzenlenen sıra, devamı eklenen sıra, yapıştırma uyarıları, İzledim'den önceki hâller (sayfa kapanınca gider)
-// Bitmemiş sıra varsa sayfa onunla açılır: ana sayfadan tek dokunuşla sıradaki bölüm.
-let tab = (Z.orders || []).some(o => IZ.orderRows(Z, o).some(x => !x.on)) ? 'sira' : Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
+// Sayfa son seçilen sekmeyle (Z.cur) açılır. Hiç seçilmediyse bitmemiş sıra varsa Sıralar'la.
+let tab = TABS.some(([v]) => v === Z.cur) ? Z.cur : (Z.orders || []).some(o => IZ.orderRows(Z, o).some(x => !x.on)) ? 'sira' : Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m, keepUndo) {
@@ -170,7 +170,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b) return;
   const a = b.dataset.act, it = Z.items.find(x => x.id === b.dataset.id), today = HM.dayKey();
   const o = (Z.orders || []).find(x => x.id === b.dataset.o);
-  if (a === 'tab') { tab = b.dataset.v; editId = ordEdit = ordAdd = null; render(); scrollTo(0, 0); }
+  if (a === 'tab') { tab = Z.cur = b.dataset.v; try { IZ.save(Z); } catch (_) { /* yer yoksa sekme yine açılır, yalnız hatırlanmaz */ } editId = ordEdit = ordAdd = null; render(); scrollTo(0, 0); }
   else if (a === 'edit') { editId = b.dataset.id; render(); }
   else if (a === 'edit-no') { editId = null; render(); }
   else if (a === 'ord-notice') { notice = null; render(); }
