@@ -25,10 +25,11 @@
 <script src="piksel.js"></script>
 <script>
 const $ = s => document.querySelector(s), esc = HM.esc;
-const TABS = [['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler'], ['sira', 'Sıralar']];
+const TABS = [['sira', 'Sıralar'], ['dizi', 'Diziler'], ['film', 'Filmler'], ['liste', 'İzlenecekler']];
 let Z = IZ.load(), tt, editId = null, epsEdit = null; // epsEdit: bölüm sayısı değiştirilen dizi
 let ordEdit = null, ordAdd = null, notice = null, undo = []; // sıralar: düzenlenen sıra, devamı eklenen sıra, yapıştırma uyarıları, İzledim'den önceki hâller (sayfa kapanınca gider)
-let tab = Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
+// Bitmemiş sıra varsa sayfa onunla açılır: ana sayfadan tek dokunuşla sıradaki bölüm.
+let tab = (Z.orders || []).some(o => IZ.orderRows(Z, o).some(x => !x.on)) ? 'sira' : Z.items.some(x => x.kind === 'dizi' && x.st === 'izliyor') ? 'dizi' : 'film';
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 2200); }
 function commit(m, keepUndo) {
