@@ -113,6 +113,7 @@
     return m ? { ...named(m[1]), kind: 'film' } : null;
   }
 
+  const HEAD = /^\s*[#*]*\s*s[ıiIİ]ra\s*:.*$/gim;
   function parseOrders(text) {
     const orders = [], bad = [];
     for (const raw of String(text).split(/\r?\n/)) {
@@ -145,9 +146,18 @@
     setEps(it, s, n);
   }
 
+  // Yapıştırılan parçayı var olan sıranın sonuna ekler; parçada SIRA satırı olması gerekmez.
+  function appendOrder(Z, o, text, opt) {
+    const part = parseOrders(`SIRA: ${o.name}\n${String(text).replace(HEAD, '')}`);
+    if (!part.orders[0].entries.length) return { names: [], bad: part.bad, gaps: [] };
+    const old = parseOrders(orderText(Z, o)).orders[0].entries;
+    return applyOrders(Z, { orders: [{ name: o.name, entries: old.concat(part.orders[0].entries) }], bad: part.bad }, { ...opt, id: o.id });
+  }
+
   // Aynı adlı sıra (ya da opt.id) yenilenir, izlenenler korunur. opt: { uid, now, day, id }
-  function importOrders(Z, text, opt) {
-    const { orders, bad } = parseOrders(text), names = [], gaps = [];
+  const importOrders = (Z, text, opt) => applyOrders(Z, parseOrders(text), opt);
+  function applyOrders(Z, { orders, bad }, opt) {
+    const names = [], gaps = [];
     const full = orders.filter(o => o.entries.length);
     if (!full.length) return { names, bad, gaps };
     Z.orders = Z.orders || [];
@@ -176,8 +186,9 @@
         for (const s of Object.keys(by).map(Number)) {
           while (it.seasons < s) addSeason(it);
           const max = Math.max(...by[s]);
-          if (by[s].size === max) growSeason(it, s, max, opt.day);
-          else for (let e = 1; e < max; e++) if (!by[s].has(e)) gaps.push(`${it.name} ${s}x${String(e).padStart(2, '0')}`);
+          // Liste sezonun yalnız devamını içeriyorsa da bilinen bölüm sayısı büyür; yoksa yeni bölümler izlenmiş görünür.
+          if (by[s].size === max || epCount(it, s)) growSeason(it, s, max, opt.day);
+          if (by[s].size !== max) for (let e = 1; e < max; e++) if (!by[s].has(e)) gaps.push(`${it.name} ${s}x${String(e).padStart(2, '0')}`);
         }
       });
       names.push(o.name);
@@ -228,7 +239,7 @@
   }
   function save(Z) { localStorage.setItem(KEY, JSON.stringify(Z)); }
 
-  const IZ = { KEY, key, dup, setSeen, tapSeason, addSeason, curSeason, epCount, setEps, tapEp, start, lists, parseOrders, importOrders, inOrder, removeOrder, orderRows, markNext, orderText, load, save };
+  const IZ = { KEY, key, dup, setSeen, tapSeason, addSeason, curSeason, epCount, setEps, tapEp, start, lists, parseOrders, importOrders, appendOrder, inOrder, removeOrder, orderRows, markNext, orderText, load, save };
   g.IZ = IZ;
   if (typeof module !== 'undefined') module.exports = IZ;
 })(typeof window !== 'undefined' ? window : globalThis);

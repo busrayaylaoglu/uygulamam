@@ -228,6 +228,21 @@ assert.equal(JSON.stringify(it), before, 'bitmiş dizide tapEp değişiklik yapm
   assert.deepEqual([by(Z, 'Klon').st, next(Z)], ['bitti', undefined]);
   assert.equal(IZ.markNext(Z, Z.orders[0], D), null);
 
+  // devamı sona eklenir: sezon ortasından bölünse de kalınan yer korunur, SIRA satırı ve satır numarası sorun olmaz
+  const half = 'SIRA: B\nA 1x01-03\nB 1x01';
+  const watched = () => { const Y = { v: 1, items: [] }; imp(Y, half); while (IZ.markNext(Y, Y.orders[0], D)); return Y; };
+  Z = watched();
+  let R = IZ.appendOrder(Z, Z.orders[0], '**SIRA: B**\n1. A 1x04\n2. B 1x02\n3. Film (2001)', opt);
+  assert.deepEqual([R.bad, R.gaps, Z.orders.length, Z.orders[0].lines.length, next(Z)], [[], [], 1, 7, 'A 1x4']);
+  assert.deepEqual(IZ.orderRows(Z, Z.orders[0]).map(r => r.on), [true, true, true, true, false, false, false]);
+  const same = JSON.stringify(Z);
+  assert.deepEqual(IZ.appendOrder(Z, Z.orders[0], 'okunmaz', opt).names, []);
+  assert.equal(JSON.stringify(Z), same, 'okunamayan parça sırayı değiştirmez');
+  // yalnız devam parçası aynı adla yapıştırılırsa yeni bölümler izlenmiş sayılmaz
+  Z = watched();
+  imp(Z, 'SIRA: B\nA 1x04-05\nB 1x02');
+  assert.deepEqual(IZ.orderRows(Z, Z.orders[0]).map(r => r.on), [false, false, false]);
+
   // eksik bölüm bildirilir, sezonun bölüm sayısı uydurulmaz
   Z = { v: 1, items: [] };
   assert.deepEqual(imp(Z, 'SIRA: X\nA 1x01\nA 1x03').gaps, ['A 1x02']);
