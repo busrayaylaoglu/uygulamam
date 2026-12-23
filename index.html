@@ -13,46 +13,35 @@
 <link rel="stylesheet" href="tema.css">
 <script src="tema.js"></script>
 </head>
-<body>
+<body class="evim">
 <div class="wrap">
-  <header class="top"><h1>Uygulamam</h1><p class="muted" id="hello"></p></header>
-  <nav class="rounds" aria-label="Sayfalar">
-    <a class="t-hedef" href="hedefler.html"><span data-px="target"></span>Hedefler</a>
-    <a class="t-proje" href="projeler.html"><span data-px="yarn"></span>Projeler</a>
-    <a class="t-film" href="izle.html"><span data-px="tv"></span>Film, dizi</a>
-    <a class="t-kasaba" href="kasaba.html"><span data-px="house"></span>Kasaba</a>
-    <a class="t-alis" href="alisveris.html"><span data-px="cart"></span>Alışveriş</a>
-    <a class="t-not" href="notlar.html"><span data-px="note"></span>Notlar</a>
-    <a class="t-kitap" href="kitaplar.html"><span data-px="shelf"></span>Kitaplar</a>
-    <a class="t-oyun" href="masa.html"><span data-px="dice"></span>Oyunlar</a>
-    <a class="t-hafta" href="haftalik.html"><span data-px="star"></span>Haftalık</a>
-    <a class="t-odak" href="odak.html"><span data-px="candle"></span>Odak</a>
-    <a class="t-hafiza" href="hafiza.html"><span data-px="book"></span>Hafıza</a>
-    <a class="t-zar" href="zar.html"><span data-px="zar"></span>Zar</a>
-    <a class="t-cumle" href="cumle.html"><span data-px="quote"></span>Cümle</a>
-    <a class="t-kapsul" href="kapsul.html"><span data-px="kapsul"></span>Kapsül</a>
-  </nav>
-  <a class="px town-mini" id="town" href="kasaba.html" aria-label="Kasabam"></a>
-  <div class="card px stats" id="stats"></div>
-  <div class="card px" id="bugun"></div>
-
-  <nav class="mods" aria-label="Bölümler">
-    <a class="px tile wide t-hedef" href="hedefler.html"><span data-px="target"></span><h2>Hedeflerim</h2><small id="hedefNote"></small><span class="segs" id="segs"></span></a>
-    <a class="px tile t-kasaba" href="kasaba.html"><span data-px="house"></span><h2>Kasabam</h2><small>Süs dükkânı burada</small></a>
-    <a class="px tile t-proje" href="projeler.html"><span data-px="yarn"></span><h2>Projelerim</h2><small id="projeNote"></small></a>
-    <a class="px tile t-alis" href="alisveris.html"><span data-px="cart"></span><h2>Alışveriş</h2><small id="alisNote"></small></a>
-    <a class="px tile t-not" href="notlar.html"><span data-px="note"></span><h2>Notlarım</h2><small id="notNote"></small></a>
-    <a class="px tile t-kitap" href="kitaplar.html"><span data-px="shelf"></span><h2>Kitaplarım</h2><small id="kitapNote"></small></a>
-    <a class="px tile t-film" href="izle.html"><span data-px="tv"></span><h2>Film ve Dizilerim</h2><small id="izleNote"></small></a>
-    <a class="px tile wide t-oyun" href="masa.html"><span data-px="dice"></span><h2>Masa Oyunlarım</h2><small id="oyunNote"></small></a>
-    <a class="px tile wide t-hafta" href="haftalik.html"><span data-px="star"></span><h2>Haftalık gözden geçirme</h2><small id="haftaNote"></small></a>
-    <a class="px tile t-odak" href="odak.html"><span data-px="candle"></span><h2>Odak</h2><small>Odak blokları ve nefes</small></a>
-    <a class="px tile t-hafiza" href="hafiza.html"><span data-px="book"></span><h2>Hafıza</h2><small>Egzersizler ve isimler</small></a>
-    <div class="trio">
-      <a class="px tile sm t-zar" href="zar.html"><span data-px="zar" data-size="20"></span><h2>Kararsızlık Zarı</h2><small id="zarNote"></small></a>
-      <a class="px tile sm t-cumle" href="cumle.html"><span data-px="quote" data-size="20"></span><h2>Günün Cümlesi</h2><small id="cumleNote"></small></a>
-      <a class="px tile sm t-kapsul" href="kapsul.html"><span data-px="kapsul" data-size="20"></span><h2>Zaman Kapsülü</h2><small id="kapsulNote"></small></a>
+  <h1 class="evh">Uygulamam</h1>
+  <div class="evg">
+    <div>
+      <div class="ev" id="ev" role="group" aria-label="Evim"></div>
+      <nav class="evt" id="evt" aria-label="Odalar"></nav>
     </div>
+    <div>
+      <div class="card" id="evk"></div>
+      <div class="card" id="bugun"></div>
+      <div class="card stats" id="stats"></div>
+    </div>
+  </div>
+  <nav class="evs" id="evs" aria-label="Sayfalar">
+    <a class="t-proje" href="projeler.html"><span data-px="yarn" data-size="24"></span>Projeler</a>
+    <a class="t-hedef" href="hedefler.html"><span data-px="target" data-size="24"></span>Hedefler</a>
+    <a class="t-hafta" href="haftalik.html"><span data-px="star" data-size="24"></span>Haftalık</a>
+    <a class="t-not" href="notlar.html"><span data-px="note" data-size="24"></span>Notlar</a>
+    <a class="t-alis" href="alisveris.html"><span data-px="cart" data-size="24"></span>Alışveriş</a>
+    <a class="t-kitap" href="kitaplar.html"><span data-px="shelf" data-size="24"></span>Kitaplar</a>
+    <a class="t-film" href="izle.html"><span data-px="tv" data-size="24"></span>Film, dizi</a>
+    <a class="t-oyun" href="masa.html"><span data-px="dice" data-size="24"></span>Oyunlar</a>
+    <a class="t-odak" href="odak.html"><span data-px="candle" data-size="24"></span>Odak</a>
+    <a class="t-hafiza" href="hafiza.html"><span data-px="book" data-size="24"></span>Hafıza</a>
+    <a class="t-zar" href="zar.html"><span data-px="zar" data-size="24"></span>Zar</a>
+    <a class="t-cumle" href="cumle.html"><span data-px="quote" data-size="24"></span>Cümle</a>
+    <a class="t-kapsul" href="kapsul.html"><span data-px="kapsul" data-size="24"></span>Kapsül</a>
+    <a class="t-kasaba" href="kasaba.html"><span data-px="house" data-size="24"></span>Kasaba</a>
   </nav>
 
   <div class="card">
@@ -82,12 +71,81 @@
 <script src="izle-mantik.js"></script>
 <script src="oyun-mantik.js"></script>
 <script src="kasaba.js"></script>
+<script src="odalar.js"></script>
 <script src="piksel.js"></script>
 <script src="haftalik-mantik.js"></script>
 <script src="bugun.js"></script>
 <script>
 const $ = s => document.querySelector(s);
 const APP = 'uygulamam';
+
+// ---------- Ev: yana kayan odalar ----------
+const esc = HM.esc, ROOM_KEY = 'ev-oda', dark = matchMedia('(prefers-color-scheme:dark)');
+let room = EV.ROOMS.some(r => r.id === localStorage.getItem(ROOM_KEY)) ? localStorage.getItem(ROOM_KEY) : 'kis';
+const roomI = () => EV.ROOMS.findIndex(r => r.id === room);
+// Eşyalar sayfadaki simgelerin kısayolu; ekran okuyucu ve klavye aynı sayfalara simgelerden gider.
+$('#ev').innerHTML = EV.ROOMS.map(r => `<div class="oda" id="oda-${r.id}"><div class="sc"></div><div aria-hidden="true">${r.hot.map(([x, y, w, h, to]) =>
+  `<a tabindex="-1" ${to === 'is' ? 'data-is' : ''} href="${to === 'is' ? 'projeler.html' : to}" style="left:${x / 3.9}%;top:${y / 4.4}%;width:${w / 3.9}%;height:${h / 4.4}%"></a>`).join('')}</div></div>`).join('');
+$('#evt').innerHTML = EV.ROOMS.map(r => `<button type="button" data-oda="${r.id}" style="--a:${r.a};--b:${r.b}">${r.name}</button>`).join('');
+const goRoom = smooth => $('#ev').scrollTo({ left: roomI() * $('#ev').clientWidth, behavior: smooth && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 'smooth' : 'instant' });
+function setRoom(id) {
+  room = id;
+  try { localStorage.setItem(ROOM_KEY, id); } catch (e) { /* yer yoksa sadece bir dahaki açılışta hatırlanmaz */ }
+  renderRoom();
+}
+let evW = 0;
+const onSlide = () => {
+  const el = $('#ev'); if (el.clientWidth !== evW) return; // ekran dönerken oda değişmiş sayılmasın
+  const r = EV.ROOMS[Math.round(el.scrollLeft / evW)];
+  if (r && r.id !== room) setRoom(r.id);
+};
+$('#ev').addEventListener('scroll', onSlide, { passive: true });
+const fitRoom = () => { goRoom(false); evW = $('#ev').clientWidth; };
+addEventListener('resize', fitRoom);
+$('#evt').onclick = e => { const b = e.target.closest('[data-oda]'); if (b) { setRoom(b.dataset.oda); evW = 0; goRoom(true); clearTimeout(goT); goT = setTimeout(() => { evW = $('#ev').clientWidth; onSlide(); }, 700); } };
+let goT; // sekmeyle uzak odaya kayarken aradaki odalar seçilmesin diye kaydırma dinleyicisi 700 ms susar
+
+// Odanın kartı: o odada en son kalınan iş ve sıradakiler.
+function roomCard() {
+  const list = (label, xs) => xs.length ? `<p class="muted">${label}: ${xs.join(', ')}</p>` : '';
+  const card = (title, text, btn, href, m, extra) => ({ href, html: `<h2>${esc(title)}</h2><p>${text}</p>
+    ${m ? `<div class="meter" role="progressbar" aria-label="İlerleme" aria-valuemin="0" aria-valuemax="${m.total}" aria-valuenow="${m.done}"><div style="width:${m.done / m.total * 100}%"></div></div>` : ''}
+    <a class="btn primary" href="${href}">${btn}</a>${extra || ''}` });
+  const links = ps => ps.slice(0, 3).map(p => `<a href="projeler.html#p=${p.id}">${esc(p.name)}</a>`).concat(ps.length > 3 ? [`<a href="projeler.html">${ps.length - 3} iş daha</a>`] : []);
+  const ps = EV.roomProjects(room, PM.load().projects);
+  if (room === 'kis' || room === 'dikis') {
+    const al = AL.load().items.filter(it => !it.done).length;
+    const shop = room === 'dikis' && al ? `<p class="muted"><a href="alisveris.html">Alışveriş: ${al} ürün alınacak</a></p>` : '';
+    if (!ps.length) return card('Masan hazır', room === 'kis' ? 'Örgü ve amigurumi projelerin burada duracak.' : 'Dikiş projelerin burada duracak.', 'Yeni proje', 'projeler.html#yeni' + (room === 'dikis' ? '=dikis' : ''), null, shop);
+    const p = ps[0], L = EV.lastAt(p), note = (p.note || '').split('\n')[0].trim(), left = L && L.m ? L.m.total - L.m.done : 0;
+    const text = L ? `Kaldığın yer: ${esc(L.label)}.${L.m ? left ? ` Bitmesine ${left} ${L.m.unit} var.` : ' Burası bitti!' : ''}` : esc(note) || 'Başlamaya hazır.';
+    return card(p.name, text, L ? 'Devam et' : 'Projeyi aç', L ? L.h : 'projeler.html#p=' + p.id, L && L.m, list('Bekleyenler', links(ps.slice(1))) + shop);
+  }
+  if (room === 'tv') {
+    const I = IZ.lists(IZ.load()), it = I.series.find(x => x.st === 'izliyor'), want = list('İzleme listen', I.want.slice(0, 3).map(x => esc(x.name)));
+    if (!it) return card('Bugün ne izlesek?', 'İzlediğin dizi burada duracak.', 'Film ve dizilerim', 'izle.html', null, want);
+    const s = IZ.curSeason(it);
+    return card(it.name, s ? `${s}. sezon${it.ep ? `, ${it.ep}. bölümde kaldın` : ''}.` : 'İzliyorsun.', 'Film ve dizilerim', 'izle.html', null, want);
+  }
+  if (room === 'kitap') {
+    const b = KT.load().books.find(x => !x.done), n = NT.load().notes.slice().sort((x, y) => y.upd - x.upd)[0];
+    const extra = list('Diğer işlerin', links(ps)) + (n && n.title ? `<p class="muted">Son not: <a href="notlar.html">${esc(n.title)}</a></p>` : '');
+    return b ? card(b.title, `Bitmesine ${KT.left(b)} sayfa kaldı.`, 'Sayfa gir', 'kitaplar.html', b.pages > 0 ? { done: b.read, total: b.pages } : null, extra)
+      : card('Yeni bir kitap?', 'Okuduğun kitap burada duracak.', 'Kitaplarım', 'kitaplar.html', null, extra);
+  }
+  const M = MO.load(), gm = id => M.games.find(x => x.id === id), zar = `<p class="muted"><a href="zar.html">${ZR.load().cur ? 'Zarda bekleyen bir kararın var' : 'Kararsız mısın? Zar at'}</a></p>`;
+  const lp = M.plays.reduce((a, p) => !a || p.d > a.d || (p.d === a.d && p.ts > a.ts) ? p : a, null);
+  if (M.sheet) return card((gm(M.sheet.g) || { name: 'Oyun' }).name, 'Puan tablosu açık duruyor.', 'Oyuna dön', 'masa.html', null, zar);
+  return lp && gm(lp.g) ? card(gm(lp.g).name, 'En son bunu oynadın.', 'Oyunlarım', 'masa.html', null, zar) : card('Masa kuruldu', 'Oyunların ve skorların burada duracak.', 'Oyunlarım', 'masa.html', null, zar);
+}
+function renderRoom() {
+  const c = roomCard(), r = EV.ROOMS[roomI()], el = $('#evk');
+  el.style.cssText = `--a:${r.a};--b:${r.b}`; el.innerHTML = c.html;
+  document.querySelectorAll(`#oda-${room} [data-is]`).forEach(a => { a.href = c.href; });
+  document.querySelectorAll('#evt button').forEach(b => { const on = b.dataset.oda === room; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const t = $('#evt'), b = t.querySelector('.on');
+  t.scrollTo({ left: b.offsetLeft - (t.clientWidth - b.offsetWidth) / 2 });
+}
 
 let kpLater = false;
 const kpClose = () => { kpLater = true; $('#kpPop').hidden = true; };
@@ -101,48 +159,36 @@ function render() {
   const f0 = S.full.join(); HM.syncFull(S, now);
   if (S.full.join() !== f0) try { HM.save(S); } catch (e) { /* bir sonraki kayıtta yazılır */ }
   const daily = S.tasks.filter(t => t.period === 'day' && HM.dueToday(S, t, now)), dn = daily.filter(t => HM.isDone(t, now)).length;
-  $('#hello').textContent = new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
   $('#stats').innerHTML = `<div class="stat">${PX('coin', 22)}<b>${S.coins}</b><span>jeton</span></div>
     <div class="stat">${PX('flame', 22)}<b>${HM.streak(S.full, HM.dayKey(now))}</b><span>gün seri</span></div>
     <div class="stat">${PX('star', 22)}<b>${L.n}</b><span>${L.title}</span></div>`;
-  const today = HM.dayKey(), dueN = S.tasks.filter(t => t.period === 'once' && t.due && t.due <= today && !t.done).length;
-  $('#hedefNote').textContent = (daily.length ? `Bugün ${dn} / ${daily.length} günlük hedef` : 'Günlük, haftalık ve aylık hedeflerin')
-    + (dueN ? ` · ${dueN} iş bugün` : '');
-  // Kutucuklu ilerleme: her günlük hedef bir kutu (en çok 12)
-  const n = Math.min(daily.length, 12), on = Math.round(dn * n / (daily.length || 1));
-  $('#segs').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('');
-  const pn = PM.load().projects.filter(p => p.status === 'devam').length;
-  $('#projeNote').textContent = pn ? `${pn} devam eden proje` : 'Örgü, dikiş, el işi';
-  const kb = KT.load().books.find(b => !b.done);
-  $('#kitapNote').textContent = kb ? `${kb.title} · ${KT.left(kb)} sayfa kaldı` : 'Okuduğun kitaplar ve sayfalar';
-  const GN = GC.load();
-  $('#cumleNote').textContent = GN.d[HM.dayKey(now)] ? 'Bugün yazıldı ✓' : 'Bugün yazılmadı';
-  const ZC = ZR.load().cur;
-  $('#zarNote').textContent = ZC ? 'Karar bekliyor' : 'Zar at';
+  const today = HM.dayKey(now), dueN = S.tasks.filter(t => t.period === 'once' && t.due && t.due <= today && !t.done).length;
   // Zamanı gelen kapsül varsa büyük bildirim çıkar (Sonra denirse uygulama kapanıp açılana kadar bir daha çıkmaz).
-  const KK = KP.load(), kd = KP.due(KK, now).length, kw = KP.waiting(KK, now);
-  $('#kapsulNote').textContent = kd ? 'Kapsül bulundu!' : kw ? `${kw} kapsül bekliyor` : 'Geleceğe mektup';
+  const kd = KP.due(KP.load(), now).length;
   if (kd && !kpLater) {
     $('#kpT').textContent = kd > 1 ? `${kd} zaman kapsülü bulundu!` : 'Bir zaman kapsülü bulundu!';
     $('#kpP').textContent = `Geçmişteki senden ${kd > 1 ? 'mektuplar' : 'bir mektup'} var.`;
     if ($('#kpPop').hidden) { $('#kpPop').hidden = false; $('#kpOpen').focus(); }
   }
-  const NN = NT.load();
-  $('#notNote').textContent = NN.notes.length ? `${NN.notes.length} not` + (NN.groups.length ? ` · ${NN.groups.length} grup` : '') : 'Kendi notların';
-  const MG = MO.load(), lp = MG.plays.reduce((a, p) => !a || p.d > a.d || (p.d === a.d && p.ts > a.ts) ? p : a, null), lg = lp && MG.games.find(x => x.id === lp.g);
-  $('#oyunNote').textContent = MG.sheet ? 'Açık puan tablosu var' : MG.games.some(x => x.owned)
-    ? `${MG.games.filter(x => x.owned).length} oyun` + (lg ? ` · son: ${lg.name}` : '') : 'Oyunların, skorlar ve puan hesabı';
-  const IL = IZ.lists(IZ.load()), iz = IL.series.filter(x => x.st === 'izliyor');
-  $('#izleNote').textContent = iz.length ? `${iz.length} dizi izleniyor · ${iz[0].name}` : IL.films.length ? `${IL.films.length} film · son: ${IL.films[0].name}` : 'İzlediğin filmler, diziler ve sezonlar';
   const al = AL.load().items.filter(it => !it.done).length;
-  $('#alisNote').textContent = al ? `${al} ürün alınacak` : 'Alışveriş listen';
-  const sc = KS.scene(KS.ctxFor(S, OY.readModules(), now));
-  $('#town').innerHTML = sc.svg.replace('<svg ', `<svg width="${Math.round(sc.W * 170 / sc.H)}" height="170" `);
-  const R = HG.load(), wk = HG.reviewWeek(today);
-  $('#haftaNote').textContent = R.reviews.some(r => r.w === wk) ? 'Bu hafta yapıldı ✓' : HG.isDue(R, today) ? 'Bugün yapma zamanı' : 'Pazar ya da pazartesi, 10 dakika';
+  // Simgenin köşesindeki sayı: bugün kalan hedef, alınacak ürün, zamanı gelen kapsül ve haftalık gözden geçirme.
+  const badge = (page, n, label) => {
+    const a = $(`#evs a[href="${page}"]`), old = a.querySelector('b'); if (old) old.remove();
+    if (n) a.insertAdjacentHTML('beforeend', `<b><span aria-hidden="true">${n}</span><i class="evh">${label}</i></b>`);
+  };
+  const hn = daily.length - dn + dueN;
+  badge('hedefler.html', hn, `${hn} hedef kaldı`);
+  badge('alisveris.html', al, `${al} ürün alınacak`);
+  badge('kapsul.html', kd, `${kd} kapsül bulundu`);
+  badge('haftalik.html', HG.isDue(HG.load(), today) ? '!' : 0, 'yapma zamanı');
+
+  const night = dark.matches, sc = KS.scene(Object.assign(KS.ctxFor(S, OY.readModules(), now), night ? { hour: 22 } : {}));
+  for (const r of EV.ROOMS) $(`#oda-${r.id} .sc`).innerHTML = EV.scene(r.id, { night, town: sc.svg });
+  renderRoom();
   if (window.renderBugun) renderBugun(); // bugun.js internetsiz ve önbelleksiz açılışta yüklenemezse kart boş kalır
 }
-render();
+render(); fitRoom();
+dark.addEventListener('change', render);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
 const msg = t => { $('#bmsg').textContent = t; };

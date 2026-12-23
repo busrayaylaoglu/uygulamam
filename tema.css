@@ -25,9 +25,9 @@ html[data-tema] h3{font-size:1.35rem}
 html[data-tema] :is(.card,.px,header.pxhead,.town,.shelf){border:var(--bw) solid var(--bc);border-radius:var(--rad);box-shadow:var(--sh)}
 /* Kasaba ekrandan geniş: yana kaysın (yuvarlak köşeleri yine kırpar) */
 /* overscroll-behavior: telefonda kenarda esneyip arkadaki zemini göstermesin */
-html[data-tema] :is(.town,.town-mini){overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:none}
-html[data-tema] :is(.town,.town-mini)::-webkit-scrollbar{display:none}
-@media (pointer:fine){html[data-tema] :is(.town,.town-mini){cursor:grab;user-select:none;-webkit-user-select:none}}
+html[data-tema] .town{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:none}
+html[data-tema] .town::-webkit-scrollbar{display:none}
+@media (pointer:fine){html[data-tema] .town{cursor:grab;user-select:none;-webkit-user-select:none}}
 html[data-tema] .shelf{overflow:hidden}
 html[data-tema] :is(a.px,a.card):active{transform:translateY(2px);box-shadow:var(--sh)}
 html[data-tema] :is(button,.btn,.opt,.dur button,.grade button):not(.chk,.cell,.x,.hm-c,.link,.rb,.fold,.tl){border:2px solid var(--bc);border-radius:var(--brad);box-shadow:var(--bsh)}
@@ -50,24 +50,43 @@ html[data-tema] .segs i{height:12px;background:var(--card);border:2px solid var(
 html[data-tema] .segs i.on{background:var(--tc)}
 html[data-tema] .lni{display:inline-block;vertical-align:middle;flex:none}
 
-/* Ana sayfada kasabanın üstündeki yuvarlaklar: tek satır, yana kayar, ekranın kenarına kadar uzanır */
-html[data-tema] .rounds{display:flex;gap:6px;margin:0 -16px;padding:4px 16px;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:none}
-html[data-tema] .rounds::-webkit-scrollbar{display:none}
-html[data-tema] .rounds a{flex:none;width:64px;display:flex;flex-direction:column;align-items:center;gap:4px;border-radius:12px;color:var(--ink);font-size:.75rem;font-weight:600;line-height:1.2;white-space:nowrap;text-decoration:none}
-html[data-tema] .rounds span{display:flex;align-items:center;justify-content:center;width:56px;height:56px;border-radius:50%;background:var(--tc);border:2px solid var(--pxl);color:#3A2818}
-html[data-tema] .rounds a:active span{transform:translateY(2px)}
-@media (pointer:fine){html[data-tema] .rounds{user-select:none;-webkit-user-select:none}}
-
-/* Kartlar bantla yapışık, kutucuklar hafif eğik */
+/* Kartlar bantla yapışık, Haftalık başlığı da */
 html[data-tema] :is(.wrap>.card,.tile,header.pxhead){position:relative}
 html[data-tema] :is(.wrap>.card,.tile,header.pxhead)::before{content:"";position:absolute;top:-8px;left:50%;width:56px;height:16px;margin-left:-28px;background:var(--tc,#BFD8C9);opacity:.85;transform:rotate(-3deg);pointer-events:none}
 html[data-tema] .wrap>.card:nth-child(even)::before{background:#F4C7A1;transform:rotate(2deg);left:30%}
-html[data-tema] .mods .tile:nth-child(odd){transform:rotate(-.7deg)}
-html[data-tema] .mods .tile:nth-child(even){transform:rotate(.7deg)}
-/* Küçük kutucuklar (ana sayfada üçlü sıra) */
-html[data-tema] .tile.sm>[data-px]{width:34px;height:34px}
-html[data-tema] .tile.sm h2{font-size:1.15rem;margin-top:6px}
-html[data-tema] .tile.sm::before{width:40px;height:13px;margin-left:-20px}
 html[data-tema] .kp-ic{display:inline-flex;align-items:center;justify-content:center;width:88px;height:88px;border-radius:50%;background:#e3c66f;border:2px solid var(--pxl);color:#3A2818}
 html[data-tema] .kp-found h2{font-size:2.3rem}
 html[data-tema] .kp-open{border:3px solid #e3c66f}
+
+/* Ana sayfa = ev: üstte yana kayan odalar, altında odanın kartı, Bugün ve sayfa simgeleri. --a / --b odanın açık ve koyu rengi */
+.evh{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+html[data-tema] body.evim{--card:#fff;--bg:#FBF6EF;--bc:#E2D3C4;--rad:18px;--sh:none;background-image:none}
+@media (prefers-color-scheme:dark){html[data-tema] body.evim{--card:#29312C;--bg:#1F2521;--bc:#45524A}}
+html[data-tema] .evim .wrap>.card::before{display:none}
+.evim .wrap{padding-top:0}
+.ev{display:flex;margin:0 -16px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:none}
+.ev::-webkit-scrollbar,.evt::-webkit-scrollbar{display:none}
+.oda{flex:0 0 100%;position:relative;scroll-snap-align:start;scroll-snap-stop:always}
+.oda .sc>svg{display:block;width:100%;height:auto}
+.oda a{position:absolute}
+.evt{display:flex;gap:7px;margin:0 -16px;padding:12px 16px 2px;overflow-x:auto;scrollbar-width:none;position:relative}
+.evt button{--bsh:none;flex:none;padding:9px 14px;font-size:.92rem}
+.evt button.on{--bc:var(--b);background:var(--a);color:#4A3729}
+#evk{--acc:var(--b)}
+#evk h2,#evk p{margin:0}
+#evk .meter{margin-top:12px}
+#evk .btn{--bc:var(--b);--bsh:none;display:block;margin:12px 0 0;text-align:center;text-decoration:none;background:var(--a);color:#4A3729}
+#evk .muted{margin-top:10px}
+#evk .muted a{color:inherit;display:inline-block;padding:3px 0}
+.evs{display:grid;grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:12px 6px;margin:16px 0}
+.evs a{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--ink);font-size:.8rem;text-decoration:none}
+.evs a>span{display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:16px;background:color-mix(in srgb,var(--tc) 62%,#fff);color:#3A2818}
+.evs b{position:absolute;top:-5px;left:calc(50% + 12px);min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#9A4F4F;color:#fff;font-size:.75rem;line-height:22px;text-align:center}
+@media (min-width:700px){
+  .evim .wrap{max-width:1000px;padding-top:24px}
+  .evg{display:grid;grid-template-columns:minmax(0,11fr) minmax(0,12fr);gap:24px;align-items:start}
+  .evg .ev{margin:0;border:2px solid var(--bc);border-radius:18px}
+  .evg .evt{margin:0;padding:12px 0 2px;flex-wrap:wrap}
+  .evs{grid-template-columns:repeat(7,1fr)}
+  .evg #evk{margin-top:0}
+}

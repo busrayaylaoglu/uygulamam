@@ -1,4 +1,4 @@
-// Ana sayfadaki "Bugün" kartı: bugünün (ya da sekmeyle bu haftanın, bu ayın) hedefleri, en son çalışılan proje, odak kısayolu.
+// Ana sayfadaki "Bugün" kartı: bugünün (ya da sekmeyle bu haftanın, bu ayın) hedefleri, odak kısayolu.
 // Hedefi Hedefler sayfasıyla aynı yoldan tamamlar (toggle + syncFull + save), böylece jeton, seri ve Kasaba tutarlı kalır.
 (function () {
   const esc = HM.esc, ic = (n, s) => (window.PX ? PX(n, s) : '');
@@ -25,16 +25,6 @@
       <div class="tt"><div>${esc(name)}</div><small class="${x.late ? 'late' : ''}">${HM.WD[x.st.day]} · ${HM.share(x.task, x.task.steps.indexOf(x.st))} jeton</small></div></div>`;
   }
 
-  function projectLine() {
-    const p = PM.load().projects.filter(x => x.status === 'devam').sort((a, b) => b.updated - a.updated)[0];
-    if (!p) return '';
-    const c = p.blocks.find(b => b.type === 'sayac' && b.sections.length);
-    const where = c ? ` · ${esc(c.title)}: sıra ${c.row} / ${PM.rowInfo(c, c.row).last}` : '';
-    const note = (p.note || '').split('\n')[0].trim();
-    return `<a class="bugun-p" href="projeler.html#p=${p.id}"><span>${ic('yarn', 24)}</span>
-      <span><b>${esc(p.name)}</b>${where}${note ? `<br><small class="muted">${esc(note)}</small>` : ''}</span><span class="go" aria-hidden="true">›</span></a>`;
-  }
-
   window.renderBugun = function () {
     const el = document.getElementById('bugun'); if (!el) return;
     const S = HM.load(), today = HM.dayKey(), books = KT.load().books;
@@ -43,11 +33,10 @@
       : S.tasks.filter(t => (t.period === 'day' && HM.dueToday(S, t)) || (t.period === 'once' && t.due && (t.due < today ? !t.done : t.due === today)));
     const dn = list.filter(t => HM.isDone(t)).length, steps = per === 'day' ? HM.stepsToday(S) : [];
     const weekly = window.HG && HG.isDue(HG.load(), today) ? `<a class="bugun-h" href="haftalik.html">${ic('star', 16)} Haftalık gözden geçirme zamanı ›</a>` : '';
-    el.innerHTML = `<div class="ah"><h2>${PER[per]}</h2>${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
+    el.innerHTML = `<div class="ah"><h2>${PER[per]}</h2>${per === 'day' ? `<small class="muted">${new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</small>` : ''}${list.length ? `<span class="pill">${dn} / ${list.length}</span>` : ''}</div>
       <div class="seg">${Object.entries(PER).map(([k, l]) => `<button type="button" data-bper="${k}" class="${k === per ? 'on' : ''}" aria-pressed="${k === per}">${l}</button>`).join('')}</div>
       ${weekly}${steps.map(stepRow).join('')}${list.length ? list.map(t => taskRow(t, today, S, books)).join('') + (dn === list.length ? `<p class="muted">${DONE[per]} her şey tamam! ${ic('flame', 16)}</p>` : '')
         : steps.length ? '' : `<p class="muted">${PER[per]} için hedef yok. <a href="hedefler.html">Hedef ekle</a></p>`}
-      ${projectLine()}
       <a class="btn bugun-o" href="odak.html">${ic('candle', 18)} Odak bloğu başlat</a>`;
   };
 
