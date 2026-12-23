@@ -368,4 +368,70 @@ assert.ok(near(t4.top(t4.mid(kose.pl)), 1 / 8) && near(t4.base(kose.pl), 1 / 8),
 const mc = PM.motifChart(mk) + PM.motifChart(mk, { mir: true, cur: 4 });
 assert.ok(!/NaN|undefined|Infinity/.test(mc));
 assert.deepEqual(PM.chartKey(mk).map(x => x[1]).filter(l => /uzun|yaprak/.test(l)), ['uzun sık iğne (alt tura)', 'yaprak: 2 trabzan birlikte', 'yaprak: 2 çift trabzan birlikte']);
+// ---------- Şemada her ilmek gerçekten girdiği yere bağlanır ----------
+// Yaygın motif yapıları. Yeni bir motif için çizim kuralı değişirse eskilerin bozulmadığını bunlar gösterir; bozulan motifin yapısını (tarifini değil) buraya ekle.
+const tarif = a => { const R = PM.parseRecord('MOTİF "x"\n' + a.map((l, i) => `Tur ${i + 1}: ${l.startsWith('not') ? '' : 'Mor · '}${l}`).join('\n')); assert.deepEqual(R.warn, [], a.join('\n')); return R.blocks[0].rounds; };
+// Turun bir tekrarındaki yerler: sayı = alttaki tekrarın kaçıncı ilmeği, tepe = yelpazenin tepesindeki boşluk, ara = öteki boşluklar.
+const yer = (rounds, no) => {
+  const q = PM.layMotif({ rounds }).find(z => z.no === no), st = q.p.E.filter(e => !PM.isFree(e.i.s));
+  return q.fit && q.L.slice(0, q.L.length / q.r.rep).map(z => { const y = q.fit.to[z.pl]; return y.k === 's' ? st.indexOf(y.e) % (st.length / q.p.r.rep) + 1 : y.tip ? 'tepe' : 'ara'; }).join(' ');
+};
+const aci = (x, y) => Math.atan2(y, x) * 180 / Math.PI, fark = (a, b) => Math.abs((a - b + 540) % 360 - 180);
+// Çizimin kendisi. Her trabzan için: b dip, t tepe, uzak: dibin alttaki turun en yakın ilmek tepesine, zincirine ya da iki ilmeğin arasına uzaklığı.
+// Sık iğne düz çizgilerden ayırt edilemez, örneklerde kullanılmaz.
+const cizim = rounds => {
+  const G = [...PM.motifChart({ rounds }).matchAll(/<g data-r="\d+"><path d="([^"]*)"/g)].map(([, d]) => ({
+    st: [...d.matchAll(/M(\S+) ([^\sQ]+)Q\S+ \S+ (\S+) (-?[\d.]+)/g)].map(m => ({ b: [+m[1], +m[2]], t: [+m[3], +m[4]] })),
+    zn: [...d.matchAll(/M(\S+) ([^\sA]+)A\S+ \S+ \S+ 1 1 (\S+) ([^\sA]+)A/g)].map(m => [(+m[1] + +m[3]) / 2, (+m[2] + +m[4]) / 2]) }));
+  assert.equal(G.length, rounds.length);
+  return G.slice(1).map((g, n) => {
+    const p = [...G[n].st.map(z => z.t), ...G[n].zn].sort((a, b) => aci(...a) - aci(...b)), up = p.flatMap((a, i) => { const b = p[(i + 1) % p.length]; return [a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]]; });
+    return g.st.map(z => ({ ...z, uzak: Math.min(...up.map(([x, y]) => Math.hypot(x - z.b[0], y - z.b[1]))) }));
+  });
+};
+const saglam = (rounds, ad) => { for (const z of cizim(rounds).flat()) { assert.ok(z.uzak < 6.5, `${ad}: dip havada (${z.uzak.toFixed(1)})`); assert.ok(fark(aci(...z.b), aci(...z.t)) < 45, ad + ': ilmek motifin öbür yanına uzanıyor'); } };
+const kose3 = '3 trabzan boşluğa (köşe) + 2 zincir (köşe) + 3 trabzan aynı yere (köşe)', kose2 = kose3.replace(/3 t/g, '2 t');
+const yelpaze = ['16 trabzan halkaya', '8 kez: 2 trabzan tek ilmeğe + 2 zincir + 2 trabzan aynı yere + 1 ilmek atla', '8 kez: 3 trabzan boşluğa + 1 zincir + 3 trabzan aynı yere + 1 zincir'];
+const kare = (yan, a = '') => `4 kez: ${kose2} + 3 trabzan + 1 trabzan boşluğa + ${a}2 yarım trabzan + 1 kaydırma ilmek boşluğa + 2 yarım trabzan + ${a}1 trabzan boşluğa + ${yan} trabzan`;
+const ornek = {
+  'granny': [['4 kez: 3 trabzan halkaya + 2 zincir (köşe)', `4 kez: ${kose3} + 1 zincir`, `4 kez: ${kose3} + 1 zincir + 3 trabzan boşluğa + 1 zincir`], ['ara', 'tepe ara']],
+  'zincirsiz granny': [['12 trabzan halkaya', '12 kez: 1 trabzan + 1 zincir', `4 kez: ${kose3} + 3 trabzan boşluğa + 3 trabzan boşluğa`, `4 kez: ${kose3} + 3 trabzan boşluğa + 3 trabzan boşluğa + 3 trabzan boşluğa`], ['1', 'ara ara ara', 'tepe ara ara ara']],
+  'dolu kare': [['4 kez: 3 trabzan halkaya + 2 zincir (köşe)', `4 kez: ${kose2} + 3 trabzan`, `4 kez: ${kose2} + 7 trabzan`], ['ara 1 2 3', 'tepe 3 4 5 6 7 1 2']],
+  'kenardan başlayan kare': [['4 kez: 3 trabzan halkaya + 2 zincir (köşe)', `4 kez: ${kose2} + 3 trabzan`, `4 kez: 7 trabzan + ${kose2}`], ['ara 1 2 3', '3 4 5 6 7 1 2 tepe']],
+  'başta atlama': [['24 trabzan halkaya', '12 kez: 1 trabzan + 2 trabzan tek ilmeğe', '12 kez: 1 ilmek atla + 2 trabzan + 1 zincir'], ['1 2', '2 3']],
+  'zincirle başlayıp biten tur': [['6 kez: 1 zincir + 1 trabzan halkaya + 1 zincir', '6 kez: 3 trabzan boşluğa + 1 zincir'], ['ara']],
+  'daire': [['12 trabzan halkaya', '12 kez: 2 trabzan tek ilmeğe', '12 kez: 1 trabzan + 2 trabzan tek ilmeğe', '12 kez: 2 trabzan + 2 trabzan tek ilmeğe'], ['1', '1 2', '1 2 3']],
+  'yelpaze üstüne yelpaze': [[...yelpaze, '8 kez: 3 trabzan boşluğa + 2 zincir + 3 trabzan aynı yere + 3 zincir'], ['1', 'tepe', 'tepe']],
+  'yelpazeden kareye': [[...yelpaze, kare(3, '1 ilmek atla + ')], ['1', 'tepe', 'tepe 4 5 6 ara 2 3 tepe 4 5 ara 1 2 3']],
+  'çiçekten kareye': [['8 trabzan halkaya', '4 kez: 1 trabzan + 2 zincir + 7 çift trabzan tek ilmeğe + 2 zincir', '4 kez: 1 trabzan tek ilmeğe (köşe) + 3 zincir (köşe) + 1 trabzan aynı yere (köşe) + 4 zincir + 3 ilmek atla + 1 trabzan + 4 zincir + 3 ilmek atla'], ['1 2', '5 1']],
+  'sekiz yaprak': [['16 trabzan halkaya', '8 kez: 1 yarım trabzan + 5 trabzan tek ilmeğe', `4 kez: ${kose2.replace('boşluğa', 'tek ilmeğe')} + 4 zincir + 5 ilmek atla + 1 trabzan + 4 zincir + 5 ilmek atla`], ['1 2', '4 4']],
+  'yelpazenin ortası': [['8 trabzan halkaya', '8 kez: 5 trabzan tek ilmeğe', '8 kez: 2 ilmek atla + 1 trabzan + 5 zincir + 2 ilmek atla', '8 kez: 6 trabzan boşluğa'], ['1', '3', 'ara']],
+  'ayakları iki yerde': [['24 trabzan halkaya', '12 kez: 1 yaprak (2 trabzan birlikte) iki ayrı yere + 3 zincir', '12 kez: 1 trabzan + 3 trabzan boşluğa'], ['1 2', '1 ara']],
+  'zincir halka': [['6 zincir', '16 trabzan boşluğa', '8 kez: 2 trabzan tek ilmeğe + 1 zincir'], ['ara', '1']], // atlama yazılmamış, sayı tam bölünüyor
+  'kaydırma ilmeğe girilmez': [['6 kez: 1 trabzan halkaya + 1 zincir', '6 kez: 1 kaydırma ilmek + 3 trabzan boşluğa', '18 trabzan'], ['1 ara', Array.from({ length: 18 }, (_, n) => [2, 3, 4][n % 3]).join(' ')]],
+};
+for (const [ad, [t, bek]] of Object.entries(ornek)) {
+  const r = tarif(t);
+  assert.deepEqual(bek.map((_, n) => yer(r, n + 2)), bek, ad); assert.deepEqual(PM.chartWarn({ rounds: r }).filter(Boolean), [], ad);
+  saglam(r, ad);
+}
+saglam(pap.rounds.map(r => ({ ...r, ch: 0, color: '#7d55a8' })), 'papatya');
+// Tek ilmeğe yapılan ilmeklerin dipleri o ilmekte toplanır, zincir halkaya yapılanlar halkanın çevresine dağılır; Afrika çiçeğinde uzun ilmek yaprakların arasından dümdüz iner.
+const yedi = cizim(tarif(['8 trabzan halkaya', '8 kez: 7 çift trabzan tek ilmeğe']))[0].slice(0, 7).map(z => z.b); assert.ok(Math.hypot(yedi[0][0] - yedi[6][0], yedi[0][1] - yedi[6][1]) < 5.5);
+const halka = cizim(tarif(['6 zincir', '16 trabzan boşluğa']))[0].map(z => aci(...z.b)).sort((a, b) => a - b);
+assert.equal(halka.length, 16); assert.ok(halka.every((a, n) => fark(a, halka[(n + 1) % 16]) > 15));
+const afrika = PM.motifChart({ rounds: tarif(['6 kez: 2 trabzan halkaya + 1 zincir', '6 kez: 2 trabzan boşluğa + 1 zincir + 2 trabzan aynı yere', '6 kez: 7 trabzan boşluğa', '6 kez: 7 sık iğne + 1 sık iğne alt turdaki ilmeğe']) });
+const uzun = [...afrika.split('data-r="4"')[1].matchAll(/M(\S+) ([^\sL]+)L(\S+) (-?[\d.]+)/g)].map(z => z.slice(1).map(Number)).filter(([a, b, c, d]) => Math.hypot(a - c, b - d) > 25);
+assert.equal(uzun.length, 6); assert.ok(uzun.every(([a, b, c, d]) => fark(aci(a, b), aci(c, d)) < 4), 'uzun ilmek eğik');
+const ilk = [...PM.motifChart({ rounds: tarif(['4 kez: 1 trabzan alt turdaki ilmeğe']) }).matchAll(/M(\S+) ([^\sQ]+)Q\S+ \S+ (\S+) (-?[\d.]+)/g)].map(z => z.slice(1).map(Number));
+assert.equal(ilk.length, 4); assert.ok(ilk.every(([a, b, c, d]) => fark(aci(a, b), aci(c, d)) < 4), 'altında tur olmayan uzun ilmek kendi yerinde durur');
+// Alttaki turla tutmayan tur sessizce çizilmez, söylenir.
+const uyari = a => PM.chartWarn({ rounds: tarif(a) }).filter(Boolean), dolu = n => [...ornek['dolu kare'][0].slice(0, 2), `4 kez: ${kose2} + ${n} trabzan`];
+assert.deepEqual(PM.chartWarn(mk), ['', '', '', '', '5. tur alttaki turla tutmuyor: 92 ilmeğe giriyor; altta 16 ilmek ve 64 zincir var. İlmekleri eşit aralıkla çizildi.']);
+assert.match(uyari(dolu(9))[0], /^3\. tur alttaki turla tutmuyor: 36 ilmeğe ve 4 boşluğa giriyor; altta 28 ilmek ve 4 boşluk var\./);
+assert.match(uyari(dolu(5))[0], /^3\. turda 8 ilmek boşta kalıyor/);
+assert.match(uyari([...yelpaze, kare(3)])[0], /^4\. turda 8 ilmek boşta kalıyor/, 'atlama nota yazılmış, satır olarak yok');
+assert.match(uyari(['12 trabzan halkaya', '4 kez: 1 trabzan + 1 ilmek atla'])[0], /4 ilmeğe giriyor, 4 ilmek atlıyor; altta 12 ilmek var/);
+assert.deepEqual(uyari(['6 zincir', '16 trabzan halkaya']), [], 'halkaya giren tur alttakiyle karşılaştırılmaz');
+assert.deepEqual(uyari(['12 trabzan halkaya', 'not: yaprakları arkadan yap', '30 sık iğne']), [], 'aradaki turun ilmekleri girilmemiş');
 console.log('Tüm testler geçti');

@@ -288,20 +288,104 @@
       + (d ? `<path d="${d}" fill="none" stroke="${color}" stroke-width="1.7"/>` : '') + (fill ? `<path d="${fill}" fill="${color}"/>` : '');
   };
 
-  // Turların çevredeki yeri (yarıçap hariç). Her tura şunlar eklenir: sq (kare mi), top(x): ilmeğin tepesi, base(pl): alttaki yeri.
+  // Alttaki turda girilebilecek yerler, örülme sırasıyla. k: 's' ilmeğin tepesi, 'b' boşluk, '-' girilmeyen ilmek; x: turdaki yeri, h: yarım genişliği,
+  // e: ilmeğin kendisi, tip: boşluk bir yelpazenin tepesinde mi (iki yanındaki ilmekler aynı yerden çıkıyor).
+  // mode 0: boşluk = zincir kemeri. 1: zincirsiz yan yana duran kümelerin arası da boşluk (granny). 2: her zincir ayrı bir ilmek.
+  // ky: kaydırma ilmeğin tepesine girilir mi (tur sonuna sayılmadığı için tarifler ikisini de yapar).
+  function sites(p, mode, ky) {
+    const S = [];
+    for (const e of p.E) {
+      const { i, x, pl } = e; if (i.s === 'pk') continue;
+      const l = S[S.length - 1], z = i.s === 'zn' && mode < 2;
+      if (z && l && l.z) { l.b = x; continue; }
+      if (mode === 1 && !z && l && l.k === 's' && l.pl !== pl) S.push({ k: 'b', a: l.a, b: x });
+      S.push({ k: z ? 'b' : i.s === 'ky' && !ky ? '-' : 's', z, a: x, b: x, pl, e: z ? null : e });
+    }
+    // Turun sonu başına bağlanır: iki uçtaki zincirler tek kemer, sadece zincirden oluşan tur tam bir halkadır.
+    const f = S[0], l = S[S.length - 1];
+    if (f && f.z && l.z) f.a = (f === l ? f.b : S.pop().a) - p.W;
+    else if (mode === 1 && f !== l && f.k === 's' && l.k === 's' && f.pl !== l.pl) S.push({ k: 'b', a: l.a, b: f.a + p.W });
+    return S.map((z, n) => ({ k: z.k, x: (z.a + z.b) / 2, h: (z.b - z.a) / 2, e: z.e, tip: !z.e && !!S[n - 1] && !!S[n + 1] && S[n - 1].pl === S[n + 1].pl }));
+  }
+  // Turu ören gibi ilerler: L'deki ilk yer S[j]'ye girer, sonrakiler sıradaki ilmeğe ya da boşluğa; atlananlar ilmek sayılır. Tur tam kapanmazsa null.
+  // to[yer]: alttaki karşılığı. free: ilmekten boşluğa geçerken boşta kalan, atlandığı yazılmamış ilmek.
+  function walk(S, L, j, P) {
+    const n = S.length, to = [];
+    let i = j, free = 0;
+    for (let k = 1; k <= L.length; k++) {
+      const o = L[k - 1], z = L[k % L.length];
+      let at = o.pl, skip = z.pl - o.pl - 1 + (k < L.length ? 0 : P);
+      for (i++; i <= j + n; i++) {
+        const y = S[i % n];
+        if (skip) { if (y.k === 's') { skip--; to[++at % P] = y; } }
+        else if (y.k === z.k) break;
+        else if (y.k === 's' && o.k === 's') free++;
+      }
+      if (i > j + n || (i === j + n) !== (k === L.length)) return null;
+      to[z.pl] = S[i % n];
+    }
+    return { to, free };
+  }
+
+  // q turunun girdiği yerleri (q.L) alttaki p turuna bağlar. turn: q, alttakine göre serbestçe dönebilir. Tur oturmuyorsa null.
+  // Sonuç: walk'ın verdiği + d (turun alttakine göre ortak kayması; turn değilse 0).
+  // Nereden başlandığı (j) sırayla şöyle seçilir: 1) en az ilmek boşta kalsın. 2) Kareye dönen turda köşe en çıkık yere gelsin (uzun ilmek, yelpazenin tepesi).
+  // 3) Tarifin sözü (j0): alttaki turun başından sonraki ilk uygun yer; tur "ilmek atla" ile başlıyorsa o kadar ilmek sonrası. 4) İlmekler en az kaysın.
+  // Atlama olan turda başlangıç tarifte çoğu zaman eksiktir (ör. "yaprağın ortasından başla"); orada 3 sadece eşitliği bozar.
+  function seat(p, q, turn) {
+    const { L, P } = q, C = turn && q.corners, wrap = v => v - Math.round(v), sum = a => a.reduce((t, v) => t + v, 0);
+    if (!L.length) return null;
+    const U = L.filter(z => z.u !== undefined), say = turn && L[0].pl ? 1e5 : turn && L.length === P ? 1e3 : 1e-3;
+    // Yer ne kadar çıkık: ilmeğin boyu (aynı yerden çıkanların ortadakisi biraz fazla, alt tura inen uzun ilmek 0); yelpazenin tepesindeki boşluk 1, diğerleri 0.
+    const up = z => !z.e ? +z.tip : z.e.alt ? 0 : H[z.e.i.s] - Math.abs(z.x - p.mid(z.e.pl)) / 100;
+    let fit = null, best = Infinity;
+    const pick = (S, run) => {
+      const peak = C && Object.fromEntries(['s', 'b'].map(k => [k, Math.max(0, ...S.filter(z => z.k === k).map(up))]));
+      let j0 = 0, skip = L[0].pl; while (j0 < S.length && (skip || S[j0].k !== L[0].k)) if (S[j0++].k === 's' && skip) skip--;
+      for (const z of S) z.u = p.top(z.x);
+      const per = S.length / p.r.rep; // alttaki turun her tekrarı aynıdır
+      // own: tarifin sözüne uyan başlangıçlar. Söz ağır basıyorsa ve onlar tutuyorsa ötekilere bakılmaz; büyük turda çizim yavaşlamasın.
+      for (const own of [true, false]) if (own || !fit || fit.free || C || say < 1) S.forEach((z, j) => {
+        const f = z.k === L[0].k && !((j - j0) % per) === own && run(j); if (!f) return;
+        // Ayrı yere giren ayakların ortası tepenin altına gelir.
+        const at = pl => f.to[pl].u, off = z => wrap(at(z.pl) + (z.two === undefined ? 0 : wrap(at(z.two) - at(z.pl)) / 2) - z.u), o = off(U[0]);
+        const D = U.map(z => turn ? o + wrap(off(z) - o) : off(z)), d = turn ? wrap(sum(D) / D.length) : 0;
+        const low = C ? sum(C.map(c => { const z = f.to[c.pl]; return z && peak[z.k] ? 1 - up(z) / peak[z.k] : 0; })) : 0;
+        const cost = f.free * 1e6 + low * 1e4 + (own ? 0 : say) + sum(D.map(v => Math.abs(wrap(v - d)))) + Math.abs(d) * 1e-4;
+        if (cost < best - 1e-9) { best = cost; fit = { ...f, d }; }
+      });
+    };
+    const ky = p.E.some(e => e.i.s === 'ky') ? [true, false] : [true], all = [0, 1, 2].map(mode => ky.map(k => sites(p, mode, k)));
+    for (const S of all.flat()) if (!fit || fit.free) pick(S, j => walk(S, L, j, P));
+    // Atlama yazılmamış ama sayı tam bölünüyorsa her seferinde aynı sayıda ilmek ya da boşluk atlanıyordur.
+    if (U.length === P && P > 1 && U.every(z => z.k === L[0].k)) for (const A of all.slice(0, 2).flat()) {
+      const S = A.filter(z => z.k === L[0].k), r = S.length / P;
+      if (!fit && r > 1 && Number.isInteger(r)) pick(S, j => ({ free: 0, to: L.map((z, k) => S[(j + k * r) % S.length]) }));
+    }
+    return fit;
+  }
+
+  // Uzun ilmeğin inebileceği yerler (p: önceki tur): p'de atlandığı yazılan ilmekler; yazılmadıysa p'nin altında boş kalan ilmek ve boşluklar.
+  function under(p) {
+    if (p.skip.length || !p.fit) return (p.skip.length ? p.skip : Array.from({ length: p.P }, (_, k) => k)).map(p.base);
+    const used = new Set(p.fit.to.map(z => z.x)), S = sites(p.p, 1, true), open = S.filter(z => !used.has(z.x));
+    return (open.length ? open : S).map(z => p.p.top(z.x));
+  }
+
+  // Turların çevredeki yeri (yarıçap hariç). Her tura şunlar eklenir: sq (kare mi), top(x): ilmeğin tepesi, base(pl): alttaki yeri,
+  // L: alttaki turda girdiği yerler, fit: o yerlerin karşılıkları (seat). Alttakine oturmayan turda fit null'dır, dipler eşit aralıkla dağıtılır.
   function layMotif(m) {
     const R = m.rounds.map((r, i) => ({ r, no: i + 1, ...layRound(r) })).filter(q => q.E.length);
-    const inGap = q => (q.r.items.find(i => !isFree(i.s)) || {}).at === 'bosluk', wrap = v => v - Math.round(v);
-    const fs = R.findIndex(q => q.corners);
+    const wrap = v => v - Math.round(v), fs = R.findIndex(q => q.corners);
     R.forEach((q, n) => {
-      const p = R[n - 1], sts = p ? p.E.filter(e => !isFree(e.i.s) && e.i.s !== 'ky') : [], N = sts.length;
+      const p = R[n - 1], N = p ? p.E.filter(e => !isFree(e.i.s) && e.i.s !== 'ky').length : 0;
       // Atlamalar yazıldığı hâlde altta ilmek artıyorsa artanlar iki ayrı yere giren ayakların arasında kalmıştır.
       const two = q.E.filter(e => e.pl2 !== undefined).length, gap = two ? (N - q.P) / two : 0;
       if (gap > 0 && Number.isInteger(gap)) Object.assign(q, layRound(q.r, gap));
       const { E, W, P, corners: C } = q; q.sq = !!C || !!(p && p.sq); q.ph = 0;
       // Bir yerin ortası: oraya giren ilmeklerin (yoksa zincirlerin) ortası; arkasından gelen zincir sayılmaz.
       const mid = pl => { const a = E.filter(e => e.pl === pl), w = a.filter(e => !isFree(e.i.s)), s = w.length ? w : a; return (s[0].x + s[s.length - 1].x) / 2; };
-      const start = q.start = E.find(e => !isFree(e.i.s)), x0 = start ? mid(start.pl) : E[0].x, pl0 = start ? Math.floor(start.pl) : 0;
+      const start = q.start = E.find(e => !isFree(e.i.s)), x0 = !start ? E[0].x : start.alt ? start.x : mid(start.pl), pl0 = start ? Math.floor(start.pl) : 0;
       // Köşeler arasını orantılı dağıtır: v değeri köşe değerleri arasındaki yerine göre u olur.
       const map = (v, key, tot, v0) => {
         if (!C) return q.ph + (v - v0) / tot;
@@ -313,24 +397,18 @@
       q.base = pl => map(pl, 'pl', P, Math.max(0, pl0));
       q.seam = () => q.top(E[0].x - wide(E[0].i) / 2 - 2);
       if (!p) return;
-      // Atlama, uzun ilmek ya da ayrı ayak varsa ve yerler alttaki ilmeklerle tam tutuyorsa her ilmek gerçekten girdiği ilmeğin tepesine iner.
-      // Hangi ilmekten başlandığı yazılmaz: en az kayan başlangıç (j) seçilir, d o başlangıçta kalan ortak kayma.
-      const work = E.filter(e => !isFree(e.i.s) && !e.alt), exact = N && N === P && work.length && !work.some(e => e.i.at === 'bosluk')
-        && [p, q].some(z => z.skip.length || z.E.some(e => e.alt || e.pl2 !== undefined));
-      let d = 0, turn = q.sq ? fs === n : true;
-      if (exact) {
-        const S = sts.map(e => p.top(e.x)), U = work.map(e => [e.pl, e.pl2 === undefined ? q.top(mid(e.pl)) : q.top(e.x), e.pl2]);
-        let best = Infinity, J = 0;
-        for (let j = 0; j < N; j++) {
-          // Ayrı yere giren ayakların ortası tepenin altına gelir.
-          const at = pl => S[(pl + j) % N], D = U.map(([pl, u, pl2]) => wrap((pl2 === undefined ? at(pl) : at(pl) + wrap(at(pl2) - at(pl)) / 2) - u)), k = turn ? D.reduce((a, b) => a + b, 0) / D.length : 0;
-          const cost = D.reduce((a, b) => a + Math.abs(b - k), 0) + Math.abs(k) * 1e-3;
-          if (cost < best - 1e-9) { best = cost; J = j; d = k; }
-        }
-        q.base = pl => p.top(sts[(pl + J) % N].x);
-      } else if (!q.sq) d = start && start.alt ? wrap(p.base(p.skip.length ? p.skip[0] : 0) - q.top(x0)) : p.ph + (inGap(q) ? .5 / p.P : 0);
+      // Uzun ilmek ve halkaya giren ilmek alttaki turda yer tutmaz. two: ayakları ayrı yerlere giren ilmeğin ikinci yeri.
+      const L = q.L = [];
+      for (const e of E) {
+        if (isFree(e.i.s) || e.alt || e.i.at === 'halka' || (L.length && L[L.length - 1].pl === e.pl)) continue;
+        if (e.pl2 === undefined) L.push({ pl: e.pl, k: e.i.at === 'bosluk' ? 'b' : 's', u: q.top(mid(e.pl)) });
+        else L.push({ pl: e.pl, k: 's', u: q.top(e.x), two: e.pl2 }, { pl: e.pl2, k: 's' });
+      }
+      const turn = !C || fs === n, fit = q.fit = seat(p, q, turn); let d = 0;
+      if (fit) { d = fit.d; q.base = pl => p.top(fit.to[pl].x); }
+      else if (!q.sq) d = start && start.alt ? wrap(under(p)[0] - q.top(x0)) : p.ph;
       else if (!C) d = p.seam(); // kareden sonra köşesiz tur
-      else if (turn) d = -(1 / 8 - p.ph - (inGap(q) ? .5 / p.P : 0)) % (1 / p.P);
+      else if (turn) d = -(1 / 8 - p.ph) % (1 / p.P);
       // Yuvarlak tur kendisi döner; ilk kare turda ise içteki yuvarlak, köşe ilmeği tam köşegene gelecek kadar döner.
       if (!C) q.ph += d; else if (turn) R.slice(0, n).forEach(z => { z.ph -= d; });
       q.p = p;
@@ -347,26 +425,27 @@
     let r0 = 8, out = '';
     for (const q of R) {
       const { E, W, p, sq, top } = q, sq0 = !!p && p.sq, h = Math.max(...E.map(e => H[e.i.s]));
-      const r1 = Math.max(r0 + h + (sq0 || r0 > 8 ? 5 : 0), W / (sq ? 8 : 2 * Math.PI)), mids = new Map(); let d = '', fill = '';
+      const r1 = Math.max(r0 + h + (sq0 || r0 > 8 ? 5 : 0), W / (sq ? 8 : 2 * Math.PI)), spots = new Map(); let d = '', fill = '', deep;
       q.foot = u => ptAt(u, q.rb, sq0, mir); q.rb = r0 + (r0 > 8 ? 3 : 0);
       for (const e of E) {
         const u = top(e.x), t = ptAt(u, r1, sq, mir), ch = e === q.start ? q.r.ch : 0; let y;
         if (e.i.s === 'zn') { d += symbol(e.i, ptAt(u - .002, r1, sq, mir), ptAt(u + .002, r1, sq, mir)).d; continue; }
         if (e.i.s === 'pk') { d += symbol(e.i, ptAt(u, r1 + 2, sq, mir), ptAt(u, r1 + 2 + 2 * ringR(e.i.c), sq, mir)).d; continue; }
-        if (e.alt) { // önceki turda atlanan en yakın ilmeğe, o turun dibine kadar iner
-          const us = !p ? [u] : (p.skip.length ? p.skip : Array.from({ length: p.P }, (_, k) => k)).map(p.base), far = v => Math.abs(v - u - Math.round(v - u));
-          y = symbol({ ...e.i, at: 'alt' }, (p || q).foot(us.reduce((a, b) => far(b) < far(a) ? b : a)), t, ch);
+        if (e.alt) { // en yakın boş yere, önceki turun dibine kadar iner
+          const far = v => Math.abs(v - u - Math.round(v - u)); if (p) deep = deep || under(p);
+          y = symbol({ ...e.i, at: 'alt' }, (p || q).foot((deep || [u]).reduce((a, b) => far(b) < far(a) ? b : a)), t, ch);
         } else if (e.pl2 !== undefined) {
           const half = Math.ceil(e.i.c / 2), legs = Array.from({ length: e.i.c }, (_, k) => {
             const n = k < half ? half : e.i.c - half, o = (k < half ? k : k - half) - (n - 1) / 2; return q.foot(q.base(k < half ? e.pl : e.pl2) + o * 4 / (2 * Math.PI * q.rb)); });
           y = symbol(e.i, ptAt(u, q.rb, sq0, mir), t, ch, legs);
         } else {
-          if (!mids.has(e.pl)) mids.set(e.pl, top(q.mid(e.pl)));
-          // Aynı yere yapılan ilmeklerin dipleri birbirine yaklaşır; köşede çok uzayan ilmek kendi boyunda kesilir.
-          let b = q.foot(q.base(e.pl) + (u - mids.get(e.pl)) * .35);
-          const L = Math.hypot(t[0] - b[0], t[1] - b[1]), k = Math.min(1, H[e.i.s] * 1.3 / L);
-          b = [t[0] + (b[0] - t[0]) * k, t[1] + (b[1] - t[1]) * k];
-          y = symbol(e.i, b, t, ch);
+          if (!spots.has(e.pl)) { // max: dipler girdiği ilmeğin ya da boşluğun dışına taşmaz. k: bir yere giren dipler birbirine yaklaşır, geniş kemere yayılır.
+            const z = q.fit && q.fit.to[e.pl], px = 1 / ((sq0 ? 8 : 2 * Math.PI) * q.rb), w = E.filter(v => v.pl === e.pl && !isFree(v.i.s));
+            const max = !z ? 1 : z.k === 'b' ? Math.max(3 * px, (p.top(z.x + z.h) - p.top(z.x - z.h)) / 2) : 2.5 * px, half = (top(w[w.length - 1].x) - top(w[0].x)) / 2;
+            spots.set(e.pl, { mid: top(q.mid(e.pl)), max, k: z && z.k === 'b' && half ? Math.max(.35, Math.min(1, max / half)) : .35 });
+          }
+          const { mid, max, k } = spots.get(e.pl);
+          y = symbol(e.i, q.foot(q.base(e.pl) + Math.max(-max, Math.min(max, (u - mid) * k))), t, ch);
         }
         d += y.d; fill += y.fill;
       }
@@ -378,6 +457,18 @@
     }
     const z = f1(r0 + 8);
     return `<svg class="mchart" viewBox="${-z} ${-z} ${2 * z} ${2 * z}" role="img" aria-label="Tığ şeması, ${R.length} tur${mir ? ', solak için ayna' : ''}"><circle r="7" fill="none" stroke="var(--ink)" stroke-width="1.5"/>${out}</svg>`;
+  }
+  // İlmeklerinin yeri alttaki turla tutmayan turların açıklaması; m.rounds ile aynı sırada, sorun yoksa ''.
+  function chartWarn(m) {
+    const out = m.rounds.map(() => ''), say = a => a.filter(([n]) => n).map(([n, t]) => n + ' ' + t).join(' ve ');
+    for (const { no, p, L, fit, skip } of layMotif(m)) {
+      if (!p || !L.length || no - p.no > 1) continue; // arada ilmeği girilmemiş tur varsa karşılaştırılamaz
+      const n = (a, k) => a.filter(z => z.k === k).length, b = n(L, 'b'), S = sites(p, b > n(sites(p, 0, true), 'b') ? 1 : 0, true);
+      if (!fit) out[no - 1] = `${no}. tur alttaki turla tutmuyor: ${say([[n(L, 's'), 'ilmeğe'], [b, 'boşluğa']])} giriyor${skip.length ? `, ${skip.length} ilmek atlıyor` : ''}; altta `
+        + say([[n(S, 's'), 'ilmek'], b ? [n(S, 'b'), 'boşluk'] : [p.E.filter(e => e.i.s === 'zn').length, 'zincir']]) + ' var. İlmekleri eşit aralıkla çizildi.';
+      else if (fit.free) out[no - 1] = `${no}. turda ${fit.free} ilmek boşta kalıyor: boşluğa geçmeden önce atlandığı yazılmamış. Şemada ilmekler biraz kaymış olabilir.`;
+    }
+    return out;
   }
   // Motifte geçen sembollerin açıklaması: [[svg, ad]].
   function chartKey(m) {
@@ -578,7 +669,7 @@
   }
   function save(S) { localStorage.setItem(KEY, JSON.stringify(S)); }
 
-  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, ST, MULTI, AT, isFree, canSplit, HEX, MAX_ST, colorOf, roundSize, roundSum, roundN, roundText, parseRound, layRound, layMotif, motifChart, chartKey, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
+  const PM = { secAt, overlaps, incRows, rowInfo, secWarnings, cellNext, rowStep, rowDone, parseRounds, parseLines, parseSec, parseRecord, applyRecord, ST, MULTI, AT, isFree, canSplit, HEX, MAX_ST, colorOf, roundSize, roundSum, roundN, roundText, parseRound, layRound, layMotif, motifChart, chartWarn, chartKey, adetSum, move, moveWithin, logWork, weekWork, WORK_CAP, dayCoins, load, save };
   g.PM = PM;
   if (typeof module !== 'undefined') module.exports = PM;
 })(typeof window !== 'undefined' ? window : globalThis);

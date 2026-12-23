@@ -445,8 +445,9 @@ const motifSub = m => (m.row ? `▶ tur ${m.row} / ${m.rounds.length} · ` : m.r
 const sw = r => `<i class="sw" style="background:${PM.HEX.test(r.color) ? r.color : '#b79bd6'}"></i>`;
 const roundHtml = r => `${sw(r)}${r.cn ? `<b>${esc(r.cn)}</b> · ` : ''}${esc([PM.roundText(r), r.text].filter(Boolean).join(' · '))}${PM.roundN(r) ? ` <b>(${PM.roundN(r)})</b>` : ''}`;
 const chartCard = m => {
-  const svg = PM.motifChart(m, { mir: !!S.mirror, cur: m.row });
+  const svg = PM.motifChart(m, { mir: !!S.mirror, cur: m.row }), w = PM.chartWarn(m).filter(Boolean);
   return svg && `<div class="card"><div class="row"><h3 style="flex:1">Şema</h3><button type="button" class="sm ${S.mirror ? 'primary' : ''}" data-act="mirror" aria-pressed="${!!S.mirror}">Solak (ayna)</button></div>${svg}
+    ${w.length ? `<div class="rules">${w.map(x => `<div class="late">${esc(x)}</div>`).join('')}<small class="muted">Turu düzenlerken bak: boşluğa giren ilmekte "sıradaki boşluğa" seçili mi, atlanan ilmekler "ilmek atla" satırı olarak yazılı mı, sayılar doğru mu?</small></div>` : ''}
     <ul class="mkey">${PM.chartKey(m).map(([ic, l]) => `<li>${ic}${l}</li>`).join('')}</ul>
     <p class="muted hint">Ortadan dışa okunur; numaralar turun başladığı yerde. Tur ${S.mirror ? 'saat yönünde' : 'saat yönünün tersine'} ilerler.${m.rounds.some(r => !r.items.length) ? ' İlmeği seçilmemiş turlar şemada çizilmez.' : ''}</p></div>`;
 };
@@ -455,7 +456,7 @@ const opts = (o, cur) => Object.entries(o).map(([k, l]) => `<option value="${k}"
 const ST_L = { ...PM.ST, yt: 'trabzan yaprağı', yc: 'çift tr. yaprağı', yf: 'fıstık (puf)', yp: 'patlamış mısır', pk: 'piko' };
 const AT_L = { ilmek: 'ayrı ayrı ilmeklere', tek: 'hepsi tek ilmeğe', bosluk: 'sıradaki boşluğa', ayni: 'öncekiyle aynı yere', alt: 'bir alt turdaki ilmeğe (uzun)', iki: 'ayakları iki ayrı yere', halka: 'sihirli halkaya' };
 const stRow = i => `<div class="ilm" data-s="${i.s}"><input name="in" type="number" inputmode="numeric" min="1" max="200" value="${i.n}" aria-label="Adet"><select name="is" aria-label="İlmek türü">${opts(ST_L, i.s)}</select>
-    <button type="button" class="x" data-act="ilmdel" aria-label="İlmek satırını sil">×</button>
+    <button type="button" class="x" data-act="ilmadd" aria-label="Altına ilmek satırı ekle">+</button><button type="button" class="x" data-act="ilmdel" aria-label="İlmek satırını sil">×</button>
     <label class="lbl ic">İçinde kaç ilmek / zincir <input name="ic" type="number" inputmode="numeric" min="2" max="9" value="${i.c || 3}"></label>
     <select name="ia" aria-label="Nereye">${opts(AT_L, i.at || 'ilmek')}</select><label class="chkl"><input name="ik" type="checkbox" ${i.k ? 'checked' : ''}> Köşe</label></div>`;
 function roundForm(k, m) {
@@ -470,7 +471,7 @@ function roundForm(k, m) {
     <label class="lbl">Tur sonu ilmek <input name="n" type="number" inputmode="numeric" min="1" max="5000" placeholder="kendisi hesaplar" value="${r.n || ''}"></label>
     <label class="lbl">Başlangıç zinciri <input name="ch" type="number" inputmode="numeric" min="0" max="10" placeholder="yok" value="${r.ch || ''}"></label>
     <label class="chkl"><input name="ss" type="checkbox" ${r.ss ? 'checked' : ''}> Kaydırma ilmekle kapat</label></div>
-    <p class="muted hint">Başlangıç zinciri ilk ilmeğin yerine geçer, ilmeği ayrıca yaz. Dört yer "Köşe" işaretlenince şema kareye döner. Alttaki turda ilmek atlanıyorsa araya "ilmek atla" satırı koy; tur sonuna sayılmaz.</p>
+    <p class="muted hint">Başlangıç zinciri ilk ilmeğin yerine geçer, ilmeği ayrıca yaz. Dört yer "Köşe" işaretlenince şema kareye döner. Alttaki turda ilmek atlanıyorsa araya "ilmek atla" satırı koy (satırdaki + altına ekler); tur sonuna sayılmaz. En başa koyarsan ilk ilmek o kadar sonradan başlar.</p>
     <label class="lbl">Not (isteğe bağlı) <input name="text" type="text" maxlength="300" autocomplete="off" value="${esc(r.text)}"></label>
     <button class="primary" type="submit">${e ? 'Turu kaydet' : 'Turu ekle'}</button>${e ? ` <button type="button" class="sm" data-act="rno" data-b="${k.id}">Vazgeç</button>` : ''}</form>`;
 }
@@ -584,7 +585,11 @@ document.addEventListener('click', e => {
       break;
     }
     // İlmek satırları yeniden çizmeden eklenip silinir, yazılanlar kaybolmasın.
-    case 'ilmadd': btn.previousElementSibling.insertAdjacentHTML('beforeend', stRow({ s: 'tr', n: 1, at: 'ilmek' })); break;
+    case 'ilmadd': {
+      const row = btn.closest('.ilm'), html = stRow({ s: 'tr', n: 1, at: 'ilmek' }); // satırdaki + altına, alttaki düğme en sona ekler
+      if (row) row.insertAdjacentHTML('afterend', html); else btn.previousElementSibling.insertAdjacentHTML('beforeend', html);
+      break;
+    }
     case 'ilmdel': btn.closest('.ilm').remove(); break;
     case 'awake': S.awake = !S.awake; commit(S.awake ? 'Bu sayfa açıkken ekran kapanmayacak' : ''); break;
     case 'delx': confirmTap(btn, () => { list.splice(list.indexOf(it), 1); if (k.type === 'tur') k.row = Math.min(k.row, k.rounds.length + 1); if (mo) { mo.row = Math.min(mo.row, mo.rounds.length); if (editRound === d.i) editRound = null; } commit('Silindi'); }); break;
@@ -729,7 +734,7 @@ document.addEventListener('submit', e => {
     if (old) m.rounds[m.rounds.indexOf(old)] = r; else m.rounds.push(r);
     editRound = null;
     const sum = PM.roundSum(r), kose = PM.layRound(r).nCorner;
-    const w = [n && sum && n !== sum && `ilmekler ${sum} ediyor, tur sonuna ${n} yazdın`, kose && kose !== 4 && `${kose} köşe var, kare için 4 olmalı`].filter(Boolean);
+    const w = [n && sum && n !== sum && `ilmekler ${sum} ediyor, tur sonuna ${n} yazdın`, kose && kose !== 4 && `${kose} köşe var, kare için 4 olmalı`, PM.chartWarn(m)[m.rounds.indexOf(r)] && 'ilmeklerin yeri alttaki turla tam tutmuyor, şemanın altında yazıyor'].filter(Boolean);
     return commit((old ? 'Tur kaydedildi' : m.rounds.length + '. tur eklendi') + (w.length ? '. Dikkat: ' + w.join('; ') : ''));
   }
   if (kind === 'toplu') {
